@@ -70,7 +70,7 @@ void main() {
     expect(find.text('Project saved'), findsOneWidget);
     expect(find.text('study.splc'), findsOneWidget);
     expect(find.text(r'D:\data'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 9));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Project saved'), findsNothing);
   });

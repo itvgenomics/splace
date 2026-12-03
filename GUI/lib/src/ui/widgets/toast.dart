@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import '../fa.dart';
 import '../theme.dart';
 
-/// A notice in the app's colours at the bottom right of the window: an
+/// A notice in the app's colours at the top right of the window: an
 /// animated badge (a check drawn inside a ring that fills, red for an
 /// error), the [title], a [detail] line (a file name, in mono) and a
 /// [path] under it; a bar in the progress colours runs out until it goes.
@@ -18,7 +18,7 @@ void showSplaceToast(
   String? path,
   bool error = false,
   ({String label, VoidCallback onPressed})? action,
-  Duration duration = const Duration(milliseconds: 4200),
+  Duration duration = const Duration(seconds: 8),
 }) {
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
@@ -67,8 +67,8 @@ class _Toast extends StatefulWidget {
 
 class _ToastState extends State<_Toast> with TickerProviderStateMixin {
   // In and out (slide + fade), the badge (ring, then check), the time left.
-  late final _show = AnimationController(vsync: this, duration: const Duration(milliseconds: 320));
-  late final _badge = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+  late final _show = AnimationController(vsync: this, duration: const Duration(milliseconds: 460), reverseDuration: const Duration(milliseconds: 280));
+  late final _badge = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
   late final _life = AnimationController(vsync: this, duration: widget.duration);
   bool _closing = false;
 
@@ -76,8 +76,11 @@ class _ToastState extends State<_Toast> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     _show.forward();
-    _badge.forward();
-    _life.forward().then((_) => _close());
+    // The badge starts once the notice is in place.
+    Future<void>.delayed(const Duration(milliseconds: 180), () {
+      if (mounted) unawaited(_badge.forward());
+    });
+    unawaited(_life.forward().then((_) => _close()));
   }
 
   Future<void> _close() async {
@@ -99,24 +102,28 @@ class _ToastState extends State<_Toast> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final tone = widget.error ? SplaceTokens.danger : t.accent;
-    final slide = CurvedAnimation(parent: _show, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    final slide = CurvedAnimation(parent: _show, curve: Curves.easeOutQuart, reverseCurve: Curves.easeInCubic);
+    // Top right, under the window's toolbar.
     return Positioned(
       right: 24,
-      bottom: 24,
+      top: 80,
       child: FadeTransition(
         opacity: slide,
         child: SlideTransition(
-          position: Tween(begin: const Offset(0, 0.35), end: Offset.zero).animate(slide),
-          child: MouseRegion(
+          position: Tween(begin: const Offset(0.12, -0.25), end: Offset.zero).animate(slide),
+          child: ScaleTransition(
+            scale: Tween(begin: 0.96, end: 1.0).animate(slide),
+            alignment: Alignment.topRight,
+            child: MouseRegion(
             // The time stops while the pointer is on it.
             onEnter: (_) => _life.stop(),
             onExit: (_) {
-              if (!_closing) _life.forward().then((_) => _close());
+              if (!_closing) unawaited(_life.forward().then((_) => _close()));
             },
             child: Material(
               type: MaterialType.transparency,
               child: Container(
-                width: 400,
+                width: 560,
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   color: t.surface,
@@ -126,46 +133,51 @@ class _ToastState extends State<_Toast> with TickerProviderStateMixin {
                 ),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 14, 8, 12),
+                    padding: const EdgeInsets.fromLTRB(20, 20, 10, 18),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       AnimatedBuilder(
                         animation: _badge,
                         builder: (context, _) => CustomPaint(
-                          size: const Size.square(40),
+                          size: const Size.square(56),
                           painter: _BadgePainter(_badge.value, tone: tone, soft: widget.error ? SplaceRed.c50 : t.accentSoft, error: widget.error),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 16),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           const SizedBox(height: 1),
-                          Text(widget.title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: t.text)),
+                          Text(widget.title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: t.text, height: 1.25)),
                           if (widget.detail != null) ...[
-                            const SizedBox(height: 3),
+                            const SizedBox(height: 4),
                             Text(widget.detail!,
-                                maxLines: 1,
+                                maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontFamily: monoFont, fontSize: 12, fontWeight: FontWeight.w600, color: widget.error ? SplaceTokens.danger : t.accentText)),
+                                style: TextStyle(fontFamily: monoFont, fontSize: 14, fontWeight: FontWeight.w600, color: widget.error ? SplaceTokens.danger : t.accentText)),
                           ],
                           if (widget.path != null) ...[
-                            const SizedBox(height: 2),
-                            Text(widget.path!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: monoFont, fontSize: 11, color: t.textFaint)),
+                            const SizedBox(height: 3),
+                            SelectableText(widget.path!, maxLines: 3, style: TextStyle(fontFamily: monoFont, fontSize: 12.5, color: t.textMuted, height: 1.35)),
                           ],
                           if (widget.action != null) ...[
-                            const SizedBox(height: 8),
-                            InkWell(
-                              borderRadius: BorderRadius.circular(6),
-                              onTap: () {
-                                widget.action!.onPressed();
-                                _close();
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 2),
-                                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                  Icon(FA.folderOpen, size: 11, color: t.accent),
-                                  const SizedBox(width: 6),
-                                  Text(widget.action!.label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: t.accent)),
-                                ]),
+                            const SizedBox(height: 10),
+                            Material(
+                              color: t.accentSoft,
+                              borderRadius: BorderRadius.circular(8),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(8),
+                                onTap: () {
+                                  widget.action!.onPressed();
+                                  unawaited(_close());
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: t.accentSoftBorder)),
+                                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                    Icon(FA.folderOpen, size: 13, color: t.accentText),
+                                    const SizedBox(width: 7),
+                                    Text(widget.action!.label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: t.accentText)),
+                                  ]),
+                                ),
                               ),
                             ),
                           ],
@@ -174,7 +186,7 @@ class _ToastState extends State<_Toast> with TickerProviderStateMixin {
                       IconButton(
                         tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                         visualDensity: VisualDensity.compact,
-                        iconSize: 12,
+                        iconSize: 14,
                         color: t.textFaint,
                         onPressed: _close,
                         icon: const Icon(FA.xmark),
@@ -189,7 +201,7 @@ class _ToastState extends State<_Toast> with TickerProviderStateMixin {
                       child: FractionallySizedBox(
                         widthFactor: 1 - _life.value,
                         child: Container(
-                          height: 3,
+                          height: 4,
                           decoration: BoxDecoration(
                             gradient: widget.error ? null : splaceProgress,
                             color: widget.error ? SplaceTokens.danger : null,
@@ -201,6 +213,7 @@ class _ToastState extends State<_Toast> with TickerProviderStateMixin {
                 ]),
               ),
             ),
+          ),
           ),
         ),
       ),
@@ -219,9 +232,10 @@ class _BadgePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
-    final ring = Curves.easeInOut.transform((v / 0.55).clamp(0.0, 1.0));
-    final mark = Curves.easeOut.transform(((v - 0.45) / 0.4).clamp(0.0, 1.0));
-    final pop = v < 0.85 ? 1.0 : 1 + 0.08 * math.sin((v - 0.85) / 0.15 * math.pi);
+    final ring = Curves.easeInOutCubic.transform((v / 0.5).clamp(0.0, 1.0));
+    final mark = Curves.easeOutCubic.transform(((v - 0.42) / 0.36).clamp(0.0, 1.0));
+    // A small spring when the mark is done.
+    final pop = v < 0.78 ? 1.0 : 1 + 0.12 * math.sin((v - 0.78) / 0.22 * math.pi) * (1 - (v - 0.78) / 0.22 * 0.4);
     final r = size.width / 2 * pop;
     canvas.drawCircle(c, r, Paint()..color = soft);
     final stroke = Paint()

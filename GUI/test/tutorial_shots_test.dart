@@ -186,12 +186,12 @@ void main() {
     await tester.runAsync(() async {
       var n = 0;
       for (final (sp, code) in [('Rhinella marina', 'RMAR'), ('Anaxyrus americanus', 'AAME')]) {
-        final ids = (jsonDecode(await get('esearch.fcgi', {
+        final ids = (((jsonDecode(await get('esearch.fcgi', {
           'db': 'nucleotide',
           'term': '"$sp"[Organism] AND (COI[Gene] OR COX1[Gene]) AND 550:700[SLEN]',
           'retmax': '2',
           'retmode': 'json',
-        }))['esearchresult']['idlist'] as List).cast<String>();
+        })) as Map)['esearchresult'] as Map)['idlist'] as List).cast<String>();
         await Future.delayed(const Duration(milliseconds: 400));
         final text = await get('efetch.fcgi', {'db': 'nucleotide', 'id': ids.join(','), 'rettype': 'fasta', 'retmode': 'text'});
         for (final rec in text.split('>').where((r) => r.trim().isNotEmpty)) {

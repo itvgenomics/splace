@@ -1,0 +1,5 @@
+# Build with pip (PEP 517); the metadata and the version are in setup.py and
+# splace/__init__.py, which the conda recipe (conda-recipe/meta.yaml) reads too.
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"

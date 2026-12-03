@@ -57,6 +57,28 @@ class CancelToken {
   }
 
   void _onCancel(void Function() f) => _listeners.add(f);
+
+  /// Calls [f] when cancelled (at once if it already is); the returned
+  /// function stops listening.
+  void Function() onCancel(void Function() f) {
+    if (_cancelled) {
+      f();
+      return () {};
+    }
+    _listeners.add(f);
+    return () => _listeners.remove(f);
+  }
+}
+
+/// Arguments that `cmd /c` would change on the way to a `.bat` tool:
+/// `%NAME%` of a defined environment variable is replaced even inside
+/// quotes (a folder named "100%PATH%" would become the PATH).
+List<String> cmdExpandedArgs(List<String> args, Map<String, String> environment) {
+  final names = {for (final k in environment.keys) k.toUpperCase()};
+  return [
+    for (final a in args)
+      if (RegExp(r'%([^%]+)%').allMatches(a).any((m) => names.contains(m[1]!.toUpperCase()))) a,
+  ];
 }
 
 /// Runs an external tool asynchronously, streaming stderr (and stdout,
@@ -68,6 +90,7 @@ Future<ProcessOutcome> runTool(
   void Function(String line)? onLog,
   bool captureStdout = false,
   CancelToken? cancel,
+  Map<String, String>? environment,
 }) async {
   onLog?.call('\$ ${tool.description} ${args.join(' ')}');
   // The MSYS of MAFFT for Windows cannot open paths with accents or other
@@ -89,6 +112,16 @@ Future<ProcessOutcome> runTool(
     ];
     runDir = scratch.path;
   }
+  // cmd would silently replace part of such a path: refused with a clear
+  // message instead of running on the wrong file.
+  if (tool.viaCmd) {
+    final changed = cmdExpandedArgs(runArgs, Platform.environment);
+    if (changed.isNotEmpty) {
+      _clean(scratch);
+      throw ProcessException(tool.executable, runArgs,
+          'The Windows command prompt would change ${changed.join(', ')} (it contains %NAME% of an environment variable); rename the folder or file');
+    }
+  }
   final (exe, finalArgs) = tool.command(runArgs);
   final Process process;
   try {
@@ -96,7 +129,9 @@ Future<ProcessOutcome> runTool(
       exe,
       finalArgs,
       workingDirectory: runDir,
-      environment: tool.environment,
+      // [environment] (e.g. PATH for MCMCtree, which calls BASEML by name)
+      // over the tool's own.
+      environment: environment == null ? tool.environment : {...?tool.environment, ...environment},
     );
   } catch (_) {
     _clean(scratch);

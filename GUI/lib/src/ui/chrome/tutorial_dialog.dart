@@ -82,7 +82,7 @@ class _TutorialDialogState extends State<_TutorialDialog> with SingleTickerProvi
     super.initState();
     // Without the scenes (an app built before they existed) the pages show
     // their text only.
-    rootBundle.loadString('assets/tutorial/scenes.json').catchError((Object e) {
+    unawaited(rootBundle.loadString('assets/tutorial/scenes.json').catchError((Object e) {
       debugPrint('Tutorial scenes not found: $e');
       return '{"pages": []}';
     }).then((text) {
@@ -99,7 +99,7 @@ class _TutorialDialogState extends State<_TutorialDialog> with SingleTickerProvi
           ],
       ];
       if (mounted) setState(() => _scenes = pages);
-    });
+    }));
     _clock.forward();
   }
 

@@ -39,6 +39,15 @@ final _nonCodingName = RegExp(r'^(rrn|trn|rRNA|tRNA|\d+S|ITS|5\.8S|18S|28S|12S|1
   return (coding: stops[best] <= tolerated, frame: best);
 }
 
+/// The frame (0–2) in which [dna] reads without internal stop codons, when
+/// exactly one does: fragments such as barcodes start at any codon position,
+/// so each one has its own frame. Null when no frame or more than one does.
+int? stopFreeFrame(String dna, int geneticCode) {
+  final s = [SeqRecord('', dna.replaceAll(RegExp(r'[-.\s]'), ''))];
+  final free = [for (var f = 0; f < 3; f++) if (countInternalStops(s, f, geneticCode) == 0) f];
+  return free.length == 1 ? free.single : null;
+}
+
 /// Names of protein-coding genes of organelle genomes (SynGenes style):
 /// they are coding even when stop codons point the other way (wrong code,
 /// pseudogene copies, sequencing errors).

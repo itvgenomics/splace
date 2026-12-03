@@ -78,7 +78,7 @@ void main() {
     c.setThreads(math.min(4, Platform.numberOfProcessors));
     await c.detectTools();
 
-    await c.addFiles(inputs);
+    await c.addFiles(inputs, review: false);
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(c.organized, isNotNull);
     expect(c.organized!.loci.toSet(), {'COI', 'ND1'}, reason: 'COX1/NAD1 normalized by synonyms');

@@ -10,12 +10,16 @@ import '../widgets/kit.dart';
 /// The parameters of the identification, GenBank BLAST beside the BOLD ID
 /// engine; every change is applied (and saved) at once.
 class SpeciesIdParams extends StatefulWidget {
-  const SpeciesIdParams({super.key, this.blastNote, this.boldNote, this.blastOn = true, this.boldOn = true});
+  const SpeciesIdParams({super.key, this.blastNote, this.boldNote, this.blastOn = true, this.boldOn = true, this.sameSpecies = true});
 
   /// What each source will do with the genes chosen (setup dialog), shown
   /// under its title; a source that will not run is dimmed.
   final String? blastNote, boldNote;
   final bool blastOn, boldOn;
+
+  /// The same-species identity under the cards (false: the dialog shows
+  /// it elsewhere, [SameSpeciesField]).
+  final bool sameSpecies;
 
   @override
   State<SpeciesIdParams> createState() => _SpeciesIdParamsState();
@@ -88,7 +92,7 @@ class _SpeciesIdParamsState extends State<SpeciesIdParams> {
         );
 
     // Both cards the same height, side by side.
-    return EqualHeightRow(gap: 12, children: [
+    final cards = EqualHeightRow(gap: 12, children: [
       card('GenBank (NCBI BLAST)', widget.blastNote, widget.blastOn, [
         pair(
           Field(
@@ -161,6 +165,52 @@ class _SpeciesIdParamsState extends State<SpeciesIdParams> {
         }),
         Text(l10n.idpBoldMarkers(o.boldGenes.join(', ')), style: TextStyle(fontSize: 12, color: t.textMuted)),
       ]),
+    ]);
+    if (!widget.sameSpecies) return cards;
+    // The verdict, for both sources, under the cards.
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+      cards,
+      const SizedBox(height: 10),
+      const Align(alignment: Alignment.centerLeft, child: SameSpeciesField()),
+    ]);
+  }
+}
+
+/// The identity from which a match is the same species, on one line
+/// ("Same species from (%) [98]"): it applies to both sources and only reads
+/// the answers, so changing it re-reads the results without new queries.
+class SameSpeciesField extends StatefulWidget {
+  const SameSpeciesField({super.key});
+
+  @override
+  State<SameSpeciesField> createState() => _SameSpeciesFieldState();
+}
+
+class _SameSpeciesFieldState extends State<SameSpeciesField> {
+  late final _ctl = TextEditingController(text: formatIdentity(ProjectScope.read(context).speciesIdOptions.sameSpeciesIdentity));
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  void _changed(String v) {
+    final n = num.tryParse(v.trim().replaceAll(',', '.'));
+    if (n == null || n < minSameSpeciesIdentity || n > 100) return;
+    final c = ProjectScope.read(context);
+    c.setSpeciesIdOptions(c.speciesIdOptions.copyWith(sameSpeciesIdentity: n.toDouble()));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Text(l10n.idpSameSpecies, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.tokens.text)),
+      const SizedBox(width: 6),
+      InfoDot(l10n.idpSameSpeciesInfo),
+      const SizedBox(width: 8),
+      SizedBox(width: 72, child: TextField(key: const Key('same-species-identity'), controller: _ctl, onChanged: _changed)),
     ]);
   }
 }

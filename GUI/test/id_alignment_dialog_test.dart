@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -51,7 +52,7 @@ void main() {
           qseq: q,
           hseq: '${q.substring(0, 30)}T${q.substring(31)}',
         ));
-    showIdAlignments(tester.element(find.byType(Scaffold).first), r);
+    unawaited(showIdAlignments(tester.element(find.byType(Scaffold).first), r));
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }

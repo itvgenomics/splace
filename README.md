@@ -64,6 +64,10 @@
   </tbody>
 </table>
 
+<p>
+  <a href="https://github.com/itvgenomics/splace/actions/workflows/test-gui.yml"><img src="https://github.com/itvgenomics/splace/actions/workflows/test-gui.yml/badge.svg?branch=main" alt="GUI tests (analysis and unit/widget tests of the desktop app)" height="28"></a>
+</p>
+
 # Contents Overview
 - [System Overview](#system-overview)
 - [Licence](#licence)
@@ -85,6 +89,7 @@
   - [Usage](#usage)
     - [Parameter Overview](#parameter-overview)
   - [Example Command](#example-command)
+  - [Use SPLACE inside other tools](#use-splace-inside-other-tools)
   - [Tool Configuration](#tool-configuration)
   - [Remote Genome Retrieval](#remote-genome-retrieval)
   - [Taxonomy and FASTA Header Metadata](#taxonomy-and-fasta-header-metadata)
@@ -411,17 +416,24 @@ Each marker is tested for substitution saturation with **PhyKIT** (Steenwyk et a
 ![RAxML-NG settings](GUI/screenshots/08b_raxml.png)
 
 - **7c Run IQ-TREE and RAxML-NG**: runs one program or both at the same time, with a progress window that shows the stage and the last lines of each program.
-- **7d Runs**: every run with its date, models, final log-likelihood, the command used, the output folder and files, and the **View tree** button.
+- **7d MrBayes**: Bayesian inference with [MrBayes 3.2](https://github.com/NBISweden/MrBayes) (Ronquist et al. 2012). The substitution model of each partition is chosen by IQ-TREE's ModelFinder among the models MrBayes has (`--mset mrbayes`, partitions merged), or one model (GTR+I+G, HKY+G…) is used for all; generations, runs, chains, sampling, burn-in, seed and the stop rule (ASDSF < 0.01) are set in the card. The result is the majority-rule consensus with posterior probabilities; the run card shows the convergence (ASDSF, maximum PSRF, minimum ESS) and warns when it is below the usual thresholds.
+- **7e Runs**: every run with its date, models, final log-likelihood, the command used, the output folder and files, and the **View tree** button.
 
 ![Runs](GUI/screenshots/08d_runs.png)
 
-- **7e Species delimitation**: IQ-TREE and RAxML-NG infer the tree but do not delimit species, so SPLACE runs published delimitation programs, in two groups:
+- **7f Species delimitation**: IQ-TREE and RAxML-NG infer the tree but do not delimit species, so SPLACE runs published delimitation programs, in two groups:
   - **On the trees: [mPTP](https://github.com/Pas-Kapli/mptp)** (Kapli et al. 2017) reads the maximum-likelihood tree of each run and finds where the branching changes from speciation (between species) to coalescence (within species), under the **PTP** model (Zhang et al. 2013, `--single`, one coalescent rate for all species) and the **mPTP** model (`--multi`, one rate per species, more robust when species are sampled unevenly). By default the minimum branch length is detected from the p-distances of the supermatrix (`--minbr_auto`, run without `--outgroup_crop`, which mPTP refuses there), and the outgroups of step 7c root the tree and are left out (`--outgroup_crop`). The significance level of the likelihood-ratio test can be set for PTP/mPTP (`--pvalue`, default 0.001) and for GMYC (default 0.01). When the test does not reject the one-species model, the program puts every tip in one species: the result says so, with the p-value, the limit and how many species the best model had found, and the card warns beforehand when every tip is a different species (one sequence per species), the usual reason, since these methods need several individuals per species. Each result shows the number of species, the singletons, the likelihood-ratio test against the one-species model and the commands; the files (`mptp.txt`, `ptp.txt`, the mPTP SVG and a `*.species.tsv` table of tip → species) are in `06_trees/<run>/delimitation/`.
   - **On the alignments: ASAP** (Puillandre, Brouillet & Achaz 2021) and **ABGD** (Puillandre et al. 2012), single-locus methods based on pairwise distances, usually run on a barcode marker (COI, 16S…) but also available for the supermatrix. Choose the alignments, the distance (JC69, the programs' default, K2P, TN93 or p-distance; ABGD offers JC69 and K2P) and ABGD's prior range, steps and gap width (defaults are ABGD's own). ASAP proposes several partitions ranked by its score and ABGD one initial and one recursive partition per prior: a menu on each result chooses the partition that goes to the tree and to the methods text (ASAP: the best score; ABGD: the initial partition at the prior nearest 0.01, to start). The SPART files, the input FASTA and the tip → species table are in `07_delimitation/`.
 
   - **On the trees: GMYC** (single threshold; Pons et al. 2006) with pGMYC (Zhang et al. 2013, in the Python 3 port by iTaxoTools). GMYC needs an ultrametric tree: the ML tree is first dated with **[LSD2](https://github.com/tothuhien/lsd2)** (To et al. 2016) with relative dates (root at 0, every tip at 1), rooted on the outgroups and without them (or with the root estimated by LSD2). The packages ship GMYC as a standalone program (`tools/gmyc`), so no Python is needed; when running from source, `GUI/tool/package/python_tools.ps1` builds it into `GUI/tools/win` (otherwise Python 3 with `pip install ete3 scipy` is used). Files in `06_trees/<run>/delimitation/gmyc/`.
 
   **Show on the tree** opens step 8.
+
+- **7g Molecular dating**: divergence times of the tree of a run (IQ-TREE or RAxML-NG ML tree, or the MrBayes consensus), rooted on the outgroup, with calibrated nodes (each one the most recent common ancestor of two tips, with a minimum and/or maximum age in Ma; *Calibrate the root* fills an outgroup and an ingroup tip):
+  - **MCMCtree** of [PAML 4.10](https://github.com/abacus-gene/paml) (Yang 2007): Bayesian dating on the fixed topology, calibrations as soft bounds, strict clock or relaxed clocks (independent log-normal or autocorrelated rates; Rannala & Yang 2007), the BASEML model with gamma rates, and the approximate likelihood (dos Reis & Yang 2011; BASEML first computes the gradient and Hessian of the branch lengths) or the exact one. The prior of the rate is centred on the mean root-to-tip distance of the tree divided by the root age; the time unit is 100 Myr by default. The result has each node's age with its 95% HPD interval (`node_ages.tsv`) and the dated tree (`dated_tree.nwk`, in Ma).
+  - **r8s 1.81** (Sanderson 2003): penalized likelihood (Sanderson 2002) with the smoothing chosen by cross-validation, or a strict clock (Langley–Fitch), on the branch lengths of the ML tree. r8s keeps the ages of its clock step when PL does not pass its gradient check: SPLACE says so on the card, and when the cross-validation fails (identical sequences give zero-length terminal branches) it uses the smoothing of the form and says that too.
+
+  The dated trees join the tree list of step 8 (*dated tree (MCMCtree, Ma)*); files in `08_dating/`.
 
 </details>
 
@@ -480,17 +492,25 @@ The packages ship these programs (the wrench button of the top bar shows the ver
 | PhyKIT | latest on PyPI when the package is built | saturation test (step 5) | [JLSteenwyk/PhyKIT](https://github.com/JLSteenwyk/PhyKIT) |
 | IQ-TREE | 3 (`iqtree3`) | gene trees for saturation, ML tree (steps 5, 8) | [iqtree/iqtree3](https://github.com/iqtree/iqtree3) |
 | RAxML-NG | 2.0.4 | ML tree (step 7) | [amkozlov/raxml-ng](https://github.com/amkozlov/raxml-ng) |
-| mPTP | 0.2.5 (0.2.4 on Intel Macs) | species delimitation on the trees (step 7e) | [Pas-Kapli/mptp](https://github.com/Pas-Kapli/mptp) |
-| LSD2 | 2.4.1 | ultrametric tree for GMYC (step 7e) | [tothuhien/lsd2](https://github.com/tothuhien/lsd2) |
-| GMYC (pGMYC) | 1.1, Python 3 port by iTaxoTools | species delimitation on the trees (step 7e) | [iTaxoTools/GMYC-pyqt5](https://github.com/iTaxoTools/GMYC-pyqt5) |
-| ASAP | command-line sources of 2022 (iTaxoTools) | species delimitation on the alignments (step 7e) | [iTaxoTools/ASAPy](https://github.com/iTaxoTools/ASAPy) |
-| ABGD | command-line sources of 2021 (iTaxoTools) | species delimitation on the alignments (step 7e) | [iTaxoTools/ABGDpy](https://github.com/iTaxoTools/ABGDpy) |
+| mPTP | 0.2.5 (0.2.4 on Intel Macs) | species delimitation on the trees (step 7f) | [Pas-Kapli/mptp](https://github.com/Pas-Kapli/mptp) |
+| LSD2 | 2.4.1 | ultrametric tree for GMYC (step 7f) | [tothuhien/lsd2](https://github.com/tothuhien/lsd2) |
+| GMYC (pGMYC) | 1.1, Python 3 port by iTaxoTools | species delimitation on the trees (step 7f) | [iTaxoTools/GMYC-pyqt5](https://github.com/iTaxoTools/GMYC-pyqt5) |
+| ASAP | command-line sources of 2022 (iTaxoTools) | species delimitation on the alignments (step 7f) | [iTaxoTools/ASAPy](https://github.com/iTaxoTools/ASAPy) |
+| ABGD | command-line sources of 2021 (iTaxoTools) | species delimitation on the alignments (step 7f) | [iTaxoTools/ABGDpy](https://github.com/iTaxoTools/ABGDpy) |
+| MrBayes | 3.2.10 | Bayesian inference (step 7d) | [NBISweden/MrBayes](https://github.com/NBISweden/MrBayes) |
+| MCMCtree and BASEML (PAML) | 4.10.10 | molecular dating (step 7g) | [abacus-gene/paml](https://github.com/abacus-gene/paml) |
+| r8s | 1.81 | molecular dating (step 7g) | [sourceforge.net/projects/r8s](https://sourceforge.net/projects/r8s/) |
 
-RAxML-NG has no official Windows build: `raxml-ng.exe` is compiled from the official 2.0.4 source (see `GUI/tool/raxml-ng-windows`). mPTP comes from its official release binaries (Windows, Linux x86-64, macOS arm64; the last Intel Mac build is 0.2.4). ASAP and ABGD have no binary releases: `GUI/tool/delimitation/build.sh` compiles their C sources (GPL-3.0) for Linux, Windows and macOS (the macOS build runs in the GitHub workflow). All binaries live in `GUI/tools/<platform>`.
+RAxML-NG has no official Windows build: `raxml-ng.exe` is compiled from the official 2.0.4 source (see `GUI/tool/raxml-ng-windows`). mPTP comes from its official release binaries (Windows, Linux x86-64, macOS arm64; the last Intel Mac build is 0.2.4). ASAP and ABGD have no binary releases: `GUI/tool/delimitation/build.sh` compiles their C sources (GPL-3.0) for Linux, Windows and macOS (the macOS build runs in the GitHub workflow). MrBayes and PAML come from their official releases (Windows, Apple silicon; PAML for Linux too); the Linux MrBayes and the universal macOS builds are compiled from the release sources, and r8s, which has no binary release, is compiled from the SourceForge sources (C and Fortran) for every platform, all by `GUI/tool/dating/build.sh` (the macOS build runs in the GitHub workflow). All binaries live in `GUI/tools/<platform>`.
 
 &nbsp;
 
 ## SPLACE Terminal Mode
+
+The Python package runs without a window: from the command line, from a YAML run file or as a library inside other tools. It has the genome pipeline (NCBI or GenBank/FASTA files → genes → MAFFT → trimAl → IQ-TREE 3) and, as separate commands and functions, the analyses of the desktop app: BOLD records, the identity of sequences (BLAST and BOLD), codon-aware alignment and trimming, the saturation test, ML and Bayesian trees, species delimitation, molecular dating and the methods text, plus the whole DNA barcoding workflow. Every run writes `splace_run.json` with the version, the parameters, the programs and the files written, and the methods text (`methods_en.md`, `methods_pt.md`, `methods_es.md`) to paste into a paper, as the app's *How to cite*.
+
+![Flowchart of the SPLACE Python package: three ways to run it, the checks, the inputs, the steps and what a run returns](docs/assets/img/python_flowchart.png)
+
 ##### [:rocket: Go to Contents Overview](#contents-overview)
 ### Prerequisites
 Before you run **SPLACE**, make sure you have the following prerequisites installed on your system:
@@ -498,18 +518,25 @@ Before you run **SPLACE**, make sure you have the following prerequisites instal
     - Python **version 3.12 or higher**[^1]
     - conda[^1]
     - git[^1]
-- **Required Software and Libraries** (all installed by `environment.yml`)
-    - `mafft` 7.526       # Multiple sequence alignment (REQUIRED for --align)
-    - `trimal` 1.5.0      # Alignment trimming (REQUIRED for --trimal)
-    - `iqtree` 3.0.1      # IQ-TREE 3, run as `iqtree3` (REQUIRED for --iqtree; `iqtree2` is also accepted)
-    - `biopython` 1.85    # Sequence handling, GenBank parsing and NCBI Entrez
-    - `syngenes` 1.0.6    # Gene nomenclature standardization
-    - `requests`          # GBIF HTTP queries
-    - `pyyaml`            # YAML configuration files
-    - `pandas`, `seaborn`, `matplotlib` # Gene presence report and heatmap
+- **Required Software and Libraries**: `environment.yml` installs them all from conda-forge and bioconda, except five programs that conda does not have, which `splace-install-extras` installs into the environment (see Installation):
 
-> [!NOTE]
-> ClipKIT, PhyKIT, RAxML-NG, mPTP, ASAP and ABGD are used by the **GUI** only. `environment.yml` also installs ClipKIT 2.12.0, so the same environment serves the GUI when it looks for Python tools.
+| Program | Version | Used by | From |
+| :--- | :--- | :--- | :--- |
+| MAFFT | 7.525 | `--align`, `splace align` | conda |
+| trimAl | 1.5.0 | `--trimal`, `splace align` | conda |
+| ClipKIT | ≥ 2.3 | `splace align --trim clipkit` | conda |
+| PhyKIT | ≥ 2.0 | `splace saturation` | conda |
+| IQ-TREE 3 | ≥ 3.0 | `--iqtree`, `splace tree`, saturation trees, ModelFinder for MrBayes | conda |
+| RAxML-NG | ≥ 2.0 | (installed with the others) | conda |
+| MrBayes | 3.2.10 | `splace mrbayes` | conda |
+| MCMCtree, BASEML (PAML) | 4.10.10 | `splace date mcmctree` | conda |
+| mPTP | 0.2.5 | `splace delimit ptp/mptp` | `splace-install-extras` (official binary) |
+| LSD2 | 2.4.1 | `splace delimit gmyc` | `splace-install-extras` (official binary) |
+| ASAP, ABGD | iTaxoTools sources | `splace delimit asap/abgd` | `splace-install-extras` (compiled) |
+| r8s | 1.81 | `splace date r8s` | `splace-install-extras` (compiled; C + Fortran) |
+| GMYC (pGMYC 1.1) | iTaxoTools port | `splace delimit gmyc` | inside the package (needs ete3, scipy) |
+
+`splace tools` lists every program found, with its path and version. Programs are looked for in `SPLACE_BIN_DIR`, the `PATH`, `~/.splace/bin` and, in a clone of the repository, `GUI/tools/<platform>` (the programs of the desktop app).
 
 [^1]: These prerequisites are essential for running SPLACE effectively.
 
@@ -530,10 +557,29 @@ conda env create -f environment.yml
 conda activate splace_env
 ```
 
+3. Install SPLACE itself (the `splace` command and the Python package):
+```shell
+pip install .
+```
+
+4. Install the five programs conda does not have (mPTP, LSD2, ASAP, ABGD, r8s) into the environment, and check:
+```shell
+splace-install-extras
+splace tools
+```
+
 #### Pip
-If you prefer not to use Conda:
+From a clone (`pip install .`) or straight from GitHub:
 ```bash
-pip install -e .
+pip install "git+https://github.com/itvgenomics/splace.git"
+```
+Pip installs the Python package and the `splace` command, not the programs it runs: MAFFT, trimAl and IQ-TREE 3 must be in your `PATH` for `--align`, `--trimal` and `--iqtree` (the conda environment above brings them).
+
+#### Conda package
+The recipe in `conda-recipe/` builds a package that also brings MAFFT, trimAl and IQ-TREE 3:
+```bash
+conda build conda-recipe -c conda-forge -c bioconda -c lprabelo
+conda install --use-local splace -c conda-forge -c bioconda -c lprabelo
 ```
 
 &nbsp;  
@@ -541,7 +587,7 @@ pip install -e .
 #### Parameter Overview
 ##### [:rocket: Go to Contents Overview](#contents-overview)
 
-The basic syntax is `python splace.py [options]`.
+The basic syntax is `splace [options]` (also `python -m splace [options]`, or `python splace.py [options]` in a clone of the repository).
 
 | Parameter | Function | Description |
 |-----------|-----------|-------------|
@@ -567,6 +613,8 @@ The basic syntax is `python splace.py [options]`.
 | `--benchmark` | Performance | Enable execution time benchmarking. |
 | `-t`, `--threads` | Performance | Number of threads for parallel processing. Default: 8. |
 | `--config` | Configuration | Path to a YAML file with custom parameters for MAFFT, trimAl, and IQ-TREE. See [Tool Configuration](#tool-configuration). |
+| `--run-config` | Configuration | YAML file with every option of the run (same names as these options: `input_dir`, `gb_type`, `align`, `trimal`, `iqtree`…). Options typed on the command line take precedence. See [Use SPLACE inside other tools](#use-splace-inside-other-tools). |
+| `--quiet` | Output | Do not print the banner. |
 
 &nbsp;
 #### Example Command
@@ -575,17 +623,17 @@ After installing **SPLACE** and activating the conda environment:
 
 **Full Pipeline (Extract -> Align -> Trim -> Tree)**
 ```shell
-python splace.py -i data/raw/ -o results/ --gb-type mt --gbif --align --trimal --iqtree --threads 8 --benchmark
+splace -i data/raw/ -o results/ --gb-type mt --gbif --align --trimal --iqtree --threads 8 --benchmark
 ```
 
 **Extraction and Alignment Only**
 ```shell
-python splace.py -i data/raw/ -o results_aln/ --gb-type mt --align --threads 4
+splace -i data/raw/ -o results_aln/ --gb-type mt --align --threads 4
 ```
 
 **Download GenBank Files from NCBI and Then Process Them**
 ```shell
-python splace.py \
+splace \
   --ncbi-search-term Bufonidae \
   --ncbi-download-dir data/ncbi_bufonidae \
   --ncbi-complete \
@@ -597,7 +645,7 @@ python splace.py \
 
 **Search and Download Only**
 ```shell
-python splace.py \
+splace \
   --ncbi-search-term Bufonidae \
   --ncbi-download-dir data/ncbi_bufonidae \
   --ncbi-complete \
@@ -624,13 +672,99 @@ python splace.py \
 > Or simple formats where the gene name is clear.
 
 &nbsp;
+## Each analysis on its own
+##### [:rocket: Go to Contents Overview](#contents-overview)
+Besides the genome pipeline, `splace <command>` runs each analysis with the data given as arguments. Each command writes `splace_run.json` and the methods text in its output folder; `splace <command> -h` lists its options.
+
+| Command | What it does | Programs |
+| :--- | :--- | :--- |
+| `splace bold TAXA… -o out.fasta` | public BOLD records of taxa of any rank (BOLD v5 portal API), as FASTA and, with `--table`, a TSV of the records | BOLD |
+| `splace identify seqs.fasta -o ids.tsv` | identity of each sequence by BLAST (GenBank `core_nt`) and the BOLD ID engine; named at ≥ 98% (`--identity`) | NCBI BLAST, BOLD ID |
+| `splace align seqs.fasta --genetic-code 2 -o aln` | codon-aware alignment: frame with the fewest stops under the genetic code, translation, MAFFT `--amino`, back-translation by trimAl `-backtrans`; trimming by codons (`--trim trimal` or `clipkit`) | MAFFT, trimAl, ClipKIT |
+| `splace saturation aln.fasta -o sat` | saturation of each codon position, the 1st + 2nd and all sites (slope of p-distance on patristic distance) | IQ-TREE, PhyKIT |
+| `splace tree aln.fasta --partitions codon -o ml` | ML tree with ModelFinder, UFBoot and SH-aLRT | IQ-TREE |
+| `splace mrbayes aln.fasta --partitions codon -o bayes` | Bayesian tree; models by ModelFinder `--mset mrbayes` or fixed; convergence read (ASDSF, PSRF, ESS) | IQ-TREE, MrBayes |
+| `splace delimit {ptp,mptp,gmyc,asap,abgd} …` | species delimitation on the ML tree (PTP, mPTP, GMYC) or the alignment (ASAP, ABGD) | mPTP, LSD2 + pGMYC, ASAP, ABGD |
+| `splace date {mcmctree,r8s} --tree … --calibration name:tipA,tipB:min:max` | divergence times (Ma) | MCMCtree + BASEML, r8s |
+| `splace barcode seqs.fasta --genetic-code 2 -o barcoding` | the whole DNA barcoding workflow (below) | all of the above |
+| `splace methods run/splace_run.json --lang pt` | the methods text of finished runs, in English, Portuguese or Spanish | — |
+| `splace tools [--install]` | the programs found, with versions; `--install` runs `splace-install-extras` | — |
+
+**DNA barcoding.** `splace barcode` takes the unaligned sequences of one protein-coding marker (e.g. COI) and runs: identity of each sequence (BLAST and BOLD; `--no-identify` without internet) → codon alignment with the genetic code → trimming by codons → saturation test by codon position → ML tree partitioned by codon position, rooted on `--outgroup` → species delimitation with PTP, mPTP, GMYC, ASAP and ABGD (`--delimit`) → optionally a MrBayes tree (`--bayes`) and dating (`--dating mcmctree,r8s --calibration …`). It writes the identifications, alignments, saturation table, trees, a tip × method table of the delimited species (`05_delimitation/delimitations.tsv`) and the methods text. The example in `examples/barcoding/` runs it on the 46 COI barcodes of the desktop app's third tutorial (`GUI/assets/examples/barcoding/carangidae_coi_barcodes.fasta`):
+
+```shell
+splace barcode --run-config examples/barcoding/barcoding.yaml
+```
+
+**Example notebooks.** [`examples/notebooks`](examples/notebooks) has four Jupyter notebooks, run and saved with their outputs, that import SPLACE and call its functions with the data as parameters: `01_tools_and_bold` (programs found, COI records of a genus from BOLD), `02_barcoding_step_by_step` (identity, codon alignment, saturation, ML tree, the five delimitations and the methods text of the 46 barcodes), `03_bayesian_tree_and_dating` (MrBayes, MCMCtree and r8s) and `04_mitogenomes_trachinotus` (the genome workflow and the supermatrix tree of the article's first case study). Open them with `jupyter lab examples/notebooks` in `splace_env`. The scripts of the article's case studies are in [`examples/trachinotus`](examples/trachinotus) and [`examples/mozambique`](examples/mozambique) (399 COI barcodes of Muhala et al. 2024).
+
+**As functions.** Every analysis is a documented function that takes the data as parameters — a FASTA path, a `{name: sequence}` dict, `(name, sequence)` pairs or Biopython records; trees as Newick files or strings — and returns its result with a `step` (program, version, parameters, numbers) that `methods_text` turns into the methods paragraphs:
+
+```python
+from splace import (fetch_bold, identify, codon_align, trim_alignment, saturation_test,
+                    ml_tree, mrbayes, mptp, gmyc, asap, abgd, Calibration, mcmctree, r8s,
+                    barcode, methods_text)
+
+aln = codon_align("coi.fasta", genetic_code=2, output_dir="out", name="COI")
+trim = trim_alignment(aln, method="trimal", output_dir="out")
+sat = saturation_test(trim.alignment, output_dir="out/sat", marker="COI")
+ml = ml_tree(trim.alignment, partitions="codon", outgroup=["MZ102_COI"], output_dir="out/ml")
+species = mptp(ml.tree, outgroup=["MZ102_COI"], alignment=trim.alignment, output_dir="out/mptp").species
+bayes = mrbayes(trim.alignment, partitions="codon", generations=2_000_000, output_dir="out/bayes")
+dated = mcmctree(ml.tree, trim.alignment, [Calibration("root", ["MZ102_COI", "MZ005_COI"], 20, 40)],
+                 outgroup=["MZ102_COI"], output_dir="out/mcmctree")
+print(dated.root_age, dated.root_hpd)
+print(methods_text([aln.step, trim.step, sat.step, ml.step, bayes.step, dated.step], lang="pt"))
+```
+
+&nbsp;
+## Use SPLACE inside other tools
+##### [:rocket: Go to Contents Overview](#contents-overview)
+The pipeline is also a Python library, so pipelines, notebooks and other programs can run it without the command line. A problem (a wrong option, a missing program or input) raises `SplaceError` instead of ending the process, and every run writes `splace_run.json` in its output folder with the SPLACE version, the parameters, the programs used and the files produced.
+
+```python
+from splace import SplaceConfig, SplaceError, run
+
+try:
+    result = run(SplaceConfig(input_dir="genomes/", output_dir="results/", gb_type="mt",
+                              align=True, trim=True, tree=True, threads=8))
+except SplaceError as error:
+    print("SPLACE could not run:", error)
+else:
+    print(result.trimmed, result.phylogeny_dir, result.summary_file)
+```
+
+`run` also works inside a running event loop (Jupyter, IPython), where `await run_async(config)` is the asynchronous form. A run can also be written as a YAML file, with the names of the command-line options, and given to `splace --run-config run.yaml` or to `run("run.yaml")`:
+
+```yaml
+input_dir: genomes/
+output_dir: results/
+gb_type: mt
+genes: COX1,CYTB,ND2
+align: true
+trimal: true
+iqtree: true
+threads: 8
+```
+
+In a workflow manager, SPLACE is one more step; for example, a Snakemake rule:
+
+```python
+rule splace:
+    input: "genomes/"
+    output: "results/splace_run.json"
+    threads: 8
+    shell: "splace --quiet -i {input} -o results/ --gb-type mt --align --trimal --iqtree -t {threads} --overwrite"
+```
+
+&nbsp;
 ## Tool Configuration
 ##### [:rocket: Go to Contents Overview](#contents-overview)
 
 You can customize the parameters of **MAFFT**, **trimAl**, and **IQ-TREE 3** by providing a YAML configuration file via the `--config` flag. A default template is included in the repository as `tools_config.yaml`.
 
 ```shell
-python splace.py -i data/raw/ -o results/ --gb-type mt --align --trimal --iqtree --config tools_config.yaml
+splace -i data/raw/ -o results/ --gb-type mt --align --trimal --iqtree --config tools_config.yaml
 ```
 
 #### Configuration File Format

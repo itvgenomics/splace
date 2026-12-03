@@ -123,7 +123,7 @@ GeneCatalog buildGeneCatalog(
       names[fi] = name;
       final summary = byType.putIfAbsent(f.type, () => {}).putIfAbsent(name, () => GeneSummary(name!, f.q('product') ?? name));
       summary.types.add(f.type);
-      summary.byRecord.putIfAbsent(ri, () => []).add(GeneHit(ri, fi, f.type, locationLength(f.location)));
+      summary.byRecord.putIfAbsent(ri, () => []).add(GeneHit(ri, fi, f.type, locationLength(f.location, r.sequence.length)));
     }
     recordGenes.add(names);
   }
@@ -134,7 +134,7 @@ GeneCatalog buildGeneCatalog(
 // FASTA headers (5a "Configure FASTA Header")
 // ---------------------------------------------------------------------------
 
-const headerFieldKeys = ['species', 'accession', 'kingdom', 'phylum', 'class', 'order', 'family', 'genus', 'authorship'];
+const headerFieldKeys = ['species', 'accession', 'specimen', 'kingdom', 'phylum', 'class', 'order', 'family', 'genus', 'authorship'];
 
 String headerFieldValue(GbRecord r, String key) {
   final t = r.taxonomy;
@@ -142,6 +142,9 @@ String headerFieldValue(GbRecord r, String key) {
   return switch (key) {
     'species' => (r.organismName.isEmpty ? 'Unknown' : r.organismName).replaceAll(RegExp(r'\s+'), '_'),
     'accession' => na(r.accession),
+    // Records of one specimen share it; a record of no known specimen is
+    // a specimen of its own.
+    'specimen' => na(r.specimen ?? r.accession),
     'kingdom' => na(t.kingdom),
     'phylum' => na(t.phylum),
     'class' => na(t.klass),
@@ -154,7 +157,7 @@ String headerFieldValue(GbRecord r, String key) {
 }
 
 class HeaderTemplate {
-  const HeaderTemplate({this.fields = const ['accession', 'family', 'genus', 'species'], this.separator = '_'});
+  const HeaderTemplate({this.fields = const ['family', 'genus', 'species', 'accession'], this.separator = '_'});
   final List<String> fields;
   final String separator;
 
@@ -389,6 +392,6 @@ List<CodonCandidate> oneCdsPerTaxon(List<CodonCandidate> cds) {
   return best.values.toList();
 }
 
-/// FASTA header that names the taxon only: records of the same species
+/// FASTA header of individual-marker data: records of the same specimen
 /// share it, so their markers end up in one row of the matrix.
-const taxonHeader = HeaderTemplate(fields: ['family', 'species']);
+const taxonHeader = HeaderTemplate(fields: ['family', 'species', 'specimen']);

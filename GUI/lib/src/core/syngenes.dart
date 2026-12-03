@@ -36,9 +36,16 @@ bool isKnownGeneName(String? name) =>
 /// product synonyms first, then the gene against the keys and synonyms of
 /// the organelle's table, then the other organelle. Falls back to the raw
 /// name. [overrides] holds names the user mapped by hand.
+///
+/// Names are compared without case ("coi", "COI" and "Coi" are one gene):
+/// a name SynGenes does not know is returned in upper case, so two
+/// spellings of it are not two markers.
 String? standardizeGeneName(String? rawName, String? product, OrganelleType type, [Map<String, String> overrides = const {}]) {
   final overrideKey = rawName ?? product;
-  if (overrideKey != null && overrides.containsKey(overrideKey)) return overrides[overrideKey];
+  if (overrideKey != null) {
+    final hit = overrides[overrideKey] ?? _overrideIgnoringCase(overrides, overrideKey);
+    if (hit != null) return hit;
+  }
   final primary = type == OrganelleType.cp ? _cp : _mt;
   final alt = type == OrganelleType.cp ? _mt : _cp;
   if (product != null) {
@@ -54,7 +61,16 @@ String? standardizeGeneName(String? rawName, String? product, OrganelleType type
     final hit = primary.synonyms[raw] ?? alt.synonyms[raw];
     if (hit != null) return hit;
   }
-  return rawName ?? product;
+  final fallback = (rawName ?? product)?.trim();
+  return fallback == null || fallback.isEmpty ? fallback : fallback.toUpperCase();
+}
+
+String? _overrideIgnoringCase(Map<String, String> overrides, String key) {
+  final k = key.trim().toLowerCase();
+  for (final e in overrides.entries) {
+    if (e.key.trim().toLowerCase() == k) return e.value;
+  }
+  return null;
 }
 
 const _aaNames = {

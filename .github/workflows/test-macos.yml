@@ -26,9 +26,5 @@ jobs:
           pip install -e .
 
       - name: Run tests
-        run: |
-          if [ -d tests ]; then
-            pytest tests/ -v --tb=short
-          else
-            echo "No tests/ directory found — skipping"
-          fi
+        # tests/ must exist: a missing folder fails instead of passing.
+        run: pytest tests -v --tb=short

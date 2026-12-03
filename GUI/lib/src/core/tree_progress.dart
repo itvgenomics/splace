@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'bayes_dating.dart' show mrbayesAsdsf, mrbayesGeneration;
+
 /// Stages of a tree inference shown in the progress modal.
 enum TreeStage { prepare, modelFinder, search, support, finish }
 
@@ -28,7 +30,7 @@ enum TreeStage { prepare, modelFinder, search, support, finish }
 ///     [00:00:33] [worker #1] Bootstrap tree #12, logLikelihood: …
 ///     [00:05:00] Bootstrapping converged after 300 replicates.
 class TreeProgress {
-  TreeProgress({required this.stages, this.raxml = false});
+  TreeProgress({required this.stages, this.raxml = false, this.generations});
 
   /// Stages of this run, in order (e.g. without [TreeStage.modelFinder]
   /// when the model is fixed).
@@ -36,6 +38,14 @@ class TreeProgress {
 
   /// RAxML-NG search: the support stage is its bootstrap.
   final bool raxml;
+
+  /// MrBayes: generations of the MCMC (the search stage is the MCMC, the
+  /// support stage its summaries, `sump` and `sumt`). Its ModelFinder
+  /// lines (IQ-TREE) are read as in an IQ-TREE run.
+  final int? generations;
+  bool get mcmc => generations != null;
+  int? generation;
+  double? asdsf;
 
   TreeStage stage = TreeStage.prepare;
   int? modelsDone, modelsTotal;
@@ -92,8 +102,12 @@ class TreeProgress {
   /// Updates the state with one output line; returns true when something
   /// shown changed.
   bool add(String line) {
-    final before = (stage, modelsDone, bestModel, iteration, startsDone, bootDone, bootTotal, _fraction);
+    final before = (stage, modelsDone, bestModel, iteration, startsDone, bootDone, bootTotal, generation, asdsf, _fraction);
     Match? m;
+    if (mcmc && _mcmcLine(line)) {
+      _update();
+      return before != (stage, modelsDone, bestModel, iteration, startsDone, bootDone, bootTotal, generation, asdsf, _fraction);
+    }
     if ((m = _mfStart.firstMatch(line)) != null) {
       _enter(TreeStage.modelFinder);
       modelsTotal = int.parse(m!.group(1)!);
@@ -161,32 +175,66 @@ class TreeProgress {
       _enter(TreeStage.finish);
     }
     _update();
-    return before != (stage, modelsDone, bestModel, iteration, startsDone, bootDone, bootTotal, _fraction);
+    return before != (stage, modelsDone, bestModel, iteration, startsDone, bootDone, bootTotal, generation, asdsf, _fraction);
+  }
+
+  /// MrBayes' lines; true when the line was one of them.
+  bool _mcmcLine(String line) {
+    final gen = mrbayesGeneration(line);
+    final sd = mrbayesAsdsf(line);
+    if (gen != null) {
+      _enter(TreeStage.search);
+      generation = math.max(generation ?? 0, gen);
+    } else if (sd != null) {
+      asdsf = sd;
+    } else if (line.contains('Running Markov chain') || line.contains('Chain results')) {
+      _enter(TreeStage.search);
+    } else if (line.contains('Summarizing parameters') || line.contains('Summarizing trees') || line.contains('Analysis completed')) {
+      generation = generations;
+      _enter(TreeStage.support);
+    } else if (line.contains('Writing summary statistics') && stage == TreeStage.support) {
+      // sump wrote its tables; sumt follows.
+    } else if (line.contains('Writing') && line.contains('.con.tre')) {
+      _enter(TreeStage.finish);
+    } else {
+      return false;
+    }
+    return true;
   }
 
   /// Share of the run of each stage.
-  double _weight(TreeStage s) => switch (s) {
-        TreeStage.prepare => 0.03,
-        TreeStage.modelFinder => 0.35,
-        TreeStage.search => raxml ? 0.25 : 0.52,
-        TreeStage.support => raxml ? 0.45 : 0.08,
-        TreeStage.finish => 0.02,
-      };
+  double _weight(TreeStage s) => mcmc
+      ? switch (s) {
+          TreeStage.prepare => 0.02,
+          TreeStage.modelFinder => 0.08,
+          TreeStage.search => 0.85,
+          TreeStage.support => 0.04,
+          TreeStage.finish => 0.01,
+        }
+      : switch (s) {
+          TreeStage.prepare => 0.03,
+          TreeStage.modelFinder => 0.35,
+          TreeStage.search => raxml ? 0.25 : 0.52,
+          TreeStage.support => raxml ? 0.45 : 0.08,
+          TreeStage.finish => 0.02,
+        };
 
   /// Progress inside the current stage (0–1).
   double get stageFraction => switch (stage) {
-        TreeStage.prepare => 0.5,
-        TreeStage.modelFinder => modelsTotal == null || modelsDone == null ? 0.05 : math.min(1, modelsDone! / modelsTotal!),
-        TreeStage.search => raxml
-            ? (startsTotal == null ? 0.05 : math.min(1, (startsDone ?? 0) / startsTotal!))
-            : secondsLeft != null && secondsElapsed != null && _searchStart != null && secondsElapsed! - _searchStart! + secondsLeft! > 0
-                // IQ-TREE estimates the time left; before that, iterations
-                // (it stops after 100 without improvement).
-                ? math.max((iteration ?? 0) / 400, (secondsElapsed! - _searchStart!) / (secondsElapsed! - _searchStart! + secondsLeft!))
-                : math.min(0.25, (iteration ?? 0) / 160),
-        TreeStage.support => bootTotal == null || bootDone == null ? 0.3 : math.min(1, bootDone! / bootTotal!),
-        TreeStage.finish => 1,
-      };
+    TreeStage.prepare => 0.5,
+    TreeStage.modelFinder => modelsTotal == null || modelsDone == null ? 0.05 : math.min(1, modelsDone! / modelsTotal!),
+    TreeStage.search when mcmc => math.min(1, (generation ?? 0) / generations!),
+    TreeStage.search =>
+      raxml
+          ? (startsTotal == null ? 0.05 : math.min(1, (startsDone ?? 0) / startsTotal!))
+          : secondsLeft != null && secondsElapsed != null && _searchStart != null && secondsElapsed! - _searchStart! + secondsLeft! > 0
+          // IQ-TREE estimates the time left; before that, iterations
+          // (it stops after 100 without improvement).
+          ? math.max((iteration ?? 0) / 400, (secondsElapsed! - _searchStart!) / (secondsElapsed! - _searchStart! + secondsLeft!))
+          : math.min(0.25, (iteration ?? 0) / 160),
+    TreeStage.support => bootTotal == null || bootDone == null ? 0.3 : math.min(1, bootDone! / bootTotal!),
+    TreeStage.finish => 1,
+  };
 
   void _update() {
     final total = stages.fold<double>(0, (a, s) => a + _weight(s));

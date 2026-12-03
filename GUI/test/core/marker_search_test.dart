@@ -35,6 +35,7 @@ void main() {
     });
     expect(r.fastas['COI']!.map((s) => s.sequence), ['ACGTACGTAA', 'ACG']);
     expect(r.dropped, {'COI': 1});
-    expect(taxonHeader.fields, ['family', 'species']);
+    // Individual markers: one sample per specimen.
+    expect(taxonHeader.fields, ['family', 'species', 'specimen']);
   });
 }

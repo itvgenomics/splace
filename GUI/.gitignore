@@ -54,3 +54,10 @@ tools/win/tmp/
 /tools/win/clipkit/
 /tools/win/phykit/
 /tools/win/gmyc/
+
+*.doc
+*.docx
+*.pdf
+
+# Downloads and toolchains of the tool/*/build.sh scripts
+/tool/*/work/

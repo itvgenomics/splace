@@ -13,7 +13,11 @@ part of 'project_controller.dart';
 /// analysis back as it was saved, so no step has to be run again.
 const projectExtension = 'splc';
 const _projectFormat = 'splace-project';
-const _projectVersion = 1;
+/// 2: FASTA headers can name the specimen (the `specimen` field) and
+/// records keep the step-1 option and specimen links; an older SPLACE
+/// would read `specimen` as plain text and join every specimen of a
+/// species, so it must refuse these projects.
+const _projectVersion = 2;
 
 /// What [_readProjectFile] gives back: the two JSON documents (decoded off
 /// the UI thread) and the folder the work files went to.
@@ -35,7 +39,10 @@ Future<void> _writeProjectFile(String target, Map<String, dynamic> params, Map<S
       final root = Directory(workDir);
       if (root.existsSync()) {
         for (final f in root.listSync(recursive: true).whereType<File>()) {
-          encoder.addFileSync(f, 'work/${p.relative(f.path, from: workDir).replaceAll('\\', '/')}');
+          final rel = p.relative(f.path, from: workDir).replaceAll('\\', '/');
+          // The autosave belongs to this folder, not to the project file.
+          if (rel.startsWith('$_autosaveFolder/')) continue;
+          encoder.addFileSync(f, 'work/$rel');
         }
       }
       encoder.closeSync();
@@ -59,7 +66,7 @@ Future<_ProjectData> _readProjectFile(String file, String workDir) => Isolate.ru
             params = utf8.decode(f.content);
           } else if (name == 'state.json') {
             state = utf8.decode(f.content);
-          } else if (name.startsWith('work/')) {
+          } else if (name.startsWith('work/') && !name.startsWith('work/$_autosaveFolder/')) {
             final out = p.normalize(p.join(root, p.joinAll(name.substring(5).split('/'))));
             if (!p.isWithin(root, out)) continue;
             Directory(p.dirname(out)).createSync(recursive: true);
@@ -78,6 +85,47 @@ Future<_ProjectData> _readProjectFile(String file, String workDir) => Isolate.ru
       } finally {
         input.closeSync();
       }
+    });
+
+/// Folder of the project folder that holds the autosave.
+const _autosaveFolder = '.splace';
+
+/// An unsaved project left by a closed window or a crash.
+class Autosave {
+  Autosave(this.dir, this.time, this.projectFile, this.records, this.files);
+
+  /// The project folder.
+  final String dir;
+  final DateTime time;
+
+  /// The project file it was last saved to or opened from.
+  final String? projectFile;
+  final int records, files;
+}
+
+/// The autosaves under the projects folder of [documentsDir], newest first.
+Future<List<Autosave>> findAutosaves(String documentsDir) => Isolate.run(() {
+      final projects = Directory(p.join(documentsDir, 'projects'));
+      if (!projects.existsSync()) return <Autosave>[];
+      final out = <Autosave>[];
+      for (final d in projects.listSync().whereType<Directory>()) {
+        final f = File(p.join(d.path, _autosaveFolder, 'autosave.json'));
+        if (!f.existsSync()) continue;
+        try {
+          final j = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
+          final state = asJson(j['state']);
+          out.add(Autosave(
+            d.path,
+            DateTime.tryParse('${j['time']}') ?? f.lastModifiedSync(),
+            j['projectFile'] as String?,
+            (state['records'] as List?)?.length ?? 0,
+            (state['inputs'] as List?)?.length ?? 0,
+          ));
+        } catch (_) {
+          // A broken autosave is skipped (and left for the user to see).
+        }
+      }
+      return out..sort((a, b) => b.time.compareTo(a.time));
     });
 
 int _jsonHash(Object? o) => switch (o) {
@@ -170,6 +218,7 @@ extension ProjectFileX on ProjectController {
           'markersIncluded': [for (final l in loci.values) if (l.included) l.name],
           'treeRuns': treeRuns.length,
           'delimitations': delimitations.length,
+          'datingRuns': datingRuns.length,
         },
         '1_load': {
           'sourcesUsed': loadOptionsUsed.toList()..sort(),
@@ -204,6 +253,7 @@ extension ProjectFileX on ProjectController {
           'allowBacktranslationWarnings': allowBacktranslationWarnings,
           'mafft': mafftToJson(mafft),
           'trimTool': trimTool.name,
+          'trimChosen': trimChosen,
           'trimal': trimalToJson(trimal),
           'clipkitMode': clipkitMode,
           'trimSkipped': trimSkipped,
@@ -228,8 +278,26 @@ extension ProjectFileX on ProjectController {
               if (r.raxml != null) 'raxml': raxmlToJson(r.raxml!),
               if (r.bestModel != null) 'bestModel': r.bestModel,
               if (r.mooseModels.isNotEmpty) 'mooseModels': r.mooseModels,
+              if (r.mrbayes != null) 'mrbayes': mrbayesToJson(r.mrbayes!),
+              if (r.stats.isNotEmpty) 'convergence': r.stats,
             },
         ],
+        '7_dating': {
+          'calibrations': [for (final c in calibrations) c.toJson()],
+          'runs': [
+            for (final d in datingRuns)
+              {
+                'program': d.program,
+                'tree': d.source.engine,
+                'status': _status(d.status),
+                if (d.mcmctree != null) 'mcmctree': mcmctreeToJson(d.mcmctree!),
+                if (d.r8s != null) 'r8s': r8sToJson(d.r8s!),
+                if (d.smoothing != null) 'smoothing': d.smoothing,
+                if (d.rootAge != null) 'rootAgeMa': d.rootAge,
+                if (d.rootLow != null) 'rootHpd95Ma': [d.rootLow, d.rootHigh],
+              },
+          ],
+        },
         '7_delimitation': [
           for (final d in delimitations)
             {
@@ -266,6 +334,8 @@ extension ProjectFileX on ProjectController {
         if (r.bestModel != null) 'bestModel': r.bestModel,
         if (r.error != null) 'error': r.error,
         'tail': r.tail,
+        if (r.mrbayes != null) 'mrbayes': mrbayesToJson(r.mrbayes!),
+        if (r.stats.isNotEmpty) 'stats': r.stats,
       };
 
   TreeRun _treeRunFromJson(Map<String, dynamic> j) {
@@ -285,7 +355,71 @@ extension ProjectFileX on ProjectController {
     r.geneTrees.addAll({for (final e in asJson(j['geneTrees']).entries) e.key: e.value == true});
     r.mooseModels.addAll(strings(j['mooseModels']));
     r.tail.addAll(strings(j['tail']));
+    r.mrbayes = j['mrbayes'] == null ? null : mrbayesFromJson(asJson(j['mrbayes']));
+    for (final e in asJson(j['stats']).entries) {
+      final v = dbl(e.value);
+      if (v != null) r.stats[e.key] = v;
+    }
     return r;
+  }
+
+  Map<String, dynamic> _datingToJson(DatingRun d) => {
+        'program': d.program,
+        'run': treeRuns.indexOf(d.source),
+        'directory': _rel(d.directory),
+        'started': d.started.toIso8601String(),
+        'status': _status(d.status),
+        if (d.mcmctree != null) 'mcmctree': mcmctreeToJson(d.mcmctree!),
+        if (d.r8s != null) 'r8s': r8sToJson(d.r8s!),
+        'calibrations': [for (final c in d.calibrations) c.toJson()],
+        if (d.chronogram != null) 'chronogram': _rel(d.chronogram),
+        if (d.command != null) 'command': d.command,
+        'outputs': _relMap(d.outputs),
+        'notes': d.notes,
+        if (d.error != null) 'error': d.error,
+        'tail': d.tail,
+        'rootAge': ?d.rootAge,
+        'rootLow': ?d.rootLow,
+        'rootHigh': ?d.rootHigh,
+        'rateMean': ?d.rateMean,
+        'minEff': ?d.minEff,
+        'smoothing': ?d.smoothing,
+        'cv': [for (final r in d.cvRows) [r.smoothing, r.chiSquare, r.ok]],
+        'r8sPassed': ?d.r8sPassed,
+        'r8sMethod': ?d.r8sMethod,
+      };
+
+  DatingRun? _datingFromJson(Map<String, dynamic> j) {
+    final run = integer(j['run']);
+    if (run == null || run < 0 || run >= treeRuns.length) return null;
+    final d = DatingRun(
+      program: j['program'] as String? ?? 'r8s',
+      source: treeRuns[run],
+      directory: _abs(j['directory'] as String?) ?? workDir,
+      started: DateTime.tryParse(j['started'] as String? ?? ''),
+    )
+      ..status = enumOf(StepStatus.values, j['status'], StepStatus.idle)
+      ..mcmctree = j['mcmctree'] == null ? null : mcmctreeFromJson(asJson(j['mcmctree']))
+      ..r8s = j['r8s'] == null ? null : r8sFromJson(asJson(j['r8s']))
+      ..chronogram = _abs(j['chronogram'] as String?)
+      ..command = j['command'] as String?
+      ..error = j['error'] as String?
+      ..rootAge = dbl(j['rootAge'])
+      ..rootLow = dbl(j['rootLow'])
+      ..rootHigh = dbl(j['rootHigh'])
+      ..rateMean = dbl(j['rateMean'])
+      ..minEff = dbl(j['minEff'])
+      ..smoothing = dbl(j['smoothing'])
+      ..r8sPassed = j['r8sPassed'] as bool?
+      ..r8sMethod = j['r8sMethod'] as String?;
+    d.calibrations.addAll([for (final c in (j['calibrations'] as List?) ?? const []) Calibration.fromJson(asJson(c))]);
+    d.outputs.addAll(_absMap(j['outputs']));
+    d.notes.addAll(strings(j['notes']));
+    d.tail.addAll(strings(j['tail']));
+    for (final r in (j['cv'] as List?) ?? const []) {
+      if (r is List && r.length == 3) d.cvRows.add(R8sCvRow(dbl(r[0]) ?? 0, dbl(r[1]) ?? 0, r[2] == true));
+    }
+    return d;
   }
 
   Map<String, dynamic> _delimitationToJson(DelimitationRun d) => {
@@ -341,7 +475,9 @@ extension ProjectFileX on ProjectController {
         'inputs': [for (final f in inputs) fastaInputToJson(f)],
         'seenFastaLoci': _seenFastaLoci.toList(),
         if (lociExportDir != null) 'lociExportDir': _rel(lociExportDir),
-        if (ncbiStatus != null) 'ncbiStatus': ncbiStatus,
+        if (loadStatus.isNotEmpty) 'loadStatus': {for (final e in loadStatus.entries) e.key: e.value.toJson()},
+        if (manualSpecimens.isNotEmpty) 'manualSpecimens': manualSpecimens,
+        'specimensReviewed': specimensReviewed,
         'loci': [for (final l in loci.values) _locusToJson(l, _status)],
         'speciesIds': [for (final r in speciesIds.values) r.toJson()],
         'speciesIdFailures': {for (final e in speciesIdFailures.entries) e.key.name: e.value},
@@ -355,6 +491,8 @@ extension ProjectFileX on ProjectController {
         'matrixFiles': _relMap(matrixFiles),
         'treeRuns': [for (final r in treeRuns) _treeRunToJson(r)],
         'delimitations': [for (final d in delimitations) _delimitationToJson(d)],
+        'calibrations': [for (final c in calibrations) c.toJson()],
+        'datingRuns': [for (final d in datingRuns) _datingToJson(d)],
         if (treeToView != null) 'treeToView': _rel(treeToView),
         'treeFigures': {for (final e in treeFigures.entries) _rel(e.key)!: e.value},
         'zipSaved': zipSaved,
@@ -389,7 +527,58 @@ extension ProjectFileX on ProjectController {
       await _writeProjectFile(path, projectParameters(appVersion), _projectState(), workDir);
       projectFile = path;
       _markSaved();
+      dropAutosave();
       log('Project saved to $path', level: LogLevel.success);
+      return true;
+    });
+    return ok ?? false;
+  }
+
+  File get _autosaveFile => File(p.join(workDir, _autosaveFolder, 'autosave.json'));
+
+  /// Keeps the unsaved state of this project (its parameters and results;
+  /// the files are already in the project folder) so that it can be
+  /// recovered after a crash or a closed window. Nothing is written while
+  /// a step runs or when everything is saved.
+  Future<void> autosave({required String appVersion}) async {
+    if (busy || !unsaved.value || (records.isEmpty && inputs.isEmpty)) return;
+    final text = jsonEncode({
+      'time': DateTime.now().toIso8601String(),
+      'projectFile': projectFile,
+      'params': projectParameters(appVersion),
+      'state': _projectState(),
+    });
+    final f = _autosaveFile;
+    await f.parent.create(recursive: true);
+    // Written aside and renamed: a crash while writing keeps the last one.
+    final tmp = File('${f.path}.part');
+    await tmp.writeAsString(text, flush: true);
+    await tmp.rename(f.path);
+  }
+
+  /// Forgets the autosave (saved, or the user chose not to keep it). One
+  /// small file, deleted at once: it also runs while the app is closing.
+  void dropAutosave() {
+    try {
+      final f = _autosaveFile;
+      if (f.existsSync()) f.deleteSync();
+    } on FileSystemException {
+      // Already gone or in use: harmless.
+    }
+  }
+
+  /// Opens the autosave of project folder [dir] in place (its files are
+  /// there already); the project stays unsaved until the user saves it.
+  Future<bool> recoverAutosave(String dir) async {
+    final ok = await _task('Recovering project', (_) async {
+      final f = File(p.join(dir, _autosaveFolder, 'autosave.json'));
+      final j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
+      _workDir = dir;
+      await _applyProject(asJson(j['params']), asJson(j['state']));
+      projectFile = j['projectFile'] as String?;
+      _savedPrint = null;
+      unsaved.value = true;
+      log('Recovered the unsaved project of ${j['time']} (files in $dir); save it to keep it', level: LogLevel.success);
       return true;
     });
     return ok ?? false;
@@ -428,7 +617,8 @@ extension ProjectFileX on ProjectController {
       ..clear()
       ..addAll([
         for (final e in (st['logs'] as List?) ?? const [])
-          LogEntry('${(e as List)[1]}', '${e[3]}', level: enumOf(LogLevel.values, e[2], LogLevel.info), time: DateTime.tryParse('${e[0]}')),
+          // Projects saved before the keys were hidden lose them here.
+          LogEntry('${(e as List)[1]}', redactSecrets('${e[3]}'), level: enumOf(LogLevel.values, e[2], LogLevel.info), time: DateTime.tryParse('${e[0]}')),
       ]);
     logTick.value++;
 
@@ -436,6 +626,12 @@ extension ProjectFileX on ProjectController {
     records
       ..clear()
       ..addAll(recordsFromJson(st['records']));
+    // Before the catalog: it links the records into specimens.
+    manualSpecimens
+      ..clear()
+      ..addAll({for (final e in asJson(st['manualSpecimens']).entries) e.key: '${e.value}'});
+    // Projects saved before the specimen dialog are not held back.
+    specimensReviewed = st['specimensReviewed'] != false;
     loadOptionsUsed
       ..clear()
       ..addAll([for (final x in (load['sourcesUsed'] as List?) ?? const []) (x as num).toInt()]);
@@ -445,7 +641,9 @@ extension ProjectFileX on ProjectController {
         for (final m in (load['markerSearches'] as List?) ?? const [])
           (search: markerSearchFromJson(asJson(m)), records: integer(asJson(m)['records']) ?? 0),
       ]);
-    ncbiStatus = st['ncbiStatus'] as String?;
+    loadStatus
+      ..clear()
+      ..addAll({for (final e in asJson(st['loadStatus']).entries) e.key: UiText.fromJson(e.value)});
     barcodingMode = load['barcoding'] == true;
     barcodeLocus = load['barcodeLocus'] as String?;
 
@@ -485,6 +683,7 @@ extension ProjectFileX on ProjectController {
       ..clear()
       ..addAll(asJson(st['acceptedNames']).cast<String, String?>());
     barcodeIds = {for (final e in asJson(st['barcodeIds']).entries) e.key: RecordIdentification.fromJson(asJson(e.value))};
+    _applySameSpeciesIdentity();
     barcodeNames
       ..clear()
       ..addAll(asJson(st['barcodeNames']).cast<String, String>());
@@ -507,6 +706,7 @@ extension ProjectFileX on ProjectController {
       mafft = m.copyWith(threads: m.threads.clamp(1, Platform.numberOfProcessors));
     }
     trimTool = enumOf(TrimTool.values, aln['trimTool'], TrimTool.trimalCodon);
+    trimChosen = aln['trimChosen'] == true;
     if (aln['trimal'] is Map) trimal = trimalFromJson(asJson(aln['trimal']));
     clipkitMode = aln['clipkitMode'] as String? ?? clipkitMode;
     trimSkipped = aln['trimSkipped'] == true;
@@ -585,6 +785,12 @@ extension ProjectFileX on ProjectController {
     delimitations
       ..clear()
       ..addAll([for (final d in (st['delimitations'] as List?) ?? const []) _delimitationFromJson(asJson(d))]);
+    calibrations
+      ..clear()
+      ..addAll([for (final c in (st['calibrations'] as List?) ?? const []) Calibration.fromJson(asJson(c))]);
+    datingRuns
+      ..clear()
+      ..addAll([for (final d in (st['datingRuns'] as List?) ?? const []) ?_datingFromJson(asJson(d))]);
     treeToView = _abs(st['treeToView'] as String?);
     treeFigures
       ..clear()

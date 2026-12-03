@@ -1,6 +1,7 @@
 @Tags(['screenshots'])
 library;
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -160,10 +161,10 @@ void main() {
       const search = GenomeSearch(taxon: 'Bufonidae', refseqOnly: false);
       List<GenomeCandidate> candidates = const [];
       await tester.runAsync(() async {
-        final ids = await c.ncbi.searchGenomes(search, retmax: 40);
+        final ids = (await c.ncbi.searchGenomes(search, retmax: 40)).ids;
         candidates = await c.ncbi.summaries(ids);
       });
-      showGenomeReviewDialog(tester.element(find.byType(Scaffold)), search, candidates);
+      unawaited(showGenomeReviewDialog(tester.element(find.byType(Scaffold)), search, candidates));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       await shot('02c_review');

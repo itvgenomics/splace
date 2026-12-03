@@ -56,7 +56,7 @@ jobs:
         run: |
           sudo apt-get update -y
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libstdc++-12-dev \
-            dpkg-dev gcc make curl file
+            dpkg-dev gcc make curl file desktop-file-utils
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
@@ -98,6 +98,12 @@ jobs:
       # here from source as universal binaries into tools/mac.
       - name: Build ASAP and ABGD
         run: sh tool/delimitation/build.sh mac
+      # MrBayes, MCMCtree/BASEML (PAML) and r8s: universal binaries built
+      # from the release sources (r8s needs gfortran, from Homebrew's gcc).
+      - name: Build MrBayes, PAML and r8s
+        run: |
+          brew list gcc >/dev/null 2>&1 || brew install gcc
+          FC=$(ls $(brew --prefix)/bin/gfortran-* | head -1) sh tool/dating/build.sh mac
       - name: Build the disk image
         run: bash tool/package/macos.sh
       - uses: actions/upload-artifact@v4

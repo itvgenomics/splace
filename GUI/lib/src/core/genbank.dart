@@ -96,6 +96,15 @@ class GbRecord {
 
   /// `ncbi` or `file`.
   String source;
+
+  /// The step-1 option that loaded the record: `1a` taxon search, `1b`
+  /// accession numbers, `1c` GenBank files (null in older projects).
+  String? loadedBy;
+
+  /// The specimen the record belongs to (see core/specimens.dart), set by
+  /// the project from the record's voucher, sample code or haplotype, or by
+  /// hand; the `specimen` field of FASTA headers.
+  String? specimen;
   final String? fileName;
   final int? fileSize;
   final DateTime? fileDate;
@@ -133,7 +142,7 @@ class GbRecord {
   ({int pcgs, int rrnas, int trnas}) get markerLengths {
     var p = 0, r = 0, t = 0;
     for (final f in features) {
-      final len = locationLength(f.location);
+      final len = locationLength(f.location, sequence.length);
       switch (f.type) {
         case 'CDS':
           p += len;
@@ -197,6 +206,7 @@ class GbRecord {
         'definition': definition,
         'sequence': sequence,
         'source': source,
+        if (loadedBy != null) 'loadedBy': loadedBy,
         if (fileName != null) 'fileName': fileName,
         if (fileSize != null) 'fileSize': fileSize,
         if (fileDate != null) 'fileDate': fileDate!.toIso8601String(),
@@ -224,6 +234,7 @@ class GbRecord {
         features: [for (final f in j['features'] as List? ?? const []) GbFeature.fromJson((f as Map).cast<String, dynamic>())],
       )
         ..header = j['header'] as String? ?? ''
+        ..loadedBy = j['loadedBy'] as String? ?? (j['source'] == 'file' ? '1c' : null)
         ..editedOrganism = j['editedOrganism'] as String?
         ..editedFamily = j['editedFamily'] as String?
         ..ranks = j['ranks'] is Map ? TaxonomyRanks.fromJson((j['ranks'] as Map).cast<String, dynamic>()) : const TaxonomyRanks()
@@ -681,18 +692,22 @@ String _extract(String seq, String loc) {
   return ''; // between-bases (12^13) or unsupported
 }
 
-/// Number of bases covered by a location.
-int locationLength(String location) => _length(location.trim());
+/// Number of bases covered by a location. A range crossing the origin of
+/// a circular genome (`16500..20`) needs the [sequenceLength] to be
+/// counted, as [extractLocation] reads it.
+int locationLength(String location, [int? sequenceLength]) => _length(location.trim(), sequenceLength);
 
-int _length(String loc) {
-  if (loc.startsWith('complement(')) return _length(_inner(loc, 'complement'));
-  if (loc.startsWith('join(')) return _splitTop(_inner(loc, 'join')).fold(0, (a, p) => a + _length(p.trim()));
-  if (loc.startsWith('order(')) return _splitTop(_inner(loc, 'order')).fold(0, (a, p) => a + _length(p.trim()));
+int _length(String loc, int? seqLength) {
+  if (loc.startsWith('complement(')) return _length(_inner(loc, 'complement'), seqLength);
+  if (loc.startsWith('join(')) return _splitTop(_inner(loc, 'join')).fold(0, (a, p) => a + _length(p.trim(), seqLength));
+  if (loc.startsWith('order(')) return _splitTop(_inner(loc, 'order')).fold(0, (a, p) => a + _length(p.trim(), seqLength));
   if (loc.contains(':')) return 0;
   final range = RegExp(r'^<?(\d+)\.\.>?(\d+)$').firstMatch(loc);
   if (range != null) {
-    final len = int.parse(range.group(2)!) - int.parse(range.group(1)!) + 1;
-    return len > 0 ? len : 0;
+    final start = int.parse(range.group(1)!), end = int.parse(range.group(2)!);
+    if (end >= start) return end - start + 1;
+    // Across the origin: from start to the end of the sequence, then 1..end.
+    return seqLength != null && start <= seqLength ? seqLength - start + 1 + end : 0;
   }
   return RegExp(r'^[<>]?\d+$').hasMatch(loc) ? 1 : 0;
 }

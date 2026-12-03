@@ -18,7 +18,7 @@ void main() {
     expect(best.foundAs, {'Bufo marinus', 'Chaunus marinus'});
     expect(best.bestIdentity, 99.8);
     expect(best.genbank['COI']!.hits, 2);
-    expect(best.sourceCount, 2, reason: 'GenBank and BOLD now back the same species');
+    expect(best.sourcesAt(defaultSameSpeciesIdentity), 2, reason: 'GenBank and BOLD now back the same species');
     expect(r.disagrees, isFalse);
     expect(r.current, same(best));
   });

@@ -7,9 +7,10 @@ import '../fa.dart';
 import '../theme.dart';
 import 'kit.dart';
 
-/// Sizes of the app's modals: every content modal is [standard] (one
-/// width and one height for all), confirmations are [compact]. [full] is
-/// kept as an alias of [standard].
+/// Sizes of the app's modals: content modals are [standard] (one width
+/// and one height for all), confirmations are [compact] and the modals made
+/// to explore data (search reviews, sample and marker) are [full]: the
+/// whole window.
 enum DialogSize { standard, compact, full }
 
 /// `.modal-panel` of the HTML app: gradient header with icon, title and
@@ -36,6 +37,9 @@ class SplaceDialog extends StatelessWidget {
   static const standardWidth = 1400.0;
   static const maxHeight = 1000.0;
   static const compactWidth = 560.0;
+
+  /// Margin of a [DialogSize.full] modal around it, in the window.
+  static const fullInset = 8.0;
 
   /// Width of a standard modal in a window of [screen] size.
   static double widthFor(Size screen) => math.min(standardWidth, screen.width - 48);
@@ -67,11 +71,11 @@ class SplaceDialog extends StatelessWidget {
     final screen = MediaQuery.sizeOf(context);
     // Content modals all share one size; only confirmations hug their text.
     final standard = size != DialogSize.compact;
-    final full = standard;
-    final height = standard ? heightFor(screen) : math.min(maxHeight, screen.height - 64);
+    final full = size == DialogSize.full;
+    final height = full ? screen.height - 2 * fullInset : (standard ? heightFor(screen) : math.min(maxHeight, screen.height - 64));
     const pad = EdgeInsets.all(24);
     final body = scroll ? SingleChildScrollView(padding: pad, child: child) : Padding(padding: pad, child: child);
-    final column = Column(mainAxisSize: fill || full ? MainAxisSize.max : MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    final column = Column(mainAxisSize: fill || standard ? MainAxisSize.max : MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       DialogHeader(
         leading: DialogHeader.iconTile(context, icon, danger: danger),
         title: title,
@@ -79,7 +83,7 @@ class SplaceDialog extends StatelessWidget {
         trailing: headerTrailing,
         onClose: () => Navigator.of(context).pop(),
       ),
-      if (fill || full) Expanded(child: body) else Flexible(child: body),
+      if (fill || standard) Expanded(child: body) else Flexible(child: body),
       if (actions.isNotEmpty || footerLeading != null)
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
@@ -92,10 +96,10 @@ class SplaceDialog extends StatelessWidget {
     ]);
     return Dialog(
       clipBehavior: Clip.antiAlias,
-      insetPadding: const EdgeInsets.all(24),
+      insetPadding: EdgeInsets.all(full ? fullInset : 24),
       child: SizedBox(
-        width: standard ? widthFor(screen) : math.min(compactWidth, screen.width - 64),
-        height: fill || full ? height : null,
+        width: full ? screen.width - 2 * fullInset : (standard ? widthFor(screen) : math.min(compactWidth, screen.width - 64)),
+        height: fill || standard ? height : null,
         child: ConstrainedBox(constraints: BoxConstraints(maxHeight: height), child: column),
       ),
     );

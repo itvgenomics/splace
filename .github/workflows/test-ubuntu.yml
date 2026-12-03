@@ -26,9 +26,17 @@ jobs:
           pip install -e .
 
       - name: Run tests
+        # tests/ must exist: a missing folder fails instead of passing.
+        run: pytest tests -v --tb=short
+
+      - name: Installed package (as pip and conda users get it)
+        # An editable install hides a package that does not ship all of its
+        # modules: install the real one in a clean environment and run it.
         run: |
-          if [ -d tests ]; then
-            pytest tests/ -v --tb=short
-          else
-            echo "No tests/ directory found — skipping"
-          fi
+          python -m venv /tmp/wheel-venv
+          /tmp/wheel-venv/bin/pip install .
+          cd /tmp
+          /tmp/wheel-venv/bin/splace --version
+          /tmp/wheel-venv/bin/python -c "from splace import SplaceConfig, run"
+          /tmp/wheel-venv/bin/splace --quiet -i "$GITHUB_WORKSPACE/tests/data" -o /tmp/splace_out -t 2
+          test -f /tmp/splace_out/splace_run.json

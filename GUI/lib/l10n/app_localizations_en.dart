@@ -109,14 +109,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Inspect imported records, refine species names and recover taxonomy from GBIF, NCBI or SALVE with [[dataFishing]] before marker selection.';
 
   @override
-  String get splashStep3 =>
-      'Choose which feature types (CDS, rRNA, tRNA) enter the analysis, or show SPLACE where FASTA headers keep the sample and locus names.';
-
-  @override
-  String get splashStep4 =>
-      'Pick the markers for the matrix and review missing and duplicated sequences in the gene presence and length heatmaps.';
-
-  @override
   String get splashStep5 =>
       'Align each marker with [[MAFFT]] and trim it with [[trimAl]] or [[ClipKIT]], keeping whole codons in protein-coding loci.';
 
@@ -137,12 +129,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get step2 => 'Loaded Records';
-
-  @override
-  String get step3 => 'Feature Types';
-
-  @override
-  String get step4 => 'Select Markers';
 
   @override
   String get step5 => 'Sequence Alignment';
@@ -205,11 +191,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'You can **skip MAFFT** in step 4 and go straight to trimming, saturation and trees.';
 
   @override
-  String optionN(String n) {
-    return 'Option $n';
-  }
-
-  @override
   String get filesTitle => 'Use local FASTA files';
 
   @override
@@ -225,16 +206,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get filesBrowse => 'or click to browse (.fasta, .fas, .fa, .fna)';
-
-  @override
-  String get folderTitle => 'Import a whole folder';
-
-  @override
-  String get folderInfo =>
-      'Reads every FASTA file inside the folder and its subfolders.';
-
-  @override
-  String get folderBody => 'Useful for hundreds of files, one per sample.';
 
   @override
   String get addFolder => 'Choose folder';
@@ -308,11 +279,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Choose where the sample name and the locus name come from. The preview and the table in step 2 update as you type.';
 
   @override
-  String fieldN(String n) {
-    return 'Field $n';
-  }
-
-  @override
   String get sampleField => 'Sample name';
 
   @override
@@ -366,10 +332,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get duplicates => 'Duplicates and names';
 
   @override
-  String get duplicatesInfo =>
-      'What to do when the same sample has the same locus more than once (e.g. inverted-repeat copies in plastomes).';
-
-  @override
   String get dupLongest => 'Keep longest';
 
   @override
@@ -400,11 +362,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get missingTitle => 'Missing markers';
 
   @override
-  String missingIn(String n) {
-    return 'missing in $n sample(s)';
-  }
-
-  @override
   String get duplicatesTitle => 'Duplicate markers';
 
   @override
@@ -428,26 +385,327 @@ class AppLocalizationsEn extends AppLocalizations {
   String get missingLocus => 'no locus';
 
   @override
-  String useLoci(String n) {
-    return 'Use $n markers';
-  }
-
-  @override
   String get exportLoci => 'Export FASTA per locus…';
 
   @override
   String get heatmapTitle => 'Gene Presence Heatmap';
 
   @override
+  String get markerCoverageLegend => 'Samples with the marker';
+
+  @override
+  String get foldShow => 'Show';
+
+  @override
+  String get foldHide => 'Hide';
+
+  @override
+  String missingSummary(String n) {
+    return '$n selected marker(s) missing in some samples';
+  }
+
+  @override
+  String dupFastaSummary(String loci, String groups) {
+    return '$loci marker(s) with more than one sequence per sample ($groups case(s))';
+  }
+
+  @override
+  String get markerMinSamples => 'Minimum';
+
+  @override
+  String get markerMinSamplesInfo =>
+      'Minimum of samples per marker. Drag the circle on the scale, use − / + or type the number: markers in fewer samples are turned off and locked (their switch is disabled); they come back when you lower the minimum.';
+
+  @override
+  String markerMinSamplesOff(String count, String min) {
+    return '$count marker(s) in fewer than $min samples turned off';
+  }
+
+  @override
+  String get missRemoveSample => 'Remove sample';
+
+  @override
+  String get missRemoveSampleInfo =>
+      'Takes every piece of data of this sample out of the project (its GenBank record, or all its FASTA sequences, of every marker).';
+
+  @override
+  String get missRemoveSampleTitle => 'Remove this sample?';
+
+  @override
+  String missRemoveSampleBody(String name) {
+    return 'Every piece of data of $name leaves the project: its GenBank record, or all its FASTA sequences (every marker). Load it again to bring it back.';
+  }
+
+  @override
+  String get missCoverageMarkerTip =>
+      'Samples that have this marker, out of all samples';
+
+  @override
+  String get missCoverageSampleTip =>
+      'Selected markers this sample has, out of the selected markers';
+
+  @override
+  String dupSuggestion(String length) {
+    return 'Suggested: the $length bp copy.';
+  }
+
+  @override
+  String get dupWhyIdentical =>
+      'The copies are identical: any one gives the same sequence (the longest is used).';
+
+  @override
+  String get dupWhyContained =>
+      'One copy lies inside the other (a fragment): the longest holds it all.';
+
+  @override
+  String get dupWhyDifferent =>
+      'The copies differ: the one closest in length to this gene in the other genomes is the likely real copy; check the annotation if in doubt.';
+
+  @override
+  String get dupWhyDifferentNoRef =>
+      'The copies differ and no other genome has this gene alone to compare with: the longest is used; check the annotation.';
+
+  @override
+  String get dupUseSuggestion => 'Use suggestion';
+
+  @override
+  String get dupSuggestedTag => 'suggested';
+
+  @override
+  String dupApplySuggestions(String count) {
+    return 'Apply suggestions ($count)';
+  }
+
+  @override
+  String get dupAllSuggested => 'all as suggested';
+
+  @override
+  String get dupApplyAll => 'Apply all suggestions';
+
+  @override
+  String dupPendingSuggestions(String count) {
+    return '$count choice(s) differ from the suggestion. Apply them all at once or review each row below.';
+  }
+
+  @override
+  String get dupAllFollowSuggestion =>
+      'Every choice follows the suggestion; change any row below if you prefer another copy.';
+
+  @override
+  String get missStatMarkers => 'Incomplete markers';
+
+  @override
+  String get missStatSamples => 'Samples with gaps';
+
+  @override
+  String get missStatFixable => 'Fixable in SPLACE';
+
+  @override
+  String get dupStatGenes => 'Duplicated genes';
+
+  @override
+  String get dupStatGenomes => 'Genomes affected';
+
+  @override
+  String get dupStatPending => 'Different from the suggestion';
+
+  @override
+  String get dupHowToChoose => 'How to choose between copies';
+
+  @override
+  String dupBarTip(Object gene) {
+    return 'Bar: length of each copy. Shaded band: length range of $gene in the genomes with a single copy; line: their average. A copy inside the band is the expected size.';
+  }
+
+  @override
+  String get dupStatUndecided => 'Awaiting your choice';
+
+  @override
+  String dupBlockedNote(Object n) {
+    return '$n genome(s) still need a copy chosen. Alignment and the following steps stay locked until every duplicated gene has one.';
+  }
+
+  @override
+  String get dupChooseOne => 'Choose a copy.';
+
+  @override
+  String get dupGuideAlign =>
+      'The alignment below each genome compares its copies with each other: red marks where their bases differ, dark blue where only one copy has sequence (the other is shorter or has a gap). Few differences: the copies are equivalent. Many: they are different genes (paralogue, pseudogene or wrong annotation); the identity to the reference genomes, on the right, shows which copy is the real one.';
+
+  @override
+  String get dupAligning => 'Aligning the copies with MAFFT…';
+
+  @override
+  String dupAlignFailed(Object error) {
+    return 'Could not align the copies: $error';
+  }
+
+  @override
+  String dupAlignTitle(Object n) {
+    return 'Copies aligned with MAFFT (with $n reference genome(s) with a single copy)';
+  }
+
+  @override
+  String get dupAlignTitleNoRef =>
+      'Copies aligned with MAFFT (no genome with a single copy to compare)';
+
+  @override
+  String get dupAlignSame => 'same as reference';
+
+  @override
+  String get dupAlignDiffers => 'differs';
+
+  @override
+  String get dupAlignGap => 'gap';
+
+  @override
+  String get dupAlignReference => 'reference';
+
+  @override
+  String dupAlignCopy(Object n, Object length) {
+    return 'Copy $n · $length bp';
+  }
+
+  @override
+  String dupAlignStats(Object identity, Object cover) {
+    return '$identity% identical · covers $cover%';
+  }
+
+  @override
+  String dupCopyName(Object gene, Object n) {
+    return '$gene · copy $n';
+  }
+
+  @override
+  String get missDeselectMarker => 'Deselect marker';
+
+  @override
+  String missDeselectMarkerInfo(Object gene) {
+    return 'Leaves $gene out of the analysis; every sample stays.';
+  }
+
+  @override
+  String get missGuideTitle => 'What to do with a gap';
+
+  @override
+  String get missGuideKeep => 'Keep it';
+
+  @override
+  String get missGuideKeepInfo =>
+      'A few gaps are normal: with “Allow missing sequences” in step 6 the sample gets ‘?’ for that marker.';
+
+  @override
+  String get missGuideMarkerInfo =>
+      'When the marker is missing in many samples: the matrix loses that marker and keeps every sample.';
+
+  @override
+  String get missGuideSampleInfo =>
+      'When one sample lacks most markers: it adds little and takes all its data out of the project.';
+
+  @override
+  String get markerMinSamplesHint =>
+      '− / + : one sample less / more (or drag the circle)';
+
+  @override
+  String markerBelowMinimumTip(Object min) {
+    return 'In fewer samples than the minimum ($min): locked off. Lower the minimum to use it.';
+  }
+
+  @override
+  String get dupStatGenesDone => 'Genes resolved';
+
+  @override
+  String get dupStatGenomesDone => 'Genomes resolved';
+
+  @override
+  String get dupAlignLow => 'low identity';
+
+  @override
+  String get dupAlignHigh => 'identical to reference';
+
+  @override
+  String get dupAlignSameCopies => 'same in the copies';
+
+  @override
+  String get dupAlignDiffCopies => 'differs between the copies';
+
+  @override
+  String get dupAlignOnlyThis => 'only in this copy';
+
+  @override
+  String get dupAlignReferences => 'Reference genomes (one copy)';
+
+  @override
+  String dupBetweenCopies(Object diff, Object cols, Object pct, Object only) {
+    return 'Between the copies: $diff different base(s) in $cols position(s) compared ($pct% identical); $only position(s) in only one copy.';
+  }
+
+  @override
+  String get dupReviewAgain => 'Review again';
+
+  @override
+  String get dupReviewAgainInfo =>
+      'Unticks every chosen copy so you can choose them all again.';
+
+  @override
+  String get dupReviewAgainTitle => 'Review the duplicated genes again?';
+
+  @override
+  String dupReviewAgainBody(Object n) {
+    return 'The $n copy choice(s) made are unticked and you choose each one again. Alignment and the following steps stay locked until then.';
+  }
+
+  @override
+  String get dupBasesShow => 'Show the bases';
+
+  @override
+  String get dupBasesHide => 'Hide the bases';
+
+  @override
+  String dupDiffCount(Object n) {
+    return '$n difference(s)';
+  }
+
+  @override
+  String dupDiffNav(Object i, Object n) {
+    return 'difference $i of $n';
+  }
+
+  @override
+  String get dupDiffPrev => 'Previous';
+
+  @override
+  String get dupDiffNext => 'Next';
+
+  @override
+  String get dupDiffPrevInfo =>
+      'Go to the previous difference between the copies';
+
+  @override
+  String get dupDiffNextInfo => 'Go to the next difference between the copies';
+
+  @override
+  String get dupNoDiff => 'The copies have the same bases';
+
+  @override
+  String get dupAlignClickHint =>
+      'Click a track to see that position in the bases';
+
+  @override
+  String dupBasePosition(Object pos) {
+    return 'Position $pos';
+  }
+
+  @override
+  String dupShowMore(Object n) {
+    return 'Show $n more genome(s)';
+  }
+
+  @override
   String get heatmapAbsent => 'Absent';
 
   @override
   String get heatmapPresent => 'Present';
-
-  @override
-  String matrixSummary(String loci, String samples, String occupancy) {
-    return '$loci markers × $samples samples · $occupancy% filled. Click a marker name to include or exclude it.';
-  }
 
   @override
   String get panelMafft => 'MAFFT Settings';
@@ -460,9 +718,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mafftStrategy => 'Alignment Method';
 
   @override
-  String get directionLabel => 'Sequence direction';
-
-  @override
   String get adjustDirection => 'Fix reversed sequences';
 
   @override
@@ -472,28 +727,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trimalMethod => 'Trimming Mode';
 
   @override
-  String get sequenceType => 'Sequence Type';
-
-  @override
   String get codonAwareTrimming => 'Keep the reading frame';
-
-  @override
-  String get codonAwareHint =>
-      'Removing single columns from protein-coding alignments shifts the reading frame and invalidates codon partitions and the saturation test.';
-
-  @override
-  String get panelRun => 'Run Alignment';
 
   @override
   String panelRunBody(String dir) {
     return 'Align all selected markers with MAFFT. Output is saved to $dir.';
   }
-
-  @override
-  String get runMafft => 'Align (MAFFT)';
-
-  @override
-  String get runTrimal => 'Trim (trimAl)';
 
   @override
   String get useAsAlignment => 'Input is already aligned';
@@ -549,9 +788,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get applyPerLocus => 'Use each gene\'s own result';
 
   @override
-  String get concatenated => 'Concatenated';
-
-  @override
   String get saturationHeatmapTitle => 'Saturation by locus and codon position';
 
   @override
@@ -571,22 +807,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get verdictInsufficient => 'Too little data';
 
   @override
-  String plotObservedVsCorrected(String model) {
-    return 'Observed p vs $model distance';
-  }
-
-  @override
-  String plotTsTv(String model) {
-    return 'Transitions and transversions vs $model distance';
-  }
-
-  @override
-  String get transitions => 'Transitions';
-
-  @override
-  String get transversions => 'Transversions';
-
-  @override
   String get metricSites => 'Sites';
 
   @override
@@ -594,18 +814,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get metricMeanP => 'Mean p';
-
-  @override
-  String get metricSlope => 'Slope';
-
-  @override
-  String get metricTsTv => 'Ts/Tv';
-
-  @override
-  String get metricIss => 'Iss';
-
-  @override
-  String get metricUndefined => 'Uncorrectable';
 
   @override
   String get metricVerdict => 'Verdict';
@@ -696,9 +904,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openFolder => 'Open folder';
 
   @override
-  String get partitionPreview => 'RAxML-NG partitions';
-
-  @override
   String get step8Intro =>
       'Maximum-likelihood tree estimation from the concatenated supermatrix with IQ-TREE3 or RAxML-NG.';
 
@@ -706,16 +911,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get outgroup => 'Outgroup';
 
   @override
-  String get outgroupInfo =>
-      'Selected species are written to the NEXUS file and used to root IQ-TREE and RAxML-NG trees.';
-
-  @override
   String get outgroupHint => 'Search species…';
-
-  @override
-  String engineN(String n) {
-    return 'Engine $n';
-  }
 
   @override
   String get iqtreeInfo =>
@@ -886,7 +1082,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accBody =>
-      'Enter accession numbers separated by commas, spaces or line breaks.';
+      'Paste or type accession numbers: commas, spaces and any other separator become line breaks, one accession per line.';
 
   @override
   String get accExampleTooltip =>
@@ -931,29 +1127,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get apiKeyTitle => 'NCBI API key';
 
   @override
-  String get apiKeyHelper =>
-      'Used by Option 1 and Option 2 for NCBI requests. Without an API key, SPLACE runs at about 3 requests per second. With a saved valid key, SPLACE uses up to 10 requests per second.';
-
-  @override
   String get apiKeySave => 'Save key';
 
   @override
   String get apiKeyClear => 'Clear key';
 
   @override
-  String get apiKeyGetLink => 'Get an API key from your NCBI account settings';
-
-  @override
-  String get apiKeySaved =>
-      'API key saved. Option 1 and Option 2 now use up to 10 requests per second.';
-
-  @override
   String get apiKeyInvalid =>
       'The API key looks invalid. Check it before saving.';
-
-  @override
-  String get apiKeyNone =>
-      'No API key saved. Option 1 and Option 2 are using up to 3 requests per second.';
 
   @override
   String get apiClearTitle => 'Remove saved API key?';
@@ -964,28 +1145,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reviewTitle => 'Review genomes before importing';
-
-  @override
-  String get reviewSubtitle =>
-      'Choose which genomes should be imported. All switches start enabled.';
-
-  @override
-  String get reviewDetailTaxon => 'Taxonomic query';
-
-  @override
-  String get reviewDetailGenomeType => 'Genome type';
-
-  @override
-  String get reviewDetailSearchTypes => 'Search types';
-
-  @override
-  String get reviewDetailRefseq => 'RefSeq';
-
-  @override
-  String get reviewRefseqOn => 'Used';
-
-  @override
-  String get reviewRefseqOff => 'Not used';
 
   @override
   String get reviewSelectAll => 'Enable all';
@@ -1015,9 +1174,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reviewColScope => 'Classification';
 
   @override
-  String get reviewImport => 'Import selected genomes';
-
-  @override
   String get reviewTotal => 'Total';
 
   @override
@@ -1037,15 +1193,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reviewUnverified => 'UNVERIFIED';
-
-  @override
-  String reviewUnverifiedCount(String count) {
-    return 'UNVERIFIED genomes found: $count';
-  }
-
-  @override
-  String get reviewUnverifiedAdvice =>
-      'We recommend removing UNVERIFIED genomes before importing.';
 
   @override
   String get reviewCancelled => 'Genome selection cancelled.';
@@ -1075,19 +1222,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'This action cannot be undone. All loaded records and selections will be removed.';
 
   @override
-  String get recordsReview =>
-      'Review and correct the species names below using the edit button.';
-
-  @override
   String get recordsReviewMethod =>
-      'Review and correct the species names below using the edit button, then fetch the taxonomy with the method of [[dataFishing]].';
-
-  @override
-  String get recordsFetchPrefix => 'Then click';
-
-  @override
-  String get recordsFetchSuffix =>
-      'to retrieve classification ranks from GBIF via';
+      'Review and correct the species names below using the edit button, then fetch the taxonomy with the [[dataFishing]] tool.';
 
   @override
   String get internetRequired => 'Internet required';
@@ -1182,9 +1318,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Review the current record and update species and taxonomy fields below.';
 
   @override
-  String get editGbif => 'Fetch Taxonomy from GBIF';
-
-  @override
   String get save => 'Save';
 
   @override
@@ -1219,12 +1352,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get familySuffix => 'Family names end in -idae or -aceae';
 
   @override
-  String get gbifNoMatch => 'No GBIF match for this name.';
-
-  @override
-  String get gbifMatched => 'GBIF match found.';
-
-  @override
   String get step3Fasta => 'Sample and Locus Fields';
 
   @override
@@ -1249,111 +1376,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Turn on at least one category to list the markers below.';
 
   @override
-  String unknownGenesButton(String n) {
-    return '$n unknown names';
-  }
-
-  @override
-  String get unknownTitle =>
-      'Gene Names Not Found in SynGenes (Rabelo et al. 2024)';
-
-  @override
-  String get unknownSubtitle =>
-      'Select the correct standardized name for each gene found in your files.';
-
-  @override
-  String unknownCount(String count) {
-    return '$count gene(s) could not be automatically standardized.';
-  }
-
-  @override
-  String get unknownHowto =>
-      'Select the standardized name from the dropdown in the Correct Name column. Choose (skip) to exclude the gene from analysis.';
-
-  @override
   String get unknownSkip => '(skip)';
-
-  @override
-  String geneSuggested(String name) {
-    return 'Suggested: $name';
-  }
-
-  @override
-  String geneFromProduct(String value) {
-    return 'from /product “$value”';
-  }
-
-  @override
-  String geneFromGene(String value) {
-    return 'from /gene “$value”';
-  }
-
-  @override
-  String geneFromSequence(String percent, String name, String n) {
-    return 'sequence $percent% similar to $name in $n other genomes';
-  }
-
-  @override
-  String geneSequenceAgrees(String percent) {
-    return 'the sequence agrees ($percent%)';
-  }
-
-  @override
-  String geneSequenceDisagrees(String name, String percent) {
-    return 'but the sequence looks like $name ($percent%)';
-  }
-
-  @override
-  String get geneNoSuggestion =>
-      'No match in SynGenes or in the other genomes; check the annotation.';
-
-  @override
-  String geneQualifierMismatch(String gene, String product) {
-    return '/gene “$gene” and /product “$product” differ';
-  }
-
-  @override
-  String conflictsBanner(String n) {
-    return '$n feature(s) have /gene and /product naming different genes.';
-  }
-
-  @override
-  String get conflictsReview => 'Review';
-
-  @override
-  String get conflictsTitle => '/gene and /product disagree';
-
-  @override
-  String get conflictsSubtitle =>
-      'SPLACE uses the /product name. Each sequence is compared with the same marker in the other genomes to show which qualifier is right.';
-
-  @override
-  String conflictUsed(String name) {
-    return 'Used: $name';
-  }
-
-  @override
-  String conflictSeqGene(String name, String percent) {
-    return 'Sequence matches $name ($percent%): /gene looks right';
-  }
-
-  @override
-  String conflictSeqUsed(String name, String percent) {
-    return 'Sequence matches $name ($percent%): the name used looks right';
-  }
-
-  @override
-  String conflictSeqOther(String name, String percent) {
-    return 'Sequence matches $name ($percent%), neither qualifier';
-  }
-
-  @override
-  String get conflictSeqNone => 'Sequence inconclusive';
-
-  @override
-  String conflictUseGene(String name) {
-    return 'Use $name';
-  }
 
   @override
   String get speciesIdRunning => 'Identifying species';
@@ -1384,27 +1407,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get speciesIdGenesLabel => 'Genes to compare';
 
   @override
-  String get speciesIdGenesHint =>
-      'Choose one or more genes. Every gene is searched in GenBank with BLAST; BOLD accepts COI only.';
-
-  @override
   String speciesIdInGenomes(String n) {
     return 'in $n genomes';
   }
-
-  @override
-  String get speciesIdSources => 'Databases';
-
-  @override
-  String get speciesIdGenbankBody =>
-      'BLAST (megablast) against core_nt, for every selected gene.';
-
-  @override
-  String get speciesIdBoldBody =>
-      'BOLD ID engine, public species library, COI only.';
-
-  @override
-  String get speciesIdBoldOff => 'Select COI to also search BOLD.';
 
   @override
   String get speciesIdRun => 'Identify';
@@ -1426,12 +1431,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get speciesIdColGenome => 'Genome';
-
-  @override
-  String get speciesIdColCandidates => 'Species found (choose one)';
-
-  @override
   String get speciesIdMismatch => 'Possible misidentification';
 
   @override
@@ -1441,16 +1440,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get speciesIdNoHits => 'No match in GenBank or BOLD';
 
   @override
-  String speciesIdKeepCurrent(String name) {
-    return 'Keep $name';
-  }
-
-  @override
-  String speciesIdHits(String n) {
-    return '$n hits';
-  }
-
-  @override
   String speciesIdApply(String n) {
     return 'Apply $n change(s)';
   }
@@ -1458,9 +1447,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get speciesIdNote =>
       'Hits on the genome itself (or on the GenBank record its RefSeq NC_ copy came from) appear as “this record” and do not count as evidence.';
-
-  @override
-  String get geneReviewButton => 'Review gene names';
 
   @override
   String geneReviewButtonN(String n) {
@@ -1488,22 +1474,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get geneReviewConflictHelp =>
-      'Both qualifiers were normalized with SynGenes. Choose which name this feature gets; only this genome changes.';
-
-  @override
   String get geneReviewNothing =>
       'All gene names were standardized and every /gene agrees with its /product.';
-
-  @override
-  String conflictPickGene(String name) {
-    return '/gene → $name';
-  }
-
-  @override
-  String conflictPickProduct(String name) {
-    return '/product → $name';
-  }
 
   @override
   String get grHowTitle => 'How to read this review';
@@ -1576,11 +1548,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String grSimilarityTo(String name) {
-    return 'Similarity to $name in the other genomes';
-  }
-
-  @override
   String get grSupported => 'Supported by the sequence';
 
   @override
@@ -1609,10 +1576,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get grConflictUnclear =>
       'The sequence does not clearly favour either gene. Check the annotation of this genome before choosing.';
-
-  @override
-  String get grConflictIntro =>
-      'The /gene and /product tags of this feature name different genes. Click the name to use; only this genome changes.';
 
   @override
   String get siHowTitle => 'How to read the identification';
@@ -1742,9 +1705,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get whenToUse => 'When to use';
 
   @override
-  String get trimCodonHandling => 'Protein-coding genes';
-
-  @override
   String get trimCodonHandlingInfo =>
       'Codon positions are used later for the partitions and the saturation test (step 5), so coding genes should keep whole codons. trimAl does it with -backtrans (it trims the translated alignment and writes back the codons; -ignorestopcodon because it checks stops with the standard code) and ClipKIT with --codon. Excluding a codon position from the supermatrix is decided in step 6b, not here.';
 
@@ -1803,10 +1763,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get duplicateChoiceHelp =>
-      'The supermatrix uses one copy per genome: click the copy to use. The longest starts selected; “closest” marks the copy whose length is nearest the genomes with a single copy, usually the right one when the copies differ.';
-
-  @override
-  String get defaultLabel => 'default';
+      'The supermatrix uses one copy per genome, and SPLACE does not pick it for you: click the copy to use in each genome (click it again to untick). SPLACE suggests one (from the length of the gene in the genomes with a single copy and the relation between the copies); “Apply suggestions” accepts them. Identical copies give the same result: any of them will do.';
 
   @override
   String dupReference(
@@ -1866,7 +1823,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get panelHeaderBody =>
-      'Sequence identifier of the alignment files. The default (accession_family_genus_species) is used unless you change it in the Header Builder.';
+      'Sequence identifier of the alignment files. The default (family_genus_species_accession) is used unless you change it in the Header Builder.';
 
   @override
   String get openHeaderBuilder => 'Open Header Builder';
@@ -1900,17 +1857,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get headerUnique => 'Every header is unique.';
 
   @override
-  String headerDuplicates(String n) {
-    return '$n header(s) are shared by more than one record; numeric suffixes (_2, _3…) will be added. Add Accession to make them unique.';
-  }
-
-  @override
-  String get moveLeft => 'Move earlier';
-
-  @override
-  String get moveRight => 'Move later';
-
-  @override
   String get panelSeqType => 'Sequence Type';
 
   @override
@@ -1937,21 +1883,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get seqCodonBody => 'Protein-guided codon alignment (CDS only)';
 
   @override
-  String get recNtTitle => 'Nucleotide, direct DNA alignment';
-
-  @override
   String get recNtBody =>
       'Best for rRNAs, tRNAs, non-coding regions and exploratory datasets. The FASTA goes directly to MAFFT.';
 
   @override
-  String get recAaTitle => 'Amino Acid, protein alignment';
-
-  @override
   String get recAaBody =>
       'Best when coding genes are divergent. DNA is translated first, MAFFT aligns proteins and the result is analysed as protein.';
-
-  @override
-  String get recCodonTitle => 'Codon-aware, CDS phylogenetics';
 
   @override
   String get recCodonBody =>
@@ -2184,31 +2121,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trimExtra => 'Additional Parameters';
 
   @override
-  String get trimCodonNote =>
-      'For codon-aware runs MAFFT aligned proteins: the trimmer trims the protein alignment, SPLACE back-translates it to codon-preserving DNA and validates the frame.';
-
-  @override
-  String get codonTrimBackend => 'Codon trimming backend';
-
-  @override
-  String get codonTrimAuto => 'Auto: trimAl, then ClipKIT if needed';
-
-  @override
-  String get codonTrimTrimal =>
-      'trimAl, protein alignment with back-translation';
-
-  @override
-  String get codonTrimClipkit => 'ClipKIT (Python required)';
-
-  @override
   String get clipkitMode => 'ClipKIT mode';
-
-  @override
-  String get codonTrimmingTitle => 'Codon trimming';
-
-  @override
-  String get codonTrimmingBody =>
-      'Removes poorly aligned codon blocks before concatenation and before any codon-position filtering.';
 
   @override
   String get trimSkippedTag => 'Trimming skipped';
@@ -2360,11 +2273,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get copy => 'Copy';
 
   @override
-  String metaGenomes(String n) {
-    return '$n genomes';
-  }
-
-  @override
   String metaFastaFiles(String n) {
     return '$n FASTA files';
   }
@@ -2395,11 +2303,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String reviewSelectedCount(String selected, String total) {
-    return '$selected of $total genomes enabled';
-  }
-
-  @override
   String get progressSearchTitle => 'Searching NCBI by taxonomic name';
 
   @override
@@ -2421,9 +2324,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get progressRateLabel => 'Request rate';
-
-  @override
   String get progressRateWithKey => 'Up to 10 requests/s';
 
   @override
@@ -2434,12 +2334,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get progressApiDisabled => 'Not provided';
-
-  @override
-  String get progressCurrentLabel => 'Current item';
-
-  @override
-  String get progressCurrentSpecies => 'Current species';
 
   @override
   String get progressStatusIdle => 'Waiting to start';
@@ -2506,9 +2400,6 @@ class AppLocalizationsEn extends AppLocalizations {
       '**Only species of the Brazilian fauna.** SALVE holds ICMBio\'s national extinction-risk assessments; species from elsewhere have no sheet and are listed as not found (use GBIF or NCBI for them). Every section of each sheet is read online: ranks, category in the IUCN colours and criteria, common names, distribution (endemism, biomes, states, watersheds), natural history (habitats, diet, reproduction, migration), population (trend, generation time), threats, uses, official lists, assessment history, conservation actions, protected areas, research, assessors, citation and DOI.';
 
   @override
-  String get poweredByDataFishing => 'Method of';
-
-  @override
   String get metaSatKeep => 'keep all positions';
 
   @override
@@ -2518,12 +2409,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get metaSatAmino => 'use amino acids';
-
-  @override
-  String get apiKeyActive => 'Active';
-
-  @override
-  String get apiKeyInactive => 'Not set';
 
   @override
   String get apiKeyWithout => 'Without a key';
@@ -2578,11 +2463,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String apiKeyEstimateGain(String factor, String saved) {
-    return '$factor× faster with a key · $saved less';
-  }
-
-  @override
   String get apiKeyEstimateNote =>
       'Download of mitochondrial genomes not yet in the local cache, parsing included, from times measured with this app on Nov 8 2026 (Testudines, about 75 kB per record): 50, 200 and 700 genomes took 1.6, 4.4 and 10.1 s with a key and 5.5, 16.9 and 64.6 s without one. The search and the list of results add a few seconds; records already in the cache load in a moment. The actual time depends on your connection and on NCBI\'s load.';
 
@@ -2593,20 +2473,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String reviewFound(String n, String query) {
     return '$n genomes found · $query';
   }
-
-  @override
-  String get reviewColOrganism => 'Organism';
-
-  @override
-  String get reviewColStatus => 'Status';
-
-  @override
-  String reviewUnverifiedNote(String n) {
-    return '$n genomes are flagged UNVERIFIED by NCBI. We recommend leaving them out.';
-  }
-
-  @override
-  String get reviewDeselectUnverified => 'Deselect UNVERIFIED';
 
   @override
   String get reviewSelectMenu => 'Select';
@@ -3328,19 +3194,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get plotObservedVsCorrectedBody =>
-      'Each point is a pair of sequences. Points on the dashed line: every substitution is visible; points levelling off below it: multiple hits hide substitutions (saturation).';
-
-  @override
-  String get plotTsTvBody =>
-      'Transitions (red) usually saturate first: when they stop growing while transversions (blue) keep rising, the subset is saturated.';
-
-  @override
-  String plotPositions(String model) {
-    return 'p of each codon position × $model distance';
-  }
-
-  @override
   String get plotPositionsBody =>
       'Same pairs, one colour per codon position, against the distance of the whole gene. A position whose points flatten while the others keep rising is saturated (usually the 3rd).';
 
@@ -3348,23 +3201,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allPositions => 'all positions';
 
   @override
-  String get compositionTitle => 'Composition and variability';
-
-  @override
-  String get compositionInfo =>
-      'Chi-square test of base-frequency homogeneity across taxa (contingency test, as in PAUP*), and the number of taxa whose own composition differs from the subset (df = 3, p < 0.05, as IQ-TREE reports). Saturated positions often drift in composition (e.g. GC3), which can also bias the tree.';
-
-  @override
   String get metricVariable => 'Variable';
 
   @override
   String get metricInformative => 'Parsimony-informative';
-
-  @override
-  String get metricTaxaFailing => 'Taxa failing';
-
-  @override
-  String get uncorrectablePairs => 'pairs beyond correction';
 
   @override
   String get heatmapIntensity =>
@@ -3435,11 +3275,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String reasonUndefined(String pct) {
-    return '$pct% of the sequence pairs differ so much that the distance cannot be corrected.';
-  }
-
-  @override
   String reasonLowDivergence(String p) {
     return 'The sequences differ very little (mean p = $p), so saturation is not a concern.';
   }
@@ -3460,17 +3295,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String reasonIss(String iss) {
-    return 'Iss $iss (0.8 or more): the sites look close to random.';
-  }
-
-  @override
   String get recTitle => 'What to do with the codon positions';
-
-  @override
-  String recBasedOn(String taxa, String length) {
-    return 'Based on the concatenated matrix ($taxa taxa, $length bp). Each position is tested on its own.';
-  }
 
   @override
   String get recWhatToDo => 'Suggestion';
@@ -3639,9 +3464,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get treeSupportMinInfo =>
       'Only nodes with support at or above this value get a number or a point (for example, points only on nodes with UFBoot ≥ 95).';
-
-  @override
-  String get treeSupportAll => 'All';
 
   @override
   String get treeLongBranches => 'Long branches';
@@ -3842,9 +3664,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get treeBelowBranch => 'Below the branch';
 
   @override
-  String get treeSupportColor => 'Colour';
-
-  @override
   String get treeFontFamily => 'Font';
 
   @override
@@ -4025,16 +3844,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get treeBranchSlanted => 'Slanted';
-
-  @override
-  String get treeZoom => 'Zoom (screen only)';
-
-  @override
-  String get treeZoomFit => 'Fit the window';
-
-  @override
-  String get treeZoomInfo =>
-      'Enlarges or reduces the view of the figure on this screen. The exported figure keeps the width set in Figure and export, whatever the monitor.';
 
   @override
   String get treeTipDotsLabel => 'Tips';
@@ -4261,9 +4070,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get treeSelectParent => 'Parent clade';
 
   @override
-  String get treeLeft => 'Left';
-
-  @override
   String treeDetailMoose(String n) {
     return 'MOOSE is choosing the models ($n partition(s))';
   }
@@ -4435,13 +4241,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get satUnlocksStep7 =>
       'Run the test to continue: its suggestion (which codon positions to keep) is used to build the matrix in step 6, which opens afterwards.';
-
-  @override
-  String get satAllGenes => 'All genes together';
-
-  @override
-  String get satAllGenesInfo =>
-      '\"All genes together\" joins the coding genes only for this test (the matrix itself is built in step 6). It is the row that decides the suggestion of which codon positions to remove from the whole matrix; each gene\'s row allows a choice per gene.';
 
   @override
   String get exampleLabel => 'Example';
@@ -4914,26 +4713,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get reviewOnePerSpecies => 'One per species and marker';
+  String get reviewOnePerSpecies => 'One specimen per species';
 
   @override
   String get reviewOnePerSpeciesInfo =>
-      'Keeps, for each marker, the longest record of each species (verified records first). It is the selection the review starts with.';
+      'Checks, for each species, the specimen with most markers and its record of each marker. A marker it lacks comes from a record without identifier or, failing that, from the next most complete specimen, as a separate row: link them by hand after importing if they should be one.';
 
   @override
   String get reviewColMarkers => 'Markers';
-
-  @override
-  String get onePerTaxon => 'One sample per species (individual markers)';
-
-  @override
-  String get onePerTaxonBody =>
-      'Joins records of the same species (a COI from one voucher, a CYTB from another) into one row of the matrix: the header is family_species and, for each marker, the longest sequence of the species is kept. Species without a marker get it as missing data (?).';
-
-  @override
-  String onePerTaxonJoined(String n) {
-    return '$n species have several records: they are joined into one sample each.';
-  }
 
   @override
   String satOptionalPartial(String markers) {
@@ -4977,30 +4764,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String rec7bPreview(String section) {
-    return 'How \"$section\" in step 6b will look:';
-  }
-
-  @override
-  String get frameExampleLabel => 'Example · keep the reading frame';
-
-  @override
-  String get frameExampleCaption =>
-      'trimAl removes single columns. With this option, when trimAl removes a column (×), SPLACE removes the whole codon it belongs to (+): the gene keeps whole codons and the 1st, 2nd and 3rd positions stay in order (the coloured ruler).';
-
-  @override
-  String get frameStepOriginal => 'Codons 1-2-3';
-
-  @override
-  String get frameStepColumn => 'trimAl removes a column';
-
-  @override
-  String get frameStepCodon => 'ClipKIT --codon takes the whole codon';
-
-  @override
-  String get frameStepResult => 'Frame kept';
-
-  @override
   String get trimCasesLabel => 'Example · trimming a coding gene, two ways';
 
   @override
@@ -5010,10 +4773,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trimCaseColumns => 'Column by column (trimAl)';
 
   @override
-  String get trimCaseCodons => 'Keep the reading frame (ClipKIT --codon)';
-
-  @override
-  String get trimCaseSelected => 'selected';
+  String get trimCaseSelected => 'your choice';
 
   @override
   String trimCaseFrameLost(String n) {
@@ -5027,10 +4787,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trimCaseFrameKeptCols => 'Frame kept: no column out of position';
-
-  @override
-  String get trimCasesCaption =>
-      'Same alignment, two tools. trimAl removes the columns it marks (×) one by one, so the codon positions (coloured ruler) fall out of order (!). ClipKIT with --codon removes the whole codon of every column it marks (+): the 1st, 2nd and 3rd positions stay in order for the partitions and the saturation test.';
 
   @override
   String get subRecordsTable => 'Records table';
@@ -5083,9 +4839,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get codonLegendAa => 'colour = amino acid';
-
-  @override
   String get codonLegendSyn => 'synonymous change';
 
   @override
@@ -5099,12 +4852,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String treeLegendUnmarked(String min) {
     return 'no mark: support < $min';
   }
-
-  @override
-  String get treeStrongFrom => 'Strong support from';
-
-  @override
-  String get treeModerateFrom => 'Moderate support from';
 
   @override
   String get treeSupportClassesInfo =>
@@ -5197,13 +4944,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String geneReviewWhichConflicts(String pairs) {
     return '/gene and /product disagree: $pairs';
   }
-
-  @override
-  String get clipkitCodonMode => 'Coding markers: ClipKIT mode (--codon)';
-
-  @override
-  String get clipkitCodonInfo =>
-      'To keep the reading frame, the coding markers are trimmed by ClipKIT with its --codon option: when one position of a codon should go, ClipKIT removes the whole codon (Steenwyk et al. 2020). Non-coding markers are trimmed by trimAl with the method above.';
 
   @override
   String get outgroupSuggesting =>
@@ -5332,9 +5072,6 @@ class AppLocalizationsEn extends AppLocalizations {
       '1st, 2nd and 3rd codon positions, 1st+2nd and all sites (non-coding markers: all sites)';
 
   @override
-  String get satParamCode => 'Genetic code';
-
-  @override
   String get satParamFrame => 'Reading frame';
 
   @override
@@ -5355,23 +5092,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'PhyKIT\'s saturation value: slope of the p-distance on the patristic distance. 1 = no saturation; the closer to 0, the more saturated. The defaults (0.5 and 0.3) are heuristic: the 2nd codon positions usually sit near 1 and saturated 3rd positions well below 0.5.';
 
   @override
-  String get satParamIss => 'Iss · saturated from';
-
-  @override
-  String get satParamIssInfo =>
-      'Xia\'s index: mean site entropy over the entropy expected under full saturation. Near 1, the sites look random.';
-
-  @override
-  String get satParamUndefinedModerate => 'No correction · moderate from';
-
-  @override
-  String get satParamUndefinedSaturated => 'No correction · saturated from';
-
-  @override
-  String get satParamUndefinedInfo =>
-      'Pairs whose corrected distance cannot be computed (beyond what the model corrects): a strong sign of saturation.';
-
-  @override
   String get satParamLowDivergence => 'Low divergence · p below';
 
   @override
@@ -5383,13 +5103,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get satParamMinPairs => 'Minimum pairs';
-
-  @override
-  String get satParamReplicates => 'Iss · replicates';
-
-  @override
-  String get satParamReplicatesInfo =>
-      'Random sites drawn to estimate the entropy expected under full saturation, for each number of sequences. More replicates, steadier Iss, longer run.';
 
   @override
   String get satParamPlotPoints => 'Plot points';
@@ -5827,11 +5540,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportGbButton => 'Export corrected GenBank';
 
   @override
-  String get exportGbChoose => 'Save here';
+  String get exportGbRunning => 'Exporting corrected GenBank';
+
+  @override
+  String exportGbRunningSub(String done, String total, String file) {
+    return '$done of $total record(s) → $file';
+  }
+
+  @override
+  String get exportGbChoose => 'Save';
 
   @override
   String get exportGbInfo =>
-      'Writes every record as a GenBank file (.gb) with the species name as identified or edited, the lineage of the taxonomy and the gene names standardized by SynGenes (the original name is kept in a /note). Useful for a newly assembled genome before submission. A copy goes to the project folder (00_genbank_corrected).';
+      'Writes every record as a GenBank file (.gb), all in one .zip file, with the species name as identified or edited, the lineage of the taxonomy and the gene names standardized by SynGenes (the original name is kept in a /note). Useful for a newly assembled genome before submission. A copy goes to the project folder (00_genbank_corrected).';
 
   @override
   String get barcodingSwitch => 'These sequences are DNA barcodes';
@@ -5867,7 +5588,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get barcodingTaxonomyInfo =>
-      'Fills phylum, class, order and family of the names kept, from GBIF (dataFishing method), for the BOLD sheet.';
+      'Fills phylum, class, order and family of the names kept, from GBIF (with the dataFishing tool), for the BOLD sheet.';
 
   @override
   String get barcodingExport => 'Export BOLD spreadsheet (.xlsx)';
@@ -5926,11 +5647,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutorialButton => 'Tutorial';
-
-  @override
-  String tutorialPageOf(String n, String total) {
-    return '$n of $total';
-  }
 
   @override
   String get newProject => 'New project';
@@ -5994,9 +5710,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get examplesLabel => 'Example data:';
-
-  @override
   String examplesEmpty(String folder) {
     return 'No example files yet: put them in $folder and rebuild the app.';
   }
@@ -6005,15 +5718,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String examplesFiles(String n, String folder) {
     return 'Loads the $n file(s) of $folder.';
   }
-
-  @override
-  String get exampleGenbank => 'GenBank example';
-
-  @override
-  String get exampleLoci => 'Loci example (FASTA)';
-
-  @override
-  String get exampleBarcoding => 'Barcoding example (FASTA)';
 
   @override
   String get reviewFiledAs => 'filed as';
@@ -6216,6 +5920,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get idpMaxHitsInfo => 'How many hits BOLD returns per sequence.';
 
   @override
+  String get idpSameSpecies => 'Same species from (%)';
+
+  @override
+  String get idpSameSpeciesInfo =>
+      'A match at or above this identity, from GenBank or BOLD, is taken as the same species; below it, only as a relative. 98 % suits most animal barcodes; groups with deep divergence within species may need less (80–100 %).';
+
+  @override
   String idpBoldMarkers(String markers) {
     return 'This database identifies: $markers.';
   }
@@ -6296,7 +6007,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String exportGbDoneTitle(String n) {
-    return '$n GenBank file(s) saved';
+    return '$n GenBank record(s) exported as .zip';
   }
 
   @override
@@ -6428,4 +6139,1025 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get treeIdHits => 'Alignments';
+
+  @override
+  String accLinesCount(String n) {
+    return '$n accession number(s), one per line';
+  }
+
+  @override
+  String accDuplicates(String n) {
+    return '$n repeated (fetched once)';
+  }
+
+  @override
+  String accInvalidLines(String lines) {
+    return 'Not accession numbers: $lines. Fix or delete these lines to fetch.';
+  }
+
+  @override
+  String accLine(String n, String value) {
+    return 'line $n “$value”';
+  }
+
+  @override
+  String accLineInvalidTooltip(String n, String value) {
+    return 'Line $n: “$value” is not an NCBI accession number (e.g. NC_024026.1, KJ184305.1)';
+  }
+
+  @override
+  String loadedHere(String n) {
+    return '$n record(s) from here';
+  }
+
+  @override
+  String get loadedHereInfo =>
+      'Records in the project that came from this option. Options can be combined: each one shows what it brought.';
+
+  @override
+  String loadedHereFasta(String files, String sequences) {
+    return '$files file(s) · $sequences sequence(s) from here';
+  }
+
+  @override
+  String get grRemove => 'Remove';
+
+  @override
+  String get grUndoRemove => 'Undo';
+
+  @override
+  String get grUndoRemoveInfo => 'Keep this gene among the markers';
+
+  @override
+  String get grWillRemove => 'Will be removed';
+
+  @override
+  String grRemoveUnknownNote(String name, String n) {
+    return 'When you apply, $name leaves the markers in $n genome(s); the records stay in the project.';
+  }
+
+  @override
+  String grRemoveFeatureNote(String name, String accession) {
+    return 'When you apply, this $name of $accession leaves the markers; the record stays in the project.';
+  }
+
+  @override
+  String get grRestore => 'Restore';
+
+  @override
+  String geneReviewRemovedSection(String n) {
+    return 'Removed from the markers ($n)';
+  }
+
+  @override
+  String geneReviewWhichRemoved(String names) {
+    return 'Removed: $names';
+  }
+
+  @override
+  String get missRemoved => 'Removed in the review';
+
+  @override
+  String missRemovedInfo(String gene) {
+    return '$gene of this genome was removed in the gene name review; reopen the review to restore it.';
+  }
+
+  @override
+  String get colSpecimen => 'Specimen';
+
+  @override
+  String get specimenVoucher => 'voucher';
+
+  @override
+  String get specimenSampleCode => 'sample code';
+
+  @override
+  String get specimenHaplotype => 'haplotype';
+
+  @override
+  String get specimenByVoucher => 'by voucher';
+
+  @override
+  String get specimenBySampleCode => 'by sample code';
+
+  @override
+  String get specimenByHaplotype => 'by haplotype (check)';
+
+  @override
+  String get specimenByHand => 'by hand';
+
+  @override
+  String get specimenNoId => 'no identifier';
+
+  @override
+  String get specimenNoIdLong => 'no voucher, sample code or haplotype';
+
+  @override
+  String get specimenSingle => 'one record';
+
+  @override
+  String specimenSeveral(String accessions) {
+    return 'Records of this marker in the specimen: $accessions. The longest one is used.';
+  }
+
+  @override
+  String specimenNRecords(String n) {
+    return '$n records';
+  }
+
+  @override
+  String get specimenOtherMarkers => 'Other markers';
+
+  @override
+  String get specimenTitle => 'Link markers by specimen';
+
+  @override
+  String get specimenSubtitle =>
+      'Each row is one specimen: its markers make one row of the matrix, and records of different specimens are never mixed.';
+
+  @override
+  String specimenFooter(String records, String specimens) {
+    return '$records records → $specimens specimens when applied';
+  }
+
+  @override
+  String get specimenApply => 'Use one row per specimen';
+
+  @override
+  String get specimenHowTitle => 'How records are linked';
+
+  @override
+  String get specimenHow =>
+      'Checked rows are linked: records of a species with the same voucher, sample code (isolate) or haplotype come checked (spaces and punctuation are ignored: FMNH:282717 = FMNH 282717); uncheck a row to keep its records apart. What needs a decision comes first: suggestions (rows indented under the specimen whose markers they complement, never two records of one marker), links made by haplotype only and records without identifier. Check them one by one, or use the box in the header to check every row shown. Link to… joins any row to another specimen of its species.';
+
+  @override
+  String specimenCount(String n) {
+    return '$n specimens';
+  }
+
+  @override
+  String specimenComplete(String n, String markers) {
+    return '$n with all $markers markers';
+  }
+
+  @override
+  String specimenUnidentified(String n) {
+    return '$n record(s) without identifier';
+  }
+
+  @override
+  String get specimenSearch => 'Filter by species, specimen or accession';
+
+  @override
+  String specimenToCheck(String n) {
+    return 'To check ($n)';
+  }
+
+  @override
+  String get specimenToCheckInfo =>
+      'Shows only what needs a decision: suggestions, links made by haplotype only and records without identifier.';
+
+  @override
+  String get specimenReset => 'Automatic';
+
+  @override
+  String get specimenResetInfo =>
+      'Undoes every change made here and the links made by hand before: back to the links the identifiers give.';
+
+  @override
+  String reviewSpecimens(String n, String complete, String markers) {
+    return '$n specimens selected · $complete with all $markers markers';
+  }
+
+  @override
+  String get reviewSpecimensInfo =>
+      'Records of one species that share voucher, sample code or haplotype are one specimen. After importing, records without identifier can be linked by hand.';
+
+  @override
+  String specimenPanelOff(String specimens, String unidentified) {
+    return 'These records are individual markers: link them by specimen so that each row of the matrix is one specimen. $specimens specimens have several records (same voucher, sample code or haplotype); $unidentified records have no identifier. Step 2 opens once they are linked.';
+  }
+
+  @override
+  String specimenPanelOn(String specimens, String unidentified) {
+    return 'Samples are specimens: $specimens specimens; $unidentified records without identifier.';
+  }
+
+  @override
+  String get specimenPanelButton => 'Link by specimen';
+
+  @override
+  String get specimenPanelReview => 'Review specimens';
+
+  @override
+  String get colLinkedBy => 'Linked by';
+
+  @override
+  String get specimenBySpecies => 'by species';
+
+  @override
+  String get specimenLinkTo => 'Link to…';
+
+  @override
+  String get specimenLinkToHeader => 'Link by hand';
+
+  @override
+  String get specimenLinkToInfo =>
+      'Join this row to another specimen of the same species (★ = suggested).';
+
+  @override
+  String specimenSuggestedWith(String label) {
+    return 'suggested: with $label';
+  }
+
+  @override
+  String specimenSuggestions(String n) {
+    return '$n suggestion(s) to check';
+  }
+
+  @override
+  String get specimenCheckAll => 'Check or uncheck every row shown';
+
+  @override
+  String get specimenCheckLinked =>
+      'Checked: these records are one specimen. Uncheck to keep them apart.';
+
+  @override
+  String get specimenCheckSuggestion =>
+      'Check to join this row to the specimen above (their markers complement each other; none repeats).';
+
+  @override
+  String get specimenBlocked =>
+      'The specimen above is unchecked (its records will be kept apart): check it first.';
+
+  @override
+  String get specimenNothingToLink =>
+      'One record: nothing to link. Use Link to… to join it to another specimen.';
+
+  @override
+  String get reviewOnlyGrouped => 'Check shared';
+
+  @override
+  String get reviewOnlyGroupedInfo =>
+      'Checks only the shared specimens: those whose records of different markers share a voucher, sample code or haplotype. It is the selection the review starts with.';
+
+  @override
+  String get reviewColLocality => 'Locality';
+
+  @override
+  String reviewSpeciesNoGroup(String n) {
+    return '$n species without a shared specimen';
+  }
+
+  @override
+  String get reviewSpeciesNoGroupInfo =>
+      'None of their records shares a voucher, sample code or haplotype with a record of another marker, so they start unchecked. One specimen per species checks the most complete records of each species.';
+
+  @override
+  String get reviewNoGroups =>
+      'No specimen has records of different markers with the same voucher, sample code or haplotype, so the review starts with one specimen per species.';
+
+  @override
+  String get searchStepSummaries => 'Record details (NCBI)';
+
+  @override
+  String get searchStepSpecimens => 'Specimens';
+
+  @override
+  String get searchStepQuerying => 'querying NCBI…';
+
+  @override
+  String searchStepFound(String n) {
+    return '$n record(s) found';
+  }
+
+  @override
+  String searchStepReading(String read, String total) {
+    return '$read/$total records read';
+  }
+
+  @override
+  String searchStepSummariesDone(String records, String species) {
+    return '$records records · $species species';
+  }
+
+  @override
+  String get searchStepBoldRunning => 'searching public records…';
+
+  @override
+  String searchStepBoldDone(String only, String shared) {
+    return '$only only in BOLD · $shared also in GenBank';
+  }
+
+  @override
+  String get searchStepBoldFailed => 'could not be searched';
+
+  @override
+  String searchStepSpecimensDone(String shared, String species) {
+    return '$shared shared across markers · $species species';
+  }
+
+  @override
+  String get searchStepNothing => 'nothing found';
+
+  @override
+  String reviewViewSpecimens(String n) {
+    return 'Specimens ($n)';
+  }
+
+  @override
+  String reviewViewSpecies(String n) {
+    return 'By species ($n)';
+  }
+
+  @override
+  String reviewSharedOnly(String n) {
+    return 'Shared only ($n)';
+  }
+
+  @override
+  String get reviewSharedOnlyInfo =>
+      'Shows only the specimens whose records of different markers share a voucher, sample code or haplotype.';
+
+  @override
+  String get reviewSpeciesTap => 'Click a species to see its specimens.';
+
+  @override
+  String get reviewColSpecimens => 'Specimens';
+
+  @override
+  String get reviewColShared => 'Shared';
+
+  @override
+  String get reviewColComplete => 'All markers';
+
+  @override
+  String get reviewColChecked => 'Checked';
+
+  @override
+  String searchStepFoundOf(String found, String total) {
+    return '$found of $total records (search limit)';
+  }
+
+  @override
+  String reviewTruncated(String markers) {
+    return 'The search was cut at its limit: $markers. Records beyond it are missing; search a lower rank (a family, a genus) to get them all.';
+  }
+
+  @override
+  String reviewTruncatedMarker(String marker, String kept, String total) {
+    return '$marker $kept of $total';
+  }
+
+  @override
+  String get settingsCache => 'GenBank cache';
+
+  @override
+  String get cacheMeasuring => 'Measuring…';
+
+  @override
+  String cacheUsage(String files, String size) {
+    return '$files record(s) · $size';
+  }
+
+  @override
+  String get cacheClear => 'Clear';
+
+  @override
+  String get cacheClearInfo =>
+      'Deletes the GenBank records kept from earlier downloads (they are reused for 7 days, then deleted). Records are downloaded again when needed.';
+
+  @override
+  String get reviewTitleRecords => 'Review records before importing';
+
+  @override
+  String reviewFoundRecords(String n, String query) {
+    return '$n records found · $query';
+  }
+
+  @override
+  String get specimenLinkToSearch => 'Specimen, voucher or marker';
+
+  @override
+  String uiFetched(String fetched, String requested) {
+    return 'Fetched $fetched/$requested records';
+  }
+
+  @override
+  String uiAlreadyLoaded(String n) {
+    return '$n already loaded';
+  }
+
+  @override
+  String uiLoadedFiles(String records, String files) {
+    return 'Loaded $records record(s) from $files file(s)';
+  }
+
+  @override
+  String uiLoadedFasta(String files, String sequences) {
+    return 'Loaded $files file(s), $sequences sequence(s)';
+  }
+
+  @override
+  String uiNoGenomes(String taxon) {
+    return 'No records found for $taxon';
+  }
+
+  @override
+  String uiFoundGenomes(String n, String complete) {
+    return 'Found $n genome(s) ($complete complete); review before importing';
+  }
+
+  @override
+  String uiNoMarkers(String genes, String taxon) {
+    return 'No records of $genes found for $taxon';
+  }
+
+  @override
+  String uiFoundMarkers(String n, String counts) {
+    return 'Found $n record(s): $counts';
+  }
+
+  @override
+  String uiBoldFound(String only, String shared) {
+    return 'BOLD: $only only in BOLD, $shared also in GenBank';
+  }
+
+  @override
+  String get uiBoldFailed => 'BOLD could not be searched';
+
+  @override
+  String uiTaxonomyDone(String ok, String total) {
+    return 'Taxonomy fetched: $ok/$total species';
+  }
+
+  @override
+  String uiTaxonomyMissing(String n) {
+    return '$n not found';
+  }
+
+  @override
+  String get uiSalveBrazil =>
+      'SALVE only assesses species of the Brazilian fauna';
+
+  @override
+  String uiUniqueNames(String names, String records) {
+    return '$names unique names for $records records';
+  }
+
+  @override
+  String uiSpeciesIdDone(String disagree, String total) {
+    return '$disagree of $total record(s) may be misidentified';
+  }
+
+  @override
+  String uiBarcodesDone(String named, String total, String identity) {
+    return '$named of $total barcode(s) matched a species at ≥ $identity %';
+  }
+
+  @override
+  String uiAlignedDone(String ok, String total) {
+    return 'Aligned $ok of $total marker(s)';
+  }
+
+  @override
+  String uiTrimmedDone(String ok, String total) {
+    return 'Trimmed $ok of $total marker(s)';
+  }
+
+  @override
+  String uiFromCache(String n) {
+    return '$n from the cache';
+  }
+
+  @override
+  String uiSaturationWhole(String loci, String saturated) {
+    return 'All sites of $loci loci: $saturated saturated';
+  }
+
+  @override
+  String uiRecommendation(String what) {
+    return 'Recommendation: $what';
+  }
+
+  @override
+  String uiMatrixDone(String taxa, String sites, String partitions) {
+    return '$taxa taxa × $sites sites · $partitions partition(s)';
+  }
+
+  @override
+  String get uiTreeDone => 'ML tree done';
+
+  @override
+  String uiBootstraps(String n) {
+    return '$n bootstrap replicates';
+  }
+
+  @override
+  String get uiBothDone => 'Both trees done';
+
+  @override
+  String get uiOneFailed => 'One analysis failed';
+
+  @override
+  String uiDelimDone(String n) {
+    return '$n delimitation(s)';
+  }
+
+  @override
+  String uiFailedN(String n) {
+    return '$n failed';
+  }
+
+  @override
+  String uiNotCoding(String mode) {
+    return 'not protein-coding (skipped in $mode mode)';
+  }
+
+  @override
+  String get uiModeCodon => 'codon-aware';
+
+  @override
+  String get uiModeAmino => 'amino-acid';
+
+  @override
+  String get uiCheckingFrame => 'checking frame and orientation';
+
+  @override
+  String get uiCdsValidation => 'CDS validation';
+
+  @override
+  String get uiBackTranslation => 'back-translation';
+
+  @override
+  String get uiReadingTrimmed => 'reading the trimmed alignment';
+
+  @override
+  String uiSpeciesN(String n) {
+    return '$n species';
+  }
+
+  @override
+  String uiSeqLen(String n, String length, String unit) {
+    return '$n seq · $length $unit';
+  }
+
+  @override
+  String uiReused(String n) {
+    return '$n result(s) reused from the cache';
+  }
+
+  @override
+  String get uiNothingTrimmed =>
+      'no column removed (nothing to trim for this method)';
+
+  @override
+  String uiColumnsRemoved(String n) {
+    return '$n column(s) removed';
+  }
+
+  @override
+  String get exitTitle => 'Close SPLACE?';
+
+  @override
+  String get exitUnsaved => 'This project has unsaved changes.';
+
+  @override
+  String exitBusy(String task) {
+    return 'A step is running ($task); closing stops it.';
+  }
+
+  @override
+  String get exitSave => 'Save and close';
+
+  @override
+  String get exitDiscard => 'Close without saving';
+
+  @override
+  String get exitClose => 'Close';
+
+  @override
+  String get recoverTitle => 'Recover the unsaved project?';
+
+  @override
+  String recoverBody(String time, String items) {
+    return 'SPLACE was closed with unsaved changes ($time, $items records and files). Recover it, or discard these changes?';
+  }
+
+  @override
+  String get recoverOpen => 'Recover';
+
+  @override
+  String get recoverDiscard => 'Discard';
+
+  @override
+  String get unsavedWillBeLost => 'Its unsaved changes will be lost.';
+
+  @override
+  String runElapsed(String what, String elapsed) {
+    return '$what · elapsed $elapsed';
+  }
+
+  @override
+  String get mrbayesInfo =>
+      'Bayesian inference by Markov chain Monte Carlo (MrBayes 3.2; Ronquist et al. 2012). Several independent runs, each with heated chains, sample trees and parameters; the majority-rule consensus of the trees kept after the burn-in is the result, with posterior probabilities as branch support. The runs agree when the average standard deviation of split frequencies (ASDSF) is below 0.01, the PSRF of the parameters is close to 1 and their ESS is above 200.';
+
+  @override
+  String get mrbayesModelsHeading => 'Substitution models';
+
+  @override
+  String get mrbayesModelFinder => 'ModelFinder, among the models MrBayes has';
+
+  @override
+  String get mrbayesModelFinderBody =>
+      'IQ-TREE chooses the scheme and the model of each partition with --mset mrbayes (JC, F81, K80, HKY, SYM, GTR with +I and +G), as PartitionFinder does for MrBayes.';
+
+  @override
+  String get mrbayesFixed => 'One model for every partition';
+
+  @override
+  String get mrbayesFixedBody =>
+      'The same model in each partition, with its parameters estimated separately (unlinked).';
+
+  @override
+  String get mrbayesGenerations => 'Generations';
+
+  @override
+  String get mrbayesRuns => 'Independent runs';
+
+  @override
+  String get mrbayesRunsInfo =>
+      'Two or more runs are needed to check convergence (ASDSF, PSRF).';
+
+  @override
+  String get mrbayesChains => 'Chains per run';
+
+  @override
+  String get mrbayesSampleFreq => 'Sample every (generations)';
+
+  @override
+  String get mrbayesBurnin => 'Burn-in';
+
+  @override
+  String get mrbayesStopRule => 'Stop when the runs agree';
+
+  @override
+  String mrbayesStopRuleBody(String value) {
+    return 'MrBayes stops before the last generation once the ASDSF falls below $value.';
+  }
+
+  @override
+  String get runMrbayes => 'Run MrBayes';
+
+  @override
+  String get mrbayesRunning => 'Bayesian inference (MrBayes)';
+
+  @override
+  String get uiMrbayesDone => 'Bayesian tree done';
+
+  @override
+  String get datingTitle => 'Molecular dating';
+
+  @override
+  String get datingInfo =>
+      'Divergence times of a tree from step 7 with calibrated nodes. MCMCtree (PAML; Yang 2007) estimates them by Bayesian MCMC on the fixed topology, with soft bounds and a strict or relaxed clock; with the approximate likelihood (dos Reis & Yang 2011) BASEML first computes the gradient and Hessian of the branch lengths. r8s (Sanderson 2003) uses the branch lengths of the tree, by penalized likelihood (rates change among branches, the smoothing chosen by cross-validation) or a strict clock (Langley–Fitch). The tree is rooted on the outgroup. Ages are in millions of years (Ma).';
+
+  @override
+  String get datingTree => 'Tree to date';
+
+  @override
+  String get datingNeedsTree => 'Infer a tree first (7a, 7b or 7d).';
+
+  @override
+  String get datingMcmctreeBody =>
+      'Bayesian dating on the topology, with the 95% HPD interval of each age.';
+
+  @override
+  String get datingR8sBody =>
+      'Penalized likelihood or a strict clock on the branch lengths of the tree.';
+
+  @override
+  String get datingCalibrations => 'Calibrations';
+
+  @override
+  String get datingCalibrationsInfo =>
+      'Each calibrated node is the most recent common ancestor of two tips. Give a minimum and/or a maximum age (Ma), from fossils or another dated study; the same value in both fixes the age. MCMCtree uses them as soft bounds (2.5% tails) and needs a maximum for the root; r8s needs a fixed age or a maximum on at least one node.';
+
+  @override
+  String get datingNoCalibrations => 'No calibration yet.';
+
+  @override
+  String get datingAddCalibration => 'Add calibration';
+
+  @override
+  String get datingAddRoot => 'Calibrate the root';
+
+  @override
+  String get datingNode => 'Node';
+
+  @override
+  String get datingTipA => 'Tip A';
+
+  @override
+  String get datingTipB => 'Tip B';
+
+  @override
+  String get datingMin => 'Minimum (Ma)';
+
+  @override
+  String get datingMax => 'Maximum (Ma)';
+
+  @override
+  String get datingClock => 'Clock model';
+
+  @override
+  String get datingClockStrict => 'Strict clock';
+
+  @override
+  String get datingClockIndependent => 'Independent rates (log-normal)';
+
+  @override
+  String get datingClockCorrelated => 'Correlated rates';
+
+  @override
+  String get datingRootMax => 'Maximum root age (Ma)';
+
+  @override
+  String get datingRootMaxInfo =>
+      'Used when no calibration bounds the root (MCMCtree\'s RootAge).';
+
+  @override
+  String get datingTimeUnit => 'Time unit (Ma)';
+
+  @override
+  String get datingTimeUnitInfo =>
+      'MCMCtree works in this unit (100: one unit is 100 million years) so the root age is near 1, as its default priors expect. The rate prior is centred on the mean root-to-tip distance of the tree divided by the root age.';
+
+  @override
+  String get datingSamples => 'Samples';
+
+  @override
+  String get datingApproximate => 'Approximate likelihood';
+
+  @override
+  String get datingApproximateBody =>
+      'BASEML computes the gradient and Hessian of the branch lengths, then the MCMC uses them (usedata 3, then 2): much faster than the exact likelihood, with nearly the same ages.';
+
+  @override
+  String get datingR8sMethod => 'Method';
+
+  @override
+  String get datingR8sPl => 'Penalized likelihood (PL)';
+
+  @override
+  String get datingR8sLf => 'Strict clock (Langley–Fitch)';
+
+  @override
+  String get datingCrossValidate => 'Smoothing by cross-validation';
+
+  @override
+  String get datingCrossValidateBody =>
+      'r8s tries smoothing values from 0.1 to 316 and keeps the one with the smallest prediction error when each tip is left out.';
+
+  @override
+  String get datingSmoothing => 'Smoothing';
+
+  @override
+  String get runDating => 'Date the tree';
+
+  @override
+  String get datingRunning => 'Molecular dating';
+
+  @override
+  String get datingNeedsMcmctree =>
+      'MCMCtree needs at least one calibration and a maximum for the root (a root calibration or the maximum root age).';
+
+  @override
+  String get datingNeedsR8s =>
+      'r8s needs at least one calibration with a fixed age or a maximum.';
+
+  @override
+  String datingRootAge(String age) {
+    return 'root $age Ma';
+  }
+
+  @override
+  String datingHpd(String low, String high) {
+    return '95% HPD $low–$high Ma';
+  }
+
+  @override
+  String uiDatingDone(String program, String age) {
+    return '$program: root $age Ma';
+  }
+
+  @override
+  String treeKindDated(String program) {
+    return 'dated tree ($program, Ma)';
+  }
+
+  @override
+  String get treeStageMcmc => 'MCMC';
+
+  @override
+  String get treeStageSummaries => 'Summaries';
+
+  @override
+  String treeDetailGeneration(String done, String total) {
+    return 'MCMC: generation $done of $total';
+  }
+
+  @override
+  String get treeDetailMcmcStart => 'Starting the chains';
+
+  @override
+  String get treeDetailSummaries => 'Summarizing the samples (sump, sumt)';
+
+  @override
+  String get uiNoGenBankRecords =>
+      'No GenBank records found in the selected files';
+
+  @override
+  String get reviewTitleAccessions => 'Review records before downloading';
+
+  @override
+  String reviewFoundAccessions(String n, String total) {
+    return 'NCBI found $n of $total accession(s); choose which to download';
+  }
+
+  @override
+  String get reviewTitleFiles => 'Review records before adding';
+
+  @override
+  String reviewFoundFiles(String n, String files) {
+    return '$n record(s) in $files GenBank file(s); choose which to add';
+  }
+
+  @override
+  String get reviewColLength => 'Length';
+
+  @override
+  String get orgModeLoci => 'Loci (sample and marker in the header)';
+
+  @override
+  String get orgModeBarcodes => 'DNA barcodes (one specimen per sequence)';
+
+  @override
+  String get orgModeInfo =>
+      'Loci: each header holds the sample and the marker, and a sample can have several markers. DNA barcodes: each sequence is one specimen to identify, all of one marker; the header is only its name.';
+
+  @override
+  String get orgBarcodesTitle => 'DNA barcodes';
+
+  @override
+  String get orgBarcodesIntro =>
+      'Each sequence is one specimen; its header is only its name (the first word) and nothing else is read from it. Give the marker of the barcodes and check the length of the sequences.';
+
+  @override
+  String orgBarcodesSummary(String n, String marker) {
+    return '$n specimen(s) · $marker';
+  }
+
+  @override
+  String orgBarcodesApply(String n) {
+    return 'Use $n barcode(s)';
+  }
+
+  @override
+  String get orgBarcodesMarker => 'Marker';
+
+  @override
+  String get orgBarcodesMarkerInfo =>
+      'The marker of every sequence (COI for animals, matK or rbcL for plants, ITS for fungi); it decides whether BOLD is searched in the identification.';
+
+  @override
+  String get orgBarcodesSequences => 'Sequences';
+
+  @override
+  String get orgBarcodesMean => 'Mean length';
+
+  @override
+  String get orgBarcodesMedian => 'Median';
+
+  @override
+  String get orgBarcodesRange => 'Shortest–longest';
+
+  @override
+  String get orgBarcodesFiles => 'Files';
+
+  @override
+  String orgBarcodesRepeated(String n) {
+    return '$n name(s) appear in more than one sequence: only the longest of each is kept.';
+  }
+
+  @override
+  String orgBarcodesShort(String n, String min) {
+    return '$n sequence(s) are shorter than half the mean ($min bp) and may be partial.';
+  }
+
+  @override
+  String get orgBarcodesSearch => 'Search the headers';
+
+  @override
+  String get orgBarcodesColN => '#';
+
+  @override
+  String get orgBarcodesColHeader => 'Header';
+
+  @override
+  String get orgBarcodesColFile => 'File';
+
+  @override
+  String get orgBarcodesColLength => 'Length';
+
+  @override
+  String get orgBarcodesColVsMean => 'vs. mean';
+
+  @override
+  String get exampleBarcodingFish => 'Barcoding (fishes)';
+
+  @override
+  String get exampleBarcodingPlants => 'Barcoding (plants)';
+
+  @override
+  String get orgMinLength => 'Minimum length';
+
+  @override
+  String get orgMinLengthInfo =>
+      'Sequences shorter than this, in bases (gaps not counted), are left out when you confirm. Empty or 0 keeps every sequence.';
+
+  @override
+  String get orgMinLengthNone => 'No minimum: every sequence is kept.';
+
+  @override
+  String orgBelowMin(String n, String min) {
+    return '$n sequence(s) shorter than $min bp will be left out.';
+  }
+
+  @override
+  String orgMeanLine(String n) {
+    return 'mean $n bp';
+  }
+
+  @override
+  String orgMinLine(String n) {
+    return 'min. $n bp';
+  }
+
+  @override
+  String orgBarcodesSelected(String n, String total, String marker) {
+    return '$n of $total selected · $marker';
+  }
+
+  @override
+  String get orgBarcodesAllInfo => 'Turns every sequence on or off.';
+
+  @override
+  String get orgBarcodesSearchInfo =>
+      'Shows only the sequences whose header or file contains this text. It only filters the list: what is on or off does not change.';
+
+  @override
+  String get orgDelimitersOtherInfo =>
+      'Other characters that separate the parts of the headers, typed together (for example #+). The buttons beside it add or remove the common ones.';
+
+  @override
+  String get orgFindSampleInfo =>
+      'Shows only the samples whose name contains this text. To rename a sample, click its name in the list.';
+
+  @override
+  String get orgDuplicatesInfo =>
+      'When a sample has more than one sequence of the same marker, which one is kept.';
+
+  @override
+  String get reviewSearchInfo =>
+      'Shows only the records whose accession, species or description contain this text. It only filters the table: the selection does not change.';
+
+  @override
+  String get specimenSearchInfo =>
+      'Shows only the specimens whose name, species, voucher or accession contain this text. It only filters the table.';
+
+  @override
+  String get orgKept => 'Kept';
+
+  @override
+  String orgMinLineOut(String min, String n) {
+    return 'min. $min bp · $n left out';
+  }
+
+  @override
+  String get taxRefseqMarkersOff =>
+      'RefSeq holds reference genomes and transcripts, not the individual marker sequences (COI, 12S…): it is off in this mode.';
+
+  @override
+  String get trimCaseCompare => 'for comparison';
+
+  @override
+  String get trimExampleChoice => 'The example shows your choice:';
+
+  @override
+  String get trimCaseDefault => 'default';
+
+  @override
+  String get trimExampleDefault =>
+      'Nothing chosen yet: the example shows the default,';
 }

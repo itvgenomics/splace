@@ -1,6 +1,7 @@
 #include "my_application.h"
 
 #include <flutter_linux/flutter_linux.h>
+#include <string.h>
 #ifdef GDK_WINDOWING_X11
 #include <gdk/gdkx.h>
 #endif
@@ -43,6 +44,20 @@ static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
     gtk_window_set_title(window, text);
   }
   fl_method_call_respond_success(call, nullptr, nullptr);
+}
+
+// WSL (WSLg): its OpenGL driver cannot make Flutter's context current, so
+// the window stays blank and ignores clicks. There SPLACE draws with
+// Flutter's software renderer instead (FLUTTER_LINUX_RENDERER set by the
+// user still wins).
+static gboolean running_in_wsl() {
+  if (g_getenv("WSL_DISTRO_NAME") != nullptr) return TRUE;
+  g_autofree gchar* version = nullptr;
+  if (!g_file_get_contents("/proc/version", &version, nullptr, nullptr)) {
+    return FALSE;
+  }
+  g_autofree gchar* lower = g_ascii_strdown(version, -1);
+  return strstr(lower, "microsoft") != nullptr;
 }
 
 // Implements GApplication::activate.
@@ -96,6 +111,13 @@ static void my_application_activate(GApplication* application) {
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(
       project, self->dart_entrypoint_arguments);
+  if (g_getenv("FLUTTER_LINUX_RENDERER") == nullptr && running_in_wsl()) {
+    g_setenv("FLUTTER_LINUX_RENDERER", "software", TRUE);
+  }
+  // The software renderer draws with Skia; Impeller cannot.
+  if (g_strcmp0(g_getenv("FLUTTER_LINUX_RENDERER"), "software") == 0) {
+    fl_dart_project_set_enable_impeller(project, FALSE);
+  }
 
   FlView* view = fl_view_new(project);
   GdkRGBA background_color;

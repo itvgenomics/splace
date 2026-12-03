@@ -141,7 +141,7 @@ class IqtreeOptions {
     this.classicBootstrap = 0,
     this.threads = 'AUTO',
     this.maxThreads,
-    this.seed,
+    this.seed = 12345,
     this.outgroup = const [],
     this.raxmlModelsOnly = false,
     this.bnni = false,
@@ -165,6 +165,9 @@ class IqtreeOptions {
   final int classicBootstrap;
   final String threads;
   final int? maxThreads;
+
+  /// Random seed (`--seed`): fixed by default so a run can be repeated;
+  /// null lets IQ-TREE pick one.
   final int? seed;
   final List<String> outgroup;
 
@@ -228,7 +231,9 @@ class IqtreeOptions {
         '-T', threads,
         if (maxThreads != null) ...['--threads-max', '$maxThreads'],
         if (seed != null) ...['--seed', '$seed'],
-        if (outgroup.isNotEmpty) ...['-o', outgroup.join(',')],
+        // IQ-TREE drops identical sequences and then stops when one of them
+        // is an outgroup: they are kept when the tree is rooted.
+        if (outgroup.isNotEmpty) ...['-o', outgroup.join(','), '--keep-ident'],
         '--prefix', prefix,
         '--redo',
         ...extra.split(RegExp(r'\s+')).where((a) => a.isNotEmpty),

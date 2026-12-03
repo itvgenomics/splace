@@ -68,7 +68,7 @@ class ResourceMonitor extends ChangeNotifier {
 
   void start() {
     _timer = Timer.periodic(interval, (_) => _tick());
-    _tick();
+    unawaited(_tick());
   }
 
   String _drive() {
@@ -149,15 +149,16 @@ class ResourceMonitor extends ChangeNotifier {
         r'$o = Get-CimInstance Win32_OperatingSystem; '
         r'Write-Output ("{0}|{1}|{2}|{3}|{4}" -f $c, $o.TotalVisibleMemorySize, $o.FreePhysicalMemory, $d.AvailableFreeSpace, $d.TotalSize); '
         "Start-Sleep -Seconds $seconds }";
-    Process.start('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], runInShell: false).then((p) {
+    // No PowerShell: the footer just shows no machine figures.
+    unawaited(Process.start('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], runInShell: false).then((p) {
       if (_disposed) {
         p.kill();
         return;
       }
       _ps = p;
       p.stdout.transform(utf8.decoder).transform(const LineSplitter()).listen(_onLine);
-      p.stderr.drain<void>();
-    }).catchError((_) {});
+      unawaited(p.stderr.drain<void>());
+    }).catchError((_) {}));
   }
 
   void _onLine(String line) {

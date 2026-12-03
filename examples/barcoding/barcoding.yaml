@@ -1,0 +1,24 @@
+# DNA barcoding with SPLACE's Python package: the 46 COI barcodes of carangid
+# fishes from Mozambique (Muhala et al. 2024, PLOS ONE 19: e0293345) of the
+# desktop app's third tutorial, without their names.
+#
+#   conda activate splace_env
+#   splace barcode --run-config examples/barcoding/barcoding.yaml
+#
+# Paths are relative to this file.
+fasta: ../../GUI/assets/examples/barcoding/carangidae_coi_barcodes.fasta
+output_dir: results
+marker: COI
+genetic_code: 2              # vertebrate mitochondrial: finds the reading frame of COI
+identify: true               # BLAST (GenBank core_nt) and the BOLD ID engine: needs the internet
+same_species_identity: 98
+trim: trimal                 # trimAl -automated1 by codons (-backtrans)
+saturation: true             # PhyKIT by codon position
+# Outgroup: the five Scomberoides barcodes (S. tol and S. commersonnianus by
+# BLAST and BOLD), the outgroup SPLACE suggested in the tutorial
+outgroup: [MZ102_COI, MZ103_COI, MZ194_COI, MZ313_COI, MZ318_COI]
+delimit: [ptp, mptp, gmyc, asap, abgd]
+distance: k2p
+abgd_slope: 1.0              # ABGD's relative gap width X (1.5 finds a single group here)
+threads: 4
+seed: 12345

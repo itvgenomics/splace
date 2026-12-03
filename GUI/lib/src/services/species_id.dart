@@ -17,6 +17,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import '../core/fasta.dart' show SeqRecord, fingerprint;
+import '../core/redact.dart';
 import '../core/genbank.dart';
 import 'process_runner.dart' show CancelToken;
 import 'ncbi.dart' show CancelledException;
@@ -39,6 +40,7 @@ class SpeciesIdOptions {
     this.boldMinIdentity = 0.9,
     this.boldMinOverlap = 100,
     this.boldMaxHits = 25,
+    this.sameSpeciesIdentity = defaultSameSpeciesIdentity,
   });
 
   /// BLAST databases offered (core_nt: the default nucleotide database of
@@ -61,6 +63,11 @@ class SpeciesIdOptions {
   final int? wordSize;
   final int hitlistSize, boldMinOverlap, boldMaxHits;
 
+  /// Identity (%) from which a match, from either source, is taken as the
+  /// same species. It only reads the answers (not part of the cache keys):
+  /// changing it re-reads the identifications without new queries.
+  final double sameSpeciesIdentity;
+
   /// Markers the chosen BOLD database identifies.
   List<String> get boldGenes => boldDatabases[boldDatabase] ?? const ['COI'];
   bool boldAccepts(String gene) => boldGenes.any((g) => g.toLowerCase() == gene.toLowerCase());
@@ -82,6 +89,7 @@ class SpeciesIdOptions {
     double? boldMinIdentity,
     int? boldMinOverlap,
     int? boldMaxHits,
+    double? sameSpeciesIdentity,
   }) =>
       SpeciesIdOptions(
         blastDatabase: blastDatabase ?? this.blastDatabase,
@@ -95,6 +103,7 @@ class SpeciesIdOptions {
         boldMinIdentity: boldMinIdentity ?? this.boldMinIdentity,
         boldMinOverlap: boldMinOverlap ?? this.boldMinOverlap,
         boldMaxHits: boldMaxHits ?? this.boldMaxHits,
+        sameSpeciesIdentity: sameSpeciesIdentity ?? this.sameSpeciesIdentity,
       );
 
   Map<String, dynamic> toJson() => {
@@ -109,6 +118,7 @@ class SpeciesIdOptions {
         'boldMinIdentity': boldMinIdentity,
         'boldMinOverlap': boldMinOverlap,
         'boldMaxHits': boldMaxHits,
+        'sameSpeciesIdentity': sameSpeciesIdentity,
       };
 
   factory SpeciesIdOptions.fromJson(Map<String, dynamic> j) {
@@ -126,6 +136,10 @@ class SpeciesIdOptions {
       boldMinIdentity: (j['boldMinIdentity'] as num?)?.toDouble() ?? d.boldMinIdentity,
       boldMinOverlap: (j['boldMinOverlap'] as num?)?.toInt() ?? d.boldMinOverlap,
       boldMaxHits: (j['boldMaxHits'] as num?)?.toInt() ?? d.boldMaxHits,
+      sameSpeciesIdentity: switch ((j['sameSpeciesIdentity'] as num?)?.toDouble()) {
+        final v? when v >= minSameSpeciesIdentity && v <= 100 => v,
+        _ => d.sameSpeciesIdentity,
+      },
     );
   }
 }
@@ -312,9 +326,10 @@ class SpeciesCandidate {
   double get bestIdentity => math.max(genbankIdentity, bold?.identity ?? 0);
 
   /// Sources (GenBank, BOLD) that found this species at a same-species
-  /// identity: a 93 % GenBank hit does not back a 99.8 % BOLD one.
-  int get sourceCount =>
-      (genbankIdentity >= sameSpeciesIdentity ? 1 : 0) + ((bold?.identity ?? 0) >= sameSpeciesIdentity ? 1 : 0);
+  /// identity ([minIdentity], %): a 93 % GenBank hit does not back a
+  /// 99.8 % BOLD one.
+  int sourcesAt(double minIdentity) =>
+      (genbankIdentity >= minIdentity ? 1 : 0) + ((bold?.identity ?? 0) >= minIdentity ? 1 : 0);
 
   int get totalHits => genbank.values.fold(0, (a, e) => a + e.hits) + (bold?.hits ?? 0);
 
@@ -352,6 +367,11 @@ class RecordIdentification {
 
   /// The accepted name (GBIF) of [currentName] when it is a synonym.
   String? currentAccepted;
+
+  /// Identity (%) from which a match is the same species: the analysis
+  /// setting ([SpeciesIdOptions.sameSpeciesIdentity]), not saved with the
+  /// record, so a new value re-reads the answers without new queries.
+  double minIdentity = defaultSameSpeciesIdentity;
 
   /// [name] is the record's species: its name or, when that is a synonym,
   /// the accepted one.
@@ -409,7 +429,7 @@ class RecordIdentification {
   List<SpeciesCandidate> get candidates => _candidates.values.toList()
     ..sort((a, b) {
       if ((a.bestIdentity - b.bestIdentity).abs() >= 0.5) return b.bestIdentity.compareTo(a.bestIdentity);
-      final bySources = b.sourceCount.compareTo(a.sourceCount);
+      final bySources = b.sourcesAt(minIdentity).compareTo(a.sourcesAt(minIdentity));
       if (bySources != 0) return bySources;
       final byId = b.bestIdentity.compareTo(a.bestIdentity);
       return byId != 0 ? byId : b.totalHits.compareTo(a.totalHits);
@@ -435,7 +455,7 @@ class RecordIdentification {
   /// which does not contest the name.
   bool get disagrees {
     final c = candidates;
-    if (c.isEmpty || isCurrent(c.first.species) || c.first.bestIdentity < sameSpeciesIdentity) return false;
+    if (c.isEmpty || isCurrent(c.first.species) || c.first.bestIdentity < minIdentity) return false;
     // The current name matching as well (identical haplotypes of close
     // species) is ambiguous, not a misidentification.
     final cur = current;
@@ -473,8 +493,15 @@ class RecordIdentification {
   }
 }
 
-/// Identity (%) from which a match is taken as the same species.
-const sameSpeciesIdentity = 98.0;
+/// Identity (%) from which a match is taken as the same species, unless
+/// the user chooses another ([SpeciesIdOptions.sameSpeciesIdentity]).
+const defaultSameSpeciesIdentity = 98.0;
+
+/// The lowest same-species identity accepted (%).
+const minSameSpeciesIdentity = 80.0;
+
+/// An identity for the user: "98", "97.5".
+String formatIdentity(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
 
 /// Same species name, ignoring case, punctuation and spacing.
 bool sameSpecies(String a, String b) => _norm(a) == _norm(b);
@@ -525,7 +552,7 @@ class SpeciesIdentifier {
         final text = await res.transform(const Utf8Decoder(allowMalformed: true)).join();
         NetMeter.add(received: text.length, sent: uri.toString().length + (body?.length ?? 0));
         if (res.statusCode == 200) return text;
-        final error = HttpException('HTTP ${res.statusCode}: ${text.length > 200 ? text.substring(0, 200) : text}', uri: uri);
+        final error = HttpException('HTTP ${res.statusCode}: ${text.length > 200 ? text.substring(0, 200) : text}', uri: redactUri(uri));
         if ((res.statusCode < 500 && res.statusCode != 429) || attempt >= 3) throw error;
       } on SocketException {
         if (attempt >= 3) rethrow;
@@ -601,8 +628,11 @@ class SpeciesIdentifier {
       }
       final json = jsonDecode(await _send('GET', Uri.parse('$_blast?CMD=Get&RID=$rid&FORMAT_TYPE=JSON2_S'))) as Map<String, dynamic>;
       for (final o in (json['BlastOutput2'] as List? ?? const [])) {
-        final search = (o as Map)['report']?['results']?['search'] as Map?;
-        if (search == null) continue;
+        // BlastOutput2[].report.results.search, read with types.
+        final report = o is Map ? o['report'] : null;
+        final results = report is Map ? report['results'] : null;
+        final search = results is Map ? results['search'] : null;
+        if (search is! Map) continue;
         final id = search['query_title'] as String? ?? '';
         final qlen = (search['query_len'] as num?)?.toInt() ?? 0;
         final hits = out.putIfAbsent(id, () => []);
@@ -688,7 +718,8 @@ class SpeciesIdentifier {
         await _wait(Duration(seconds: polls == 0 ? 5 : 10), cancel);
         final st = jsonDecode(await _send('GET', Uri.parse('$_bold/submission/status/$path'))) as Map<String, dynamic>;
         if (st['status'] == 'complete') break;
-        final done = st['completed'] ?? 0, total = (st['queued'] ?? 0) + (st['processing'] ?? 0) + done;
+        int count(String k) => (st[k] as num?)?.toInt() ?? 0;
+        final done = count('completed'), total = count('queued') + count('processing') + done;
         onStatus?.call('BOLD · $done/$total ${total == 0 ? '' : 'sequences'}');
         if (total > 0) report(0.05 + 0.9 * done / total);
         if (polls > 90) throw const HttpException('BOLD did not finish in 15 minutes');
@@ -758,7 +789,9 @@ class SpeciesIdentifier {
   }) async {
     failures.clear();
     final store = cache ?? {};
-    final ids = {for (final r in records) r.accession: RecordIdentification(r.accession, r.organismName)};
+    final ids = {
+      for (final r in records) r.accession: RecordIdentification(r.accession, r.organismName)..minIdentity = options.sameSpeciesIdentity,
+    };
     String base(String acc) => acc.split('.').first;
     // The record and the INSDC records a RefSeq copy came from.
     final self = {

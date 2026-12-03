@@ -35,7 +35,7 @@ void main() {
     final c = ProjectController(autoDetectTools: false)..workDir = p.join(tmp.path, 'project');
     addTearDown(c.dispose);
     await c.detectTools();
-    await c.addFiles(inputs);
+    await c.addFiles(inputs, review: false);
     await Future<void>.delayed(const Duration(milliseconds: 50));
     await c.useOrganizedLoci();
 

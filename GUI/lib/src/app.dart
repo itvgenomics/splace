@@ -1,11 +1,19 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:ui' show AppExitResponse;
+
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
 
 import '../l10n/app_localizations.dart';
 import 'services/window_title.dart';
 import 'state/project_controller.dart';
+import 'ui/chrome/project_actions.dart';
 import 'ui/common.dart';
+import 'ui/fa.dart';
 import 'ui/shell.dart';
 import 'ui/theme.dart';
+import 'ui/widgets/dialogs.dart';
 
 class SplaceApp extends StatefulWidget {
   const SplaceApp({super.key, this.controller, this.openFile});
@@ -25,12 +33,121 @@ class _SplaceAppState extends State<SplaceApp> {
     ..newProjectHandler = _newProject
     ..openProjectHandler = _openProject;
 
+  final _navigator = GlobalKey<NavigatorState>();
+
+  /// Closing the window asks first when work would be lost.
+  late final _lifecycle = AppLifecycleListener(onExitRequested: _confirmExit);
+
+  /// Keeps the unsaved state every few minutes (see
+  /// [ProjectFileX.autosave]); not under `flutter test`.
+  Timer? _autosave;
+  static final _testing = Platform.environment.containsKey('FLUTTER_TEST');
+
   @override
   void initState() {
     super.initState();
+    _lifecycle;
     // A project file given on the command line (double-click on a .splc).
     final file = widget.openFile;
-    if (file != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openProject(file));
+    if (file != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openProject(file));
+    } else if (!_testing) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_offerRecovery()));
+    }
+    if (!_testing) {
+      _autosave = Timer.periodic(const Duration(minutes: 2), (_) {
+        unawaited(controller.autosave(appVersion: appVersion).catchError((Object e) {
+          controller.log('Autosave failed: $e', level: LogLevel.warn);
+        }));
+      });
+    }
+  }
+
+  /// Asked when the window is closed: save, close without saving, or stay.
+  /// A running step is stopped before closing (its programs would go on).
+  Future<AppExitResponse> _confirmExit() async {
+    final c = controller;
+    final context = _navigator.currentContext;
+    if ((!c.unsaved.value && !c.busy) || context == null) {
+      if (!c.unsaved.value) c.dropAutosave();
+      return AppExitResponse.exit;
+    }
+    final l10n = context.l10n;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (context) => SplaceDialog(
+        icon: FA.triangleExclamation,
+        title: l10n.exitTitle,
+        actions: [
+          DialogCancelButton(onPressed: () => Navigator.pop(context)),
+          OutlinedButton(
+            onPressed: () => Navigator.pop(context, 'discard'),
+            child: Text(c.unsaved.value ? l10n.exitDiscard : l10n.exitClose),
+          ),
+          if (c.unsaved.value && !c.busy) FilledButton(onPressed: () => Navigator.pop(context, 'save'), child: Text(l10n.exitSave)),
+        ],
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (c.unsaved.value) Text(l10n.exitUnsaved),
+          if (c.busy) ...[
+            if (c.unsaved.value) const SizedBox(height: 8),
+            Text(l10n.exitBusy(c.busyTask ?? '')),
+          ],
+        ]),
+      ),
+    );
+    switch (choice) {
+      case 'save':
+        final ctx = _navigator.currentContext;
+        if (ctx == null || !ctx.mounted) return AppExitResponse.cancel;
+        return await saveProjectAction(ctx) ? AppExitResponse.exit : AppExitResponse.cancel;
+      case 'discard':
+        if (c.busy) c.cancelTask();
+        c.dropAutosave();
+        return AppExitResponse.exit;
+      default:
+        return AppExitResponse.cancel;
+    }
+  }
+
+  /// At start: a project left unsaved (closed window, crash) can be
+  /// recovered from its autosave.
+  Future<void> _offerRecovery() async {
+    final List<Autosave> found;
+    try {
+      found = await findAutosaves(controller.documentsDir);
+    } catch (_) {
+      return;
+    }
+    final context = _navigator.currentContext;
+    if (found.isEmpty || context == null || !context.mounted) return;
+    final a = found.first;
+    final l10n = context.l10n;
+    final when = '${a.time.toLocal()}'.substring(0, 16);
+    final recover = await confirmDialog(
+      context,
+      title: l10n.recoverTitle,
+      body: l10n.recoverBody(when, '${a.records + a.files}'),
+      body2: a.dir,
+      confirm: l10n.recoverOpen,
+      cancel: l10n.recoverDiscard,
+      danger: false,
+      icon: FA.rotateLeft,
+    );
+    if (recover) {
+      final next = _fresh();
+      if (!controller.toolsChecked) unawaited(next.detectTools());
+      if (await next.recoverAutosave(a.dir)) {
+        _replace(next);
+      } else {
+        next.dispose();
+      }
+    } else {
+      try {
+        await File(p.join(a.dir, '.splace', 'autosave.json')).delete();
+      } on FileSystemException {
+        // Gone already.
+      }
+    }
   }
 
   /// "New project": a fresh controller (empty analysis, new project folder)
@@ -67,7 +184,7 @@ class _SplaceAppState extends State<SplaceApp> {
     final old = controller;
     final next = _fresh();
     // Tools of a project opened at start are detected as usual.
-    if (!old.toolsChecked) next.detectTools();
+    if (!old.toolsChecked) unawaited(next.detectTools());
     old.showBusy('Opening project');
     final ok = await next.openProject(file);
     old.showBusy(null);
@@ -83,6 +200,8 @@ class _SplaceAppState extends State<SplaceApp> {
 
   @override
   void dispose() {
+    _autosave?.cancel();
+    _lifecycle.dispose();
     if (!identical(controller, widget.controller)) controller.dispose();
     super.dispose();
   }
@@ -95,6 +214,7 @@ class _SplaceAppState extends State<SplaceApp> {
       child: ListenableBuilder(
         listenable: controller,
         builder: (context, _) => MaterialApp(
+          navigatorKey: _navigator,
           title: 'SPLACE',
           debugShowCheckedModeBanner: false,
           theme: buildSplaceTheme(Brightness.light, compact: controller.compact),
@@ -136,7 +256,7 @@ class _WindowTitle extends StatelessWidget {
             : edited
                 ? '● $file · ${l10n.windowTitleUnsaved} — SPLACE'
                 : '$file · ${l10n.windowTitleSaved} — SPLACE';
-        setWindowTitle(title, file: file, edited: edited);
+        unawaited(setWindowTitle(title, file: file, edited: edited));
         return child!;
       },
       child: child,

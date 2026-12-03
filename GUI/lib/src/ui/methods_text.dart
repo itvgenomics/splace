@@ -1,8 +1,11 @@
+import '../core/bayes_dating.dart';
 import '../core/delimitation.dart';
 import '../core/genetic_code.dart';
+import '../services/species_id.dart' show formatIdentity;
 import '../services/tool_locator.dart' show ExternalTool;
 import '../core/tool_commands.dart';
 import '../core/saturation.dart';
+import '../core/specimens.dart';
 import '../core/supermatrix.dart';
 import '../core/syngenes.dart';
 import '../core/taxonomy_sources.dart';
@@ -109,12 +112,13 @@ class _Writer {
       ?_matrix(),
       ..._inference(),
       ?_delimitation(),
+      ?_dating(),
     ];
     if (out.isNotEmpty) {
       role('SPLACE', tr(
-        'Ran the whole workflow: data retrieval, gene extraction, alignment, trimming, saturation test, supermatrix, tree inference and figures (v$appVersion).',
-        'Executou todo o fluxo: obtenção dos dados, extração dos genes, alinhamento, trimagem, teste de saturação, supermatriz, inferência das árvores e figuras (v$appVersion).',
-        'Ejecutó todo el flujo: obtención de los datos, extracción de los genes, alineamiento, recorte, prueba de saturación, supermatriz, inferencia de los árboles y figuras (v$appVersion).',
+        'Ran the whole workflow: data retrieval, gene extraction, alignment, trimming, saturation test, supermatrix, tree inference, species delimitation, dating and figures (v$appVersion).',
+        'Executou todo o fluxo: obtenção dos dados, extração dos genes, alinhamento, trimagem, teste de saturação, supermatriz, inferência das árvores, delimitação de espécies, datação e figuras (v$appVersion).',
+        'Ejecutó todo el flujo: obtención de los datos, extracción de los genes, alineamiento, recorte, prueba de saturación, supermatriz, inferencia de los árboles, delimitación de especies, datación y figuras (v$appVersion).',
       ));
     }
     return MethodsText(out, cited, roles);
@@ -173,17 +177,56 @@ class _Writer {
         'Buscado para ${list(codes)} junto con el NCBI; $bold ${plural(bold, 'registro vino', 'registros vinieron')} solo de BOLD.',
       ));
     }
-    if (c.onePerTaxonMode) {
-      out.write(tr(
+    return out.toString();
+  }
+
+  /// How records of separate markers became samples: by specimen (voucher,
+  /// sample code, haplotype or by hand) or by species.
+  String _joining() {
+    if (!c.onePerTaxonMode) return '';
+    if (!c.specimenJoin) {
+      return tr(
         'As the markers come from separate records, the sequences of each species were joined into a single terminal, keeping the longest sequence when a species had more than one record of a marker; '
             'markers missing from a species were coded as missing data (?). ',
         'Como os marcadores vêm de registros separados, as sequências de cada espécie foram reunidas em um único terminal, mantendo a sequência mais longa quando uma espécie tinha mais de um registro do mesmo marcador; '
             'os marcadores ausentes em uma espécie foram codificados como dados faltantes (?). ',
         'Como los marcadores provienen de registros separados, las secuencias de cada especie se unieron en un único terminal, conservando la secuencia más larga cuando una especie tenía más de un registro del mismo marcador; '
             'los marcadores ausentes en una especie se codificaron como datos faltantes (?). ',
-      ));
+      );
     }
-    return out.toString();
+    final n = c.specimens.length;
+    final joined = c.specimens.where((x) => x.keys.length > 1).toList();
+    int by(SpecimenLink l) => joined.where((x) => x.link == l).length;
+    final (v, sc, h, m) = (by(SpecimenLink.voucher), by(SpecimenLink.sampleCode), by(SpecimenLink.haplotype), by(SpecimenLink.manual));
+    // "Link all": specimens of one species whose markers complement each
+    // other, joined on the user's request.
+    final sp = by(SpecimenLink.species);
+    String how(String voucher, String sample, String haplotype, String manual) => list([
+          if (v > 0) '$v $voucher',
+          if (sc > 0) '$sc $sample',
+          if (h > 0) '$h $haplotype',
+          if (m > 0) '$m $manual',
+        ]);
+    return tr(
+      'As the markers come from separate records, records from the same specimen were joined into a single terminal: '
+          'records of a species sharing the specimen voucher, the sample code (isolate) or the haplotype were treated as one specimen'
+          '${joined.length == sp ? '' : ' (${how('by voucher', 'by sample code', 'by haplotype', 'linked by hand')})'}, '
+          'giving $n ${plural(n, 'terminal', 'terminals')}; '
+          '${sp == 0 ? 'records of different specimens were never combined' : 'records of different specimens were combined only where their markers complemented each other, without any marker repeated ($sp ${plural(sp, 'terminal', 'terminals')})'}. '
+          'When a specimen had more than one record of a marker, the longest sequence was kept, and markers missing from a specimen were coded as missing data (?). ',
+      'Como os marcadores vêm de registros separados, os registros de um mesmo espécime foram reunidos em um único terminal: '
+          'registros de uma espécie com o mesmo voucher, código de amostra (isolate) ou haplótipo foram tratados como um espécime'
+          '${joined.length == sp ? '' : ' (${how('pelo voucher', 'pelo código de amostra', 'pelo haplótipo', 'ligados manualmente')})'}, '
+          'resultando em $n ${plural(n, 'terminal', 'terminais')}; '
+          '${sp == 0 ? 'registros de espécimes diferentes nunca foram combinados' : 'registros de espécimes diferentes só foram combinados quando seus marcadores se complementavam, sem nenhum marcador repetido ($sp ${plural(sp, 'terminal', 'terminais')})'}. '
+          'Quando um espécime tinha mais de um registro do mesmo marcador, foi mantida a sequência mais longa, e os marcadores ausentes em um espécime foram codificados como dados faltantes (?). ',
+      'Como los marcadores provienen de registros separados, los registros de un mismo espécimen se unieron en un único terminal: '
+          'los registros de una especie con el mismo voucher, código de muestra (isolate) o haplotipo se trataron como un espécimen'
+          '${joined.length == sp ? '' : ' (${how('por el voucher', 'por el código de muestra', 'por el haplotipo', 'unidos manualmente')})'}, '
+          'lo que dio $n ${plural(n, 'terminal', 'terminales')}; '
+          '${sp == 0 ? 'los registros de especímenes distintos nunca se combinaron' : 'los registros de especímenes distintos solo se combinaron cuando sus marcadores se complementaban, sin ningún marcador repetido ($sp ${plural(sp, 'terminal', 'terminales')})'}. '
+          'Cuando un espécimen tenía más de un registro del mismo marcador, se conservó la secuencia más larga, y los marcadores ausentes en un espécimen se codificaron como datos faltantes (?). ',
+    );
   }
 
   String? _data() {
@@ -219,15 +262,16 @@ class _Writer {
         'Estandarizó los nombres de los genes de los $gb registros de GenBank, para que cada gen tenga el mismo nombre en todos los genomas.',
       ));
     }
+    if (gb > 0) s.write(_joining());
     if (fastaFiles > 0) {
       s.write(tr(
-        '${gb > 0 ? 'In addition, ' : ''}$fastaFiles FASTA ${plural(fastaFiles, 'file', 'files')}'
+        '${gb > 0 ? 'In addition, ' : ''}${plural(fastaFiles, gb > 0 ? 'a FASTA file' : 'A FASTA file', '$fastaFiles FASTA files')}'
             '${fastaSamples > 0 ? ' with $fastaSamples ${plural(fastaSamples, 'sample', 'samples')}' : ''} ${plural(fastaFiles, 'was', 'were')} provided by the user, '
             'and their locus names were matched to the standard gene names with SynGenes${gb > 0 ? '' : ' ${cite(['SynGenes'])}'}. ',
-        '${gb > 0 ? 'Além disso, ' : ''}$fastaFiles ${plural(fastaFiles, 'arquivo', 'arquivos')} FASTA'
+        '${gb > 0 ? 'Além disso, ' : ''}${plural(fastaFiles, gb > 0 ? 'um arquivo' : 'Um arquivo', '$fastaFiles arquivos')} FASTA'
             '${fastaSamples > 0 ? ' com $fastaSamples ${plural(fastaSamples, 'amostra', 'amostras')}' : ''} ${plural(fastaFiles, 'foi fornecido', 'foram fornecidos')} pelo usuário, '
             'e os nomes dos loci foram associados aos nomes padronizados dos genes com o SynGenes${gb > 0 ? '' : ' ${cite(['SynGenes'])}'}. ',
-        '${gb > 0 ? 'Además, ' : ''}$fastaFiles ${plural(fastaFiles, 'archivo', 'archivos')} FASTA'
+        '${gb > 0 ? 'Además, ' : ''}${plural(fastaFiles, gb > 0 ? 'un archivo' : 'Un archivo', '$fastaFiles archivos')} FASTA'
             '${fastaSamples > 0 ? ' con $fastaSamples ${plural(fastaSamples, 'muestra', 'muestras')}' : ''} ${plural(fastaFiles, 'fue proporcionado', 'fueron proporcionados')} por el usuario, '
             'y los nombres de los loci se asociaron a los nombres estandarizados de los genes con SynGenes${gb > 0 ? '' : ' ${cite(['SynGenes'])}'}. ',
       ));
@@ -256,10 +300,11 @@ class _Writer {
       ));
     }
     if (c.speciesIds.isNotEmpty) {
+      final same = formatIdentity(c.speciesIdOptions.sameSpeciesIdentity);
       s.write(tr(
-        'The identity of the sequences was checked by similarity searches against GenBank (BLAST) and BOLD Systems. ',
-        'A identidade das sequências foi conferida por buscas de similaridade no GenBank (BLAST) e no BOLD Systems. ',
-        'La identidad de las secuencias se verificó mediante búsquedas de similitud en GenBank (BLAST) y BOLD Systems. ',
+        'The identity of the sequences was checked by similarity searches against GenBank (BLAST) and BOLD Systems; a match at $same % identity or more was taken as the same species. ',
+        'A identidade das sequências foi conferida por buscas de similaridade no GenBank (BLAST) e no BOLD Systems; um resultado com $same % de identidade ou mais foi considerado da mesma espécie. ',
+        'La identidad de las secuencias se verificó mediante búsquedas de similitud en GenBank (BLAST) y BOLD Systems; un resultado con $same % de identidad o más se consideró de la misma especie. ',
       ));
     }
     return s.toString().trim();
@@ -287,9 +332,9 @@ class _Writer {
     if (loci.isEmpty) return null;
     final names = [for (final l in loci) l.name];
     final s = StringBuffer(tr(
-      'A total of ${loci.length} ${plural(loci.length, 'marker was', 'markers were')} analysed (${list(names)}). ',
-      '${plural(loci.length, 'Foi analisado ${loci.length} marcador', 'Foram analisados ${loci.length} marcadores')} (${list(names)}). ',
-      '${plural(loci.length, 'Se analizó ${loci.length} marcador', 'Se analizaron ${loci.length} marcadores')} (${list(names)}). ',
+      plural(loci.length, 'The ${names.first} marker was analysed. ', 'A total of ${loci.length} markers were analysed (${list(names)}). '),
+      plural(loci.length, 'Foi analisado o marcador ${names.first}. ', 'Foram analisados ${loci.length} marcadores (${list(names)}). '),
+      plural(loci.length, 'Se analizó el marcador ${names.first}. ', 'Se analizaron ${loci.length} marcadores (${list(names)}). '),
     ));
     final m = c.mafft;
     final strategy = _strategy(m.strategy);
@@ -368,7 +413,7 @@ class _Writer {
       ));
       s.write(tr(
         'Poorly aligned and gap-rich regions were removed with $ta ${cite(['trimAl'])} (${c.trimal.label})'
-            '${bt > 0 ? '; the $bt coding ${plural(bt, 'gene was', 'genes were')} translated codon by codon with the ${c.geneticCode == 1 ? 'standard' : 'selected'} genetic code, trimmed as amino acids and back-translated by trimAl (-backtrans), so that whole codons were kept or removed and the reading frame was preserved' : ''}. ',
+            '${bt > 0 ? '; ${plural(bt, 'the coding gene was', 'the $bt coding genes were')} translated codon by codon with the ${c.geneticCode == 1 ? 'standard' : 'selected'} genetic code, trimmed as amino acids and back-translated by trimAl (-backtrans), so that whole codons were kept or removed and the reading frame was preserved' : ''}. ',
         'Regiões mal alinhadas e com muitos gaps foram removidas com o $ta ${cite(['trimAl'])} (${c.trimal.label})'
             '${bt > 0 ? '; ${plural(bt, 'o gene codificador foi traduzido', 'os $bt genes codificadores foram traduzidos')} códon a códon, ${plural(bt, 'trimado', 'trimados')} como aminoácidos e ${plural(bt, 'retrotraduzido', 'retrotraduzidos')} pelo trimAl (-backtrans), de modo que códons inteiros foram mantidos ou removidos e a fase de leitura foi preservada' : ''}. ',
         'Las regiones mal alineadas y con muchos gaps se eliminaron con $ta ${cite(['trimAl'])} (${c.trimal.label})'
@@ -510,30 +555,41 @@ class _Writer {
     if (m == null) return null;
     final loci = m.locusRanges.length;
     final sites = m.isProtein ? tr('amino-acid sites', 'sítios de aminoácidos', 'sitios de aminoácidos') : tr('nucleotide sites', 'sítios de nucleotídeos', 'sitios de nucleótidos');
-    final s = StringBuffer(tr(
-      'The $loci alignments were concatenated into a supermatrix of ${m.taxa.length} taxa and ${m.length} $sites; taxa lacking a gene were coded as missing data (?)'
-          '${c.concat.replaceGapsWithMissing ? ', as were alignment gaps' : ''}. ',
-      'Os $loci alinhamentos foram concatenados em uma supermatriz de ${m.taxa.length} táxons e ${m.length} $sites; os táxons sem um gene foram codificados como dados ausentes (?)'
-          '${c.concat.replaceGapsWithMissing ? ', assim como os gaps do alinhamento' : ''}. ',
-      'Los $loci alineamientos se concatenaron en una supermatriz de ${m.taxa.length} taxones y ${m.length} $sites; los taxones sin un gen se codificaron como datos faltantes (?)'
-          '${c.concat.replaceGapsWithMissing ? ', al igual que los gaps del alineamiento' : ''}. ',
-    ));
+    final one = loci == 1;
+    final s = StringBuffer(one
+        ? tr(
+            'The alignment formed a matrix of ${m.taxa.length} taxa and ${m.length} $sites${c.concat.replaceGapsWithMissing ? '; alignment gaps were coded as missing data (?)' : ''}. ',
+            'O alinhamento formou uma matriz de ${m.taxa.length} táxons e ${m.length} $sites${c.concat.replaceGapsWithMissing ? '; os gaps do alinhamento foram codificados como dados ausentes (?)' : ''}. ',
+            'El alineamiento formó una matriz de ${m.taxa.length} taxones y ${m.length} $sites${c.concat.replaceGapsWithMissing ? '; los gaps del alineamiento se codificaron como datos faltantes (?)' : ''}. ',
+          )
+        : tr(
+            'The $loci alignments were concatenated into a supermatrix of ${m.taxa.length} taxa and ${m.length} $sites; taxa lacking a gene were coded as missing data (?)'
+                '${c.concat.replaceGapsWithMissing ? ', as were alignment gaps' : ''}. ',
+            'Os $loci alinhamentos foram concatenados em uma supermatriz de ${m.taxa.length} táxons e ${m.length} $sites; os táxons sem um gene foram codificados como dados ausentes (?)'
+                '${c.concat.replaceGapsWithMissing ? ', assim como os gaps do alinhamento' : ''}. ',
+            'Los $loci alineamientos se concatenaron en una supermatriz de ${m.taxa.length} taxones y ${m.length} $sites; los taxones sin un gen se codificaron como datos faltantes (?)'
+                '${c.concat.replaceGapsWithMissing ? ', al igual que los gaps del alineamiento' : ''}. ',
+          ));
     final n = m.partitions.length;
     if (c.effectiveScheme == PartitionScheme.none || n == 0) {
-      s.write(tr('The supermatrix was analysed without partitions.', 'A supermatriz foi analisada sem partições.', 'La supermatriz se analizó sin particiones.'));
+      s.write(one
+          ? tr('The matrix was analysed without partitions.', 'A matriz foi analisada sem partições.', 'La matriz se analizó sin particiones.')
+          : tr('The supermatrix was analysed without partitions.', 'A supermatriz foi analisada sem partições.', 'La supermatriz se analizó sin particiones.'));
     } else {
       final how = switch (c.effectiveScheme) {
         PartitionScheme.byLocus => tr('by gene', 'por gene', 'por gen'),
         PartitionScheme.byLocusAndCodon => tr('by gene and, in the coding genes, by codon position', 'por gene e, nos genes codificadores, por posição do códon',
             'por gen y, en los genes codificantes, por posición del codón'),
-        PartitionScheme.byCodonPosition => tr('by codon position (across all coding genes)', 'por posição do códon (somando todos os genes codificadores)',
-            'por posición del codón (sumando todos los genes codificantes)'),
+        PartitionScheme.byCodonPosition => one
+            ? tr('by codon position', 'por posição do códon', 'por posición del codón')
+            : tr('by codon position (across all coding genes)', 'por posição do códon (somando todos os genes codificadores)',
+                'por posición del codón (sumando todos los genes codificantes)'),
         PartitionScheme.none => '',
       };
       s.write(tr(
-        'The supermatrix was partitioned $how, giving $n ${plural(n, 'partition', 'partitions')}.',
-        'A supermatriz foi particionada $how, resultando em $n ${plural(n, 'partição', 'partições')}.',
-        'La supermatriz se particionó $how, lo que dio $n ${plural(n, 'partición', 'particiones')}.',
+        '${one ? 'The matrix' : 'The supermatrix'} was partitioned $how, giving $n ${plural(n, 'partition', 'partitions')}.',
+        '${one ? 'A matriz' : 'A supermatriz'} foi particionada $how, resultando em $n ${plural(n, 'partição', 'partições')}.',
+        '${one ? 'La matriz' : 'La supermatriz'} se particionó $how, lo que dio $n ${plural(n, 'partición', 'particiones')}.',
       ));
     }
     return s.toString().trim();
@@ -548,6 +604,8 @@ class _Writer {
     final partitioned = c.matrix != null && c.matrix!.partitions.isNotEmpty && c.effectiveScheme != PartitionScheme.none;
     if (iq != null) out.add(_iqtree(iq, partitioned));
     if (rx != null) out.add(_raxml(rx, partitioned));
+    final mb = done.where((r) => r.engine == 'MrBayes' && r.mrbayes != null).firstOrNull;
+    if (mb != null) out.add(_mrbayes(mb, partitioned));
     if (out.isNotEmpty && c.concat.outgroups.isNotEmpty) {
       final info = c.tipInfo();
       final og = list([
@@ -670,7 +728,13 @@ class _Writer {
         'Se presenta el árbol de consenso de mayoría de las réplicas de bootstrap${run.engine == 'IQ-TREE' ? '' : ' (RAxML-NG --consense MR)'}. ',
       ));
     }
-    return s.toString().trim();
+    // The seed makes the run repeatable.
+    if (o.seed != null) {
+      s.write(tr(' The analysis used the random seed ${o.seed}.', ' A análise usou a semente aleatória ${o.seed}.', ' El análisis usó la semilla aleatoria ${o.seed}.'));
+    }
+    // Sentences written with and without their spaces: one space after
+    // each full stop ("supported.The" and "presented.  The" before).
+    return s.toString().replaceAll(RegExp(r'\.(?=[A-Z])'), '. ').replaceAll(RegExp(r' {2,}'), ' ').trim();
   }
 
   String _raxml(TreeRun run, bool partitioned) {
@@ -800,6 +864,164 @@ class _Writer {
         'Se presenta el árbol de consenso de mayoría de las réplicas de bootstrap${run.engine == 'IQ-TREE' ? '' : ' (RAxML-NG --consense MR)'}. ',
       ));
     }
+    s.write(tr(' The analysis used the random seed ${o.seed}.', ' A análise usou a semente aleatória ${o.seed}.', ' El análisis usó la semilla aleatoria ${o.seed}.'));
+    return s.toString().trim();
+  }
+
+  /// Bayesian inference with MrBayes (the latest finished run).
+  String _mrbayes(TreeRun run, bool partitioned) {
+    final o = run.mrbayes!;
+    final s = StringBuffer(tr(
+      'Bayesian inference was performed in ${named('MrBayes', ExternalTool.mrbayes)} ${cite(['MrBayes'])}',
+      'A inferência bayesiana foi feita no ${named('MrBayes', ExternalTool.mrbayes)} ${cite(['MrBayes'])}',
+      'La inferencia bayesiana se realizó en ${named('MrBayes', ExternalTool.mrbayes)} ${cite(['MrBayes'])}',
+    ));
+    if (o.models == MrBayesModels.modelFinder) {
+      final models = run.mooseModels.isNotEmpty ? run.mooseModels.length : 0;
+      s.write(tr(
+        ', with ${partitioned ? 'the partitioning scheme and the model of each partition${models > 0 ? ' ($models partitions)' : ''}' : 'the substitution model${run.bestModel == null ? '' : ' (${run.bestModel})'}'} selected by ModelFinder ${cite(['ModelFinder'])} among the models available in MrBayes (--mset mrbayes)'
+            '${partitioned ? ' and the parameters of each partition unlinked' : ''}. ',
+        ', com ${partitioned ? 'o esquema de partições e o modelo de cada partição${models > 0 ? ' ($models partições)' : ''} escolhidos' : 'o modelo de substituição${run.bestModel == null ? '' : ' (${run.bestModel})'} escolhido'} pelo ModelFinder ${cite(['ModelFinder'])} entre os modelos disponíveis no MrBayes (--mset mrbayes)'
+            '${partitioned ? ' e os parâmetros de cada partição desvinculados' : ''}. ',
+        ', con ${partitioned ? 'el esquema de particiones y el modelo de cada partición${models > 0 ? ' ($models particiones)' : ''} elegidos' : 'el modelo de sustitución${run.bestModel == null ? '' : ' (${run.bestModel})'} elegido'} por ModelFinder ${cite(['ModelFinder'])} entre los modelos disponibles en MrBayes (--mset mrbayes)'
+            '${partitioned ? ' y los parámetros de cada partición desvinculados' : ''}. ',
+      ));
+    } else {
+      s.write(tr(' under the ${o.fixedModel} model${partitioned ? ' in each partition, with unlinked parameters' : ''}. ',
+          ' com o modelo ${o.fixedModel}${partitioned ? ' em cada partição, com os parâmetros desvinculados' : ''}. ',
+          ' con el modelo ${o.fixedModel}${partitioned ? ' en cada partición, con los parámetros desvinculados' : ''}. '));
+    }
+    s.write(tr(
+      'The analysis comprised ${o.runs} independent runs of ${o.chains} Metropolis-coupled chains (one cold) of ${o.generations} generations${o.stopRule ? ' (or until the average standard deviation of split frequencies fell below ${o.stopValue})' : ''}, sampling every ${o.sampleFreq} generations; '
+          'the first ${(o.burnin * 100).round()}% of the samples were discarded as burn-in. ',
+      'A análise teve ${o.runs} corridas independentes de ${o.chains} cadeias acopladas (uma fria) de ${o.generations} gerações${o.stopRule ? ' (ou até o desvio padrão médio das frequências dos clados ficar abaixo de ${o.stopValue})' : ''}, amostrando a cada ${o.sampleFreq} gerações; '
+          'os primeiros ${(o.burnin * 100).round()}% das amostras foram descartados como burn-in. ',
+      'El análisis tuvo ${o.runs} corridas independientes de ${o.chains} cadenas acopladas (una fría) de ${o.generations} generaciones${o.stopRule ? ' (o hasta que la desviación estándar media de las frecuencias de los clados quedó por debajo de ${o.stopValue})' : ''}, muestreando cada ${o.sampleFreq} generaciones; '
+          'el primer ${(o.burnin * 100).round()}% de las muestras se descartó como burn-in. ',
+    ));
+    final st = run.stats;
+    final conv = [
+      if (st['asdsf'] != null) tr('an average standard deviation of split frequencies of ${st['asdsf']!.toStringAsPrecision(2)}', 'desvio padrão médio das frequências dos clados de ${st['asdsf']!.toStringAsPrecision(2)}',
+          'desviación estándar media de las frecuencias de los clados de ${st['asdsf']!.toStringAsPrecision(2)}'),
+      if (st['maxPsrf'] != null) tr('a maximum PSRF of ${st['maxPsrf']!.toStringAsFixed(3)}', 'PSRF máximo de ${st['maxPsrf']!.toStringAsFixed(3)}', 'PSRF máximo de ${st['maxPsrf']!.toStringAsFixed(3)}'),
+      if (st['minEss'] != null) tr('a minimum ESS of ${st['minEss']!.round()}', 'ESS mínimo de ${st['minEss']!.round()}', 'ESS mínimo de ${st['minEss']!.round()}'),
+    ];
+    if (conv.isNotEmpty) {
+      s.write(tr('Convergence was assessed by ${list(conv)}. ', 'A convergência foi avaliada pelo ${list(conv)}. ', 'La convergencia se evaluó por la ${list(conv)}. '));
+    }
+    s.write(tr(
+      'The majority-rule consensus tree of the post-burn-in trees, with posterior probabilities as branch support, is presented. The analysis used the random seed ${o.seed}.',
+      'É apresentada a árvore de consenso de maioria das árvores pós-burn-in, com as probabilidades posteriores como suporte dos ramos. A análise usou a semente aleatória ${o.seed}.',
+      'Se presenta el árbol de consenso de mayoría de los árboles posteriores al burn-in, con las probabilidades posteriores como soporte de las ramas. El análisis usó la semilla aleatoria ${o.seed}.',
+    ));
+    role('MrBayes', tr('Inferred the Bayesian tree (posterior probabilities).', 'Inferiu a árvore bayesiana (probabilidades posteriores).', 'Infirió el árbol bayesiano (probabilidades posteriores).'));
+    return s.toString().trim();
+  }
+
+  /// Molecular dating with MCMCtree or r8s (the latest finished run of each).
+  String? _dating() {
+    final done = c.datingRuns.where((d) => d.status == StepStatus.done).toList();
+    if (done.isEmpty) return null;
+    final s = StringBuffer();
+    String cal(Calibration x) {
+      final info = c.tipInfo();
+      String sp(String tip) => info[tip]?.species.isNotEmpty == true ? info[tip]!.species : tip.replaceAll('_', ' ');
+      final node = tr('the most recent common ancestor of ${sp(x.tips.first)} and ${sp(x.tips.last)}', 'o ancestral comum mais recente de ${sp(x.tips.first)} e ${sp(x.tips.last)}',
+          'el ancestro común más reciente de ${sp(x.tips.first)} y ${sp(x.tips.last)}');
+      if (x.fixed) return tr('$node fixed at ${fmtAge(x.minAge!)} Ma', '$node fixado em ${fmtAge(x.minAge!)} Ma', '$node fijado en ${fmtAge(x.minAge!)} Ma');
+      if (x.minAge != null && x.maxAge != null) {
+        return tr('$node between ${fmtAge(x.minAge!)} and ${fmtAge(x.maxAge!)} Ma', '$node entre ${fmtAge(x.minAge!)} e ${fmtAge(x.maxAge!)} Ma', '$node entre ${fmtAge(x.minAge!)} y ${fmtAge(x.maxAge!)} Ma');
+      }
+      if (x.minAge != null) return tr('$node at least ${fmtAge(x.minAge!)} Ma', '$node com no mínimo ${fmtAge(x.minAge!)} Ma', '$node con al menos ${fmtAge(x.minAge!)} Ma');
+      return tr('$node at most ${fmtAge(x.maxAge!)} Ma', '$node com no máximo ${fmtAge(x.maxAge!)} Ma', '$node con como máximo ${fmtAge(x.maxAge!)} Ma');
+    }
+
+    String tree(DatingRun d) => d.source.engine == 'MrBayes'
+        ? tr('the MrBayes consensus tree', 'a árvore de consenso do MrBayes', 'el árbol de consenso de MrBayes')
+        : tr('the ${d.source.engine} ML tree', 'a árvore de ML do ${d.source.engine}', 'el árbol de ML de ${d.source.engine}');
+    String root(DatingRun d) => d.rootAge == null
+        ? ''
+        : d.rootLow != null
+            ? tr('${d.rootAge!.toStringAsFixed(2)} Ma (95% HPD ${d.rootLow!.toStringAsFixed(2)}–${d.rootHigh!.toStringAsFixed(2)})',
+                '${d.rootAge!.toStringAsFixed(2)} Ma (HPD 95% ${d.rootLow!.toStringAsFixed(2)}–${d.rootHigh!.toStringAsFixed(2)})',
+                '${d.rootAge!.toStringAsFixed(2)} Ma (HPD 95% ${d.rootLow!.toStringAsFixed(2)}–${d.rootHigh!.toStringAsFixed(2)})')
+            : '${d.rootAge!.toStringAsFixed(2)} Ma';
+
+    final mc = done.where((d) => d.program == 'MCMCtree' && d.mcmctree != null).firstOrNull;
+    if (mc != null) {
+      final o = mc.mcmctree!;
+      final paml = c.tools[ExternalTool.mcmctree]?.bundled == true ? 'PAML v4.10.10' : 'PAML';
+      final clock = switch (o.clock) {
+        ClockModel.strict => tr('a strict clock', 'relógio estrito', 'reloj estricto'),
+        ClockModel.independent => tr('independent log-normal rates among branches ${cite(['Relaxed clocks'])}', 'taxas independentes (log-normais) entre ramos ${cite(['Relaxed clocks'])}',
+            'tasas independientes (log-normales) entre ramas ${cite(['Relaxed clocks'])}'),
+        ClockModel.correlated => tr('autocorrelated rates among branches ${cite(['Relaxed clocks'])}', 'taxas autocorrelacionadas entre ramos ${cite(['Relaxed clocks'])}',
+            'tasas autocorrelacionadas entre ramas ${cite(['Relaxed clocks'])}'),
+      };
+      final model = '${mcmctreeModels[o.model] ?? 'HKY85'}+Γ${o.ncatG}';
+      s.write(tr(
+        'Divergence times were estimated on ${tree(mc)}, rooted on the outgroup, with MCMCtree in $paml ${cite(['PAML'])} under $clock and the $model model'
+            '${o.approximate ? ', using the approximate likelihood calculation ${cite(['Approximate likelihood'])} (gradient and Hessian of the branch lengths computed by BASEML)' : ' and the exact likelihood'}. ',
+        'Os tempos de divergência foram estimados sobre ${tree(mc)}, enraizada no grupo externo, com o MCMCtree do $paml ${cite(['PAML'])} sob $clock e o modelo $model'
+            '${o.approximate ? ', usando o cálculo aproximado da verossimilhança ${cite(['Approximate likelihood'])} (gradiente e hessiana dos comprimentos de ramo calculados pelo BASEML)' : ' e a verossimilhança exata'}. ',
+        'Los tiempos de divergencia se estimaron sobre ${tree(mc)}, enraizado en el grupo externo, con MCMCtree de $paml ${cite(['PAML'])} bajo $clock y el modelo $model'
+            '${o.approximate ? ', usando el cálculo aproximado de la verosimilitud ${cite(['Approximate likelihood'])} (gradiente y hessiana de las longitudes de rama calculados por BASEML)' : ' y la verosimilitud exacta'}. ',
+      ));
+      if (mc.calibrations.isNotEmpty) {
+        s.write(tr(
+          'The calibrations, as soft bounds (2.5% tail probabilities), were ${list([for (final x in mc.calibrations) cal(x)])}${o.rootMaxAge != null ? ', with a maximum root age of ${fmtAge(o.rootMaxAge!)} Ma' : ''}. ',
+          'As calibrações, como limites suaves (probabilidades de cauda de 2,5%), foram ${list([for (final x in mc.calibrations) cal(x)])}${o.rootMaxAge != null ? ', com idade máxima da raiz de ${fmtAge(o.rootMaxAge!)} Ma' : ''}. ',
+          'Las calibraciones, como límites suaves (probabilidades de cola de 2,5%), fueron ${list([for (final x in mc.calibrations) cal(x)])}${o.rootMaxAge != null ? ', con una edad máxima de la raíz de ${fmtAge(o.rootMaxAge!)} Ma' : ''}. ',
+        ));
+      }
+      final rate = mc.rateMean;
+      s.write(tr(
+        'Node ages followed a birth–death–sampling prior (λ = ${fmtAge(o.birth)}, μ = ${fmtAge(o.death)}, ρ = ${fmtAge(o.sampling)})'
+            '${rate == null ? '' : ' and the substitution rate a gamma prior with shape 2 and mean ${rate.toStringAsPrecision(3)} substitutions per site per ${fmtAge(o.timeUnit)} Myr (the mean root-to-tip distance of the tree divided by the root age)'}. '
+            'After a burn-in of ${o.burnin} iterations, ${o.samples} samples were taken every ${o.sampleFreq} iterations (random seed ${o.seed}). '
+            '${mc.rootAge == null ? '' : 'The root was dated to ${root(mc)}.'}',
+        'As idades dos nós seguiram uma priori de nascimento–morte–amostragem (λ = ${fmtAge(o.birth)}, μ = ${fmtAge(o.death)}, ρ = ${fmtAge(o.sampling)})'
+            '${rate == null ? '' : ' e a taxa de substituição uma priori gama de forma 2 e média ${rate.toStringAsPrecision(3)} substituições por sítio a cada ${fmtAge(o.timeUnit)} Ma (a distância média raiz–terminal da árvore dividida pela idade da raiz)'}. '
+            'Após um burn-in de ${o.burnin} iterações, ${o.samples} amostras foram tomadas a cada ${o.sampleFreq} iterações (semente aleatória ${o.seed}). '
+            '${mc.rootAge == null ? '' : 'A raiz foi datada em ${root(mc)}.'}',
+        'Las edades de los nodos siguieron una priori de nacimiento–muerte–muestreo (λ = ${fmtAge(o.birth)}, μ = ${fmtAge(o.death)}, ρ = ${fmtAge(o.sampling)})'
+            '${rate == null ? '' : ' y la tasa de sustitución una priori gamma de forma 2 y media ${rate.toStringAsPrecision(3)} sustituciones por sitio cada ${fmtAge(o.timeUnit)} Ma (la distancia media raíz–terminal del árbol dividida por la edad de la raíz)'}. '
+            'Tras un burn-in de ${o.burnin} iteraciones, se tomaron ${o.samples} muestras cada ${o.sampleFreq} iteraciones (semilla aleatoria ${o.seed}). '
+            '${mc.rootAge == null ? '' : 'La raíz se dató en ${root(mc)}.'}',
+      ));
+      role('PAML', tr('MCMCtree dated the tree (Bayesian, with calibrations).', 'O MCMCtree datou a árvore (bayesiano, com calibrações).', 'MCMCtree dató el árbol (bayesiano, con calibraciones).'));
+    }
+
+    final r8 = done.where((d) => d.program == 'r8s' && d.r8s != null).firstOrNull;
+    if (r8 != null) {
+      final o = r8.r8s!;
+      if (s.isNotEmpty) s.write(' ');
+      final how = o.method == R8sMethod.pl
+          ? tr('penalized likelihood ${cite(['Penalized likelihood'])} with the truncated Newton algorithm'
+                  '${r8.cvRows.isNotEmpty ? ', the smoothing parameter (${r8.smoothing}) chosen by cross-validation among ${r8.cvRows.length} values from ${r8.cvRows.first.smoothing} to ${r8.cvRows.last.smoothing}' : ' and a smoothing of ${r8.smoothing ?? o.smoothing}'}',
+              'verossimilhança penalizada ${cite(['Penalized likelihood'])} com o algoritmo truncated Newton'
+                  '${r8.cvRows.isNotEmpty ? ', com o parâmetro de suavização (${r8.smoothing}) escolhido por validação cruzada entre ${r8.cvRows.length} valores de ${r8.cvRows.first.smoothing} a ${r8.cvRows.last.smoothing}' : ' e suavização ${r8.smoothing ?? o.smoothing}'}',
+              'verosimilitud penalizada ${cite(['Penalized likelihood'])} con el algoritmo truncated Newton'
+                  '${r8.cvRows.isNotEmpty ? ', con el parámetro de suavizado (${r8.smoothing}) elegido por validación cruzada entre ${r8.cvRows.length} valores de ${r8.cvRows.first.smoothing} a ${r8.cvRows.last.smoothing}' : ' y un suavizado de ${r8.smoothing ?? o.smoothing}'}')
+          : tr('a strict clock (Langley–Fitch) ${cite(['Langley-Fitch'])}', 'relógio estrito (Langley–Fitch) ${cite(['Langley-Fitch'])}', 'reloj estricto (Langley–Fitch) ${cite(['Langley-Fitch'])}');
+      final r8sName = named('r8s', ExternalTool.r8s);
+      s.write(tr(
+        '${mc == null ? 'Divergence times were estimated' : 'Divergence times were also estimated'} on ${tree(r8)}, rooted on the outgroup, with $r8sName ${cite(['r8s'])} by $how, '
+            'from its branch lengths in substitutions (per-site lengths multiplied by the alignment length). '
+            '${r8.calibrations.isEmpty ? '' : 'The calibrations were ${list([for (final x in r8.calibrations) cal(x)])}. '}'
+            '${r8.rootAge == null ? '' : 'The root was dated to ${root(r8)}.'}',
+        'Os tempos de divergência ${mc == null ? 'foram estimados' : 'também foram estimados'} sobre ${tree(r8)}, enraizada no grupo externo, com o $r8sName ${cite(['r8s'])} por $how, '
+            'a partir dos comprimentos de ramo em substituições (comprimentos por sítio multiplicados pelo tamanho do alinhamento). '
+            '${r8.calibrations.isEmpty ? '' : 'As calibrações foram ${list([for (final x in r8.calibrations) cal(x)])}. '}'
+            '${r8.rootAge == null ? '' : 'A raiz foi datada em ${root(r8)}.'}',
+        'Los tiempos de divergencia ${mc == null ? 'se estimaron' : 'también se estimaron'} sobre ${tree(r8)}, enraizado en el grupo externo, con $r8sName ${cite(['r8s'])} por $how, '
+            'a partir de las longitudes de rama en sustituciones (longitudes por sitio multiplicadas por la longitud del alineamiento). '
+            '${r8.calibrations.isEmpty ? '' : 'Las calibraciones fueron ${list([for (final x in r8.calibrations) cal(x)])}. '}'
+            '${r8.rootAge == null ? '' : 'La raíz se dató en ${root(r8)}.'}',
+      ));
+      role('r8s', tr('Dated the tree by ${o.method == R8sMethod.pl ? 'penalized likelihood' : 'a strict clock'}.', 'Datou a árvore por ${o.method == R8sMethod.pl ? 'verossimilhança penalizada' : 'relógio estrito'}.',
+          'Dató el árbol por ${o.method == R8sMethod.pl ? 'verosimilitud penalizada' : 'reloj estricto'}.'));
+    }
     return s.toString().trim();
   }
 
@@ -849,10 +1071,11 @@ class _Writer {
         ));
       }
       if (minbr != null) {
+        final single = c.matrix?.locusRanges.length == 1; // one marker: a matrix, not a supermatrix
         s.write(tr(
-          'Branches shorter than ${minbr.toStringAsPrecision(3)} substitutions per site, the minimum length detected from the p-distances of the supermatrix (--minbr_auto), were ignored. ',
-          'Ramos mais curtos que ${minbr.toStringAsPrecision(3)} substituições por sítio, o comprimento mínimo detectado a partir das distâncias p da supermatriz (--minbr_auto), foram ignorados. ',
-          'Se ignoraron las ramas más cortas que ${minbr.toStringAsPrecision(3)} sustituciones por sitio, la longitud mínima detectada a partir de las distancias p de la supermatriz (--minbr_auto). ',
+          'Branches shorter than ${minbr.toStringAsPrecision(3)} substitutions per site, the minimum length detected from the p-distances of the ${single ? 'matrix' : 'supermatrix'} (--minbr_auto), were ignored. ',
+          'Ramos mais curtos que ${minbr.toStringAsPrecision(3)} substituições por sítio, o comprimento mínimo detectado a partir das distâncias p da ${single ? 'matriz' : 'supermatriz'} (--minbr_auto), foram ignorados. ',
+          'Se ignoraron las ramas más cortas que ${minbr.toStringAsPrecision(3)} sustituciones por sitio, la longitud mínima detectada a partir de las distancias p de la ${single ? 'matriz' : 'supermatriz'} (--minbr_auto). ',
         ));
       }
       if (done.any((d) => d.result!.lrtPassed == false)) {
@@ -933,10 +1156,12 @@ class _Writer {
       }
 
       final parts = [for (final d in abgd) detail(d)];
+      // The relative gap width (-X) changes the result: written as it ran.
+      final x = RegExp(r'-X (\S+)').firstMatch(abgd.first.command ?? '')?.group(1);
       s.write(tr(
-        'The barcode gap was searched with ABGD ${cite(['ABGD'])} on $dist distances, over a range of prior maximum intraspecific divergences; it found ${list(parts)}.',
-        'O barcode gap foi buscado com o ABGD ${cite(['ABGD'])} em distâncias $dist, numa faixa de divergências intraespecíficas máximas a priori; ele encontrou ${list(parts)}.',
-        'El barcode gap se buscó con ABGD ${cite(['ABGD'])} en distancias $dist, en un intervalo de divergencias intraespecíficas máximas a priori; encontró ${list(parts)}.',
+        'The barcode gap was searched with ABGD ${cite(['ABGD'])} on $dist distances, over a range of prior maximum intraspecific divergences${x == null ? '' : ' and a relative gap width X = $x'}; it found ${list(parts)}.',
+        'O barcode gap foi buscado com o ABGD ${cite(['ABGD'])} em distâncias $dist, numa faixa de divergências intraespecíficas máximas a priori${x == null ? '' : ' e largura relativa do intervalo X = $x'}; ele encontrou ${list(parts)}.',
+        'El barcode gap se buscó con ABGD ${cite(['ABGD'])} en distancias $dist, en un intervalo de divergencias intraespecíficas máximas a priori${x == null ? '' : ' y ancho relativo del intervalo X = $x'}; encontró ${list(parts)}.',
       ));
       role('ABGD', tr('Found the barcode gap and delimited: ${list(parts)}.', 'Encontrou o barcode gap e delimitou: ${list(parts)}.', 'Encontró el barcode gap y delimitó: ${list(parts)}.'));
     }
@@ -978,6 +1203,9 @@ String defaultCitationRole(String name, String lang) {
     'GMYC' => tr('Delimits species on an ultrametric tree (single-threshold GMYC, pGMYC).', 'Delimita espécies numa árvore ultramétrica (GMYC de limiar único, pGMYC).',
         'Delimita especies en un árbol ultramétrico (GMYC de umbral único, pGMYC).'),
     'LSD2' => tr('Dates the ML tree (relative dates) so GMYC can read it.', 'Data a árvore de ML (datas relativas) para o GMYC.', 'Data el árbol de ML (fechas relativas) para GMYC.'),
+    'MrBayes' => tr('Infers Bayesian trees (posterior probabilities).', 'Infere árvores bayesianas (probabilidades posteriores).', 'Infiere árboles bayesianos (probabilidades posteriores).'),
+    'PAML' => tr('MCMCtree dates the tree by Bayesian MCMC with calibrations.', 'O MCMCtree data a árvore por MCMC bayesiano com calibrações.', 'MCMCtree data el árbol por MCMC bayesiano con calibraciones.'),
+    'r8s' => tr('Dates the tree by penalized likelihood or a strict clock.', 'Data a árvore por verossimilhança penalizada ou relógio estrito.', 'Data el árbol por verosimilitud penalizada o reloj estricto.'),
     'ASAP' => tr('Delimits species from the pairwise distances of an alignment (ranked partitions).', 'Delimita espécies a partir das distâncias par a par de um alinhamento (partições ordenadas por escore).',
         'Delimita especies a partir de las distancias por pares de un alineamiento (particiones ordenadas por puntuación).'),
     'ABGD' => tr('Finds the barcode gap in the pairwise distances of an alignment and delimits species.', 'Encontra o barcode gap nas distâncias par a par de um alinhamento e delimita espécies.',

@@ -12,7 +12,10 @@ import '../../state/project_controller.dart';
 enum ExampleKind {
   genbank('genbank', ['.gb', '.gbk', '.genbank', '.gbff']),
   loci('loci', ['.fasta', '.fa', '.fas', '.fna', '.ffn']),
-  barcoding('barcoding', ['.fasta', '.fa', '.fas', '.fna']);
+  barcoding('barcoding', ['.fasta', '.fa', '.fas', '.fna']),
+
+  /// Plant barcodes (matK), next to the fish ones (COI) of [barcoding].
+  barcodingPlants('barcoding_plants', ['.fasta', '.fa', '.fas', '.fna']);
 
   const ExampleKind(this.folder, this.extensions);
   final String folder;
@@ -40,9 +43,11 @@ Future<Map<ExampleKind, List<String>>> listExampleAssets() async {
 }
 
 /// Copies the example files of [kind] to `Documents/SPLACE/examples/<kind>`
-/// and loads them: GenBank records, FASTA loci (the Sample and marker dialog
-/// opens) or FASTA barcodes (with the barcoding switch on).
-Future<int> loadExample(ProjectController c, ExampleKind kind, List<String> assets) async {
+/// and loads them: GenBank records (through [reviewGenBank], the review of
+/// option 1c, when given), FASTA loci (the Sample and marker dialog opens)
+/// or FASTA barcodes (with the barcoding switch on, so that dialog opens on
+/// DNA barcodes).
+Future<int> loadExample(ProjectController c, ExampleKind kind, List<String> assets, {Future<void> Function(List<String> paths)? reviewGenBank}) async {
   if (assets.isEmpty) return 0;
   final dir = Directory(p.join(c.documentsDir, 'examples', kind.folder))..createSync(recursive: true);
   final paths = <String>[];
@@ -55,19 +60,21 @@ Future<int> loadExample(ProjectController c, ExampleKind kind, List<String> asse
   c.log('Example data (${kind.folder}): ${paths.length} file(s) from ${kind.source}', source: 'SPLACE');
   switch (kind) {
     case ExampleKind.genbank:
-      await c.addGenBankFiles(paths);
+      await (reviewGenBank?.call(paths) ?? c.addGenBankFiles(paths));
     case ExampleKind.loci:
       await c.addFiles(paths);
-    case ExampleKind.barcoding:
+    case ExampleKind.barcoding || ExampleKind.barcodingPlants:
+      c
+        ..setBarcodingMode(true)
+        ..setBarcodeLocus(null);
       await c.addFiles(paths);
-      c.setBarcodingMode(true);
   }
   return paths.length;
 }
 
 /// Tooltips of the example buttons, edited in `assets/examples/tooltips.json`
 /// (HTML: bold, italic, line breaks): key (`1b`, `1c`, `1d_loci`,
-/// `1d_barcoding`) → language → text.
+/// `1d_barcoding`, `1d_barcoding_plants`) → language → text.
 Future<Map<String, Map<String, String>>> loadExampleTooltips() async {
   try {
     final json = jsonDecode(await rootBundle.loadString('assets/examples/tooltips.json')) as Map<String, dynamic>;

@@ -6,7 +6,7 @@ import tempfile
 import threading
 
 from Bio import SeqIO
-from SynGenes import SynGenes
+from .._syngenes import SynGenes
 from concurrent.futures import ThreadPoolExecutor
 
 sg = SynGenes(verbose=False)

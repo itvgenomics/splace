@@ -12,13 +12,16 @@ import '../common.dart';
 import '../fa.dart';
 import '../theme.dart';
 import '../widgets/kit.dart';
+import '../widgets/file_cache.dart';
+import 'bayes_dating_cards.dart';
 import 'delimitation_card.dart';
 
 const _iqModels = ['TEST', 'MFP', 'MFP+MERGE', 'GTR+G', 'GTR+G+I', 'HKY+G', 'custom'];
 const _bootstraps = ['-B 1000', '-B 5000', '-b 100', ''];
 
-/// Step 8 — Phylogenetic Inference with IQ-TREE3 (as in the HTML app) and
-/// RAxML-NG, per-gene trees and the results ZIP.
+/// Step 8 — Phylogenetic Inference with IQ-TREE3 (as in the HTML app),
+/// RAxML-NG and MrBayes, per-gene trees, species delimitation and molecular
+/// dating.
 class InferenceSection extends StatefulWidget {
   const InferenceSection({super.key, required this.active, this.onViewTree});
   final bool active;
@@ -38,7 +41,8 @@ class _InferenceSectionState extends State<InferenceSection> {
   int _alrt = 1000;
   bool _bnni = true;
   double _nstop = 100, _pers = 0.5, _runs = 1;
-  final _iqSeed = TextEditingController();
+  // A fixed seed by default, as RAxML-NG: the run can be repeated.
+  final _iqSeed = TextEditingController(text: '12345');
   late final _threads = TextEditingController(text: '${ProjectScope.read(context).threads}');
   bool _perGene = false;
   RaxmlModels _rxModels = RaxmlModels.moose;
@@ -142,7 +146,6 @@ class _InferenceSectionState extends State<InferenceSection> {
   Widget build(BuildContext context) {
     final c = ProjectScope.of(context);
     final l10n = context.l10n;
-    final t = context.tokens;
     final m = c.matrix!;
     final outgroups = c.concat.outgroups.where(m.taxa.contains).toList();
     final iq = _iqOptions(c);
@@ -440,21 +443,36 @@ class _InferenceSectionState extends State<InferenceSection> {
           ),
         ),
         ),
-        const SizedBox(height: 22),
-        SubAnchor(
-          id: '7d',
-          child: SubHeading(
-            id: '7d',
-            title: l10n.runs,
-            trailing: ChipButton(label: l10n.openFolder, icon: FA.folderOpen, onPressed: () => c.openFolder(c.workDir)),
-          ),
-        ),
-        if (c.treeRuns.isEmpty) Text(l10n.noRuns, style: TextStyle(color: t.textFaint)) else for (final r in c.treeRuns) _RunCard(run: r, onViewTree: widget.onViewTree),
-        // Species delimitation on the ML trees, once there are trees.
-        if (c.delimitableRuns.isNotEmpty || c.delimitableAlignments.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        const SubAnchor(id: '7d', child: MrBayesCard()),
+        // 7e and 7f only once a run exists: before that they have nothing
+        // to show.
+        if (c.treeRuns.isNotEmpty) ...[
           const SizedBox(height: 22),
-          SubAnchor(id: '7e', child: SubHeading(id: '7e', title: l10n.delimTitle)),
+          SubAnchor(
+            id: '7e',
+            child: SubPanel(
+              badge: '7e',
+              title: l10n.runs,
+              count: c.treeRuns.length,
+              actions: [ChipButton(label: l10n.openFolder, icon: FA.folderOpen, onPressed: () => c.openFolder(c.workDir))],
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                for (final r in c.treeRuns) _RunCard(run: r, onViewTree: widget.onViewTree),
+              ]),
+            ),
+          ),
+        ],
+        // Species delimitation, once there are trees.
+        if (c.treeRuns.isNotEmpty && (c.delimitableRuns.isNotEmpty || c.delimitableAlignments.isNotEmpty)) ...[
+          const SizedBox(height: 22),
+          SubAnchor(id: '7f', child: SubHeading(id: '7f', title: l10n.delimTitle)),
           DelimitationCard(onViewTree: widget.onViewTree),
+        ],
+        // Molecular dating of the trees, once there are trees.
+        if (c.datableRuns.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          SubAnchor(id: '7g', child: SubHeading(id: '7g', title: l10n.datingTitle)),
+          DatingCard(onViewTree: widget.onViewTree),
         ],
       ]),
     );
@@ -583,10 +601,10 @@ class _RunCardState extends State<_RunCard> {
     final t = context.tokens;
     final l10n = context.l10n;
     final run = widget.run;
-    final newick = _open && run.treeFile != null && File(run.treeFile!).existsSync() ? File(run.treeFile!).readAsStringSync().trim() : null;
-    final files = Directory(run.directory).existsSync()
-        ? (Directory(run.directory).listSync(recursive: true).whereType<File>().map((f) => p.relative(f.path, from: run.directory)).toList()..sort())
-        : const <String>[];
+    // Read once per change of the file, not on every redraw.
+    final tree = _open && run.treeFile != null ? FileCache.text(run.treeFile!).trim() : '';
+    final newick = tree.isEmpty ? null : tree;
+    final files = FileCache.listing(run.directory, stamp: run.status);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(color: t.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: t.border), boxShadow: shadowSm),

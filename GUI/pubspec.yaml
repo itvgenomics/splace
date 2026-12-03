@@ -72,6 +72,7 @@ flutter:
     - assets/examples/genbank/
     - assets/examples/loci/
     - assets/examples/barcoding/
+    - assets/examples/barcoding_plants/
 
   fonts:
     - family: Montserrat

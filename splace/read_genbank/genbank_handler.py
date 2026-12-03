@@ -10,7 +10,7 @@ import warnings
 import requests
 
 from Bio import BiopythonParserWarning, SeqIO
-from SynGenes import SynGenes
+from .._syngenes import SynGenes
 
 from concurrent.futures import ThreadPoolExecutor
 

@@ -162,7 +162,13 @@ class _BarcodingCardState extends State<BarcodingCard> {
                             child: TextField(
                               controller: _field(c, sample),
                               style: const TextStyle(fontSize: 13, fontStyle: FontStyle.italic),
-                              decoration: InputDecoration(isDense: true, hintText: l10n.barcodingNameHint),
+                              // As the 36 px fields of the tree editor: the theme's
+                              // 12 px padding leaves no room for the line.
+                              decoration: InputDecoration(
+                                isDense: true,
+                                hintText: l10n.barcodingNameHint,
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                              ),
                               onChanged: (v) => c.setBarcodeName(sample, v),
                             ),
                           ),

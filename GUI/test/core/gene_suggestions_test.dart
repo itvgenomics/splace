@@ -57,14 +57,14 @@ void main() {
   final review = reviewGeneNames(records, catalog, geneticCode: 2);
 
   test('unknown name is suggested from its sequence', () {
-    final s = review.suggestions['orf1']!;
+    final s = review.suggestions['ORF1']!;
     expect(s.suggested, 'COI');
     expect(s.source, SuggestionSource.sequence);
     expect(s.match!.score, greaterThan(0.5));
   });
 
   test('misspelled product is matched after normalizing', () {
-    final s = review.suggestions['xyz']!;
+    final s = review.suggestions['XYZ']!;
     expect(s.suggested, 'ND4');
     expect(s.source, SuggestionSource.product);
     expect(s.match?.gene, 'ND4');

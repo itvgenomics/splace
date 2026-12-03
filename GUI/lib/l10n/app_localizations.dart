@@ -286,18 +286,6 @@ abstract class AppLocalizations {
   /// **'Inspect imported records, refine species names and recover taxonomy from GBIF, NCBI or SALVE with [[dataFishing]] before marker selection.'**
   String get splashStep2;
 
-  /// No description provided for @splashStep3.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose which feature types (CDS, rRNA, tRNA) enter the analysis, or show SPLACE where FASTA headers keep the sample and locus names.'**
-  String get splashStep3;
-
-  /// No description provided for @splashStep4.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick the markers for the matrix and review missing and duplicated sequences in the gene presence and length heatmaps.'**
-  String get splashStep4;
-
   /// No description provided for @splashStep5.
   ///
   /// In en, this message translates to:
@@ -333,18 +321,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loaded Records'**
   String get step2;
-
-  /// No description provided for @step3.
-  ///
-  /// In en, this message translates to:
-  /// **'Feature Types'**
-  String get step3;
-
-  /// No description provided for @step4.
-  ///
-  /// In en, this message translates to:
-  /// **'Select Markers'**
-  String get step4;
 
   /// No description provided for @step5.
   ///
@@ -454,12 +430,6 @@ abstract class AppLocalizations {
   /// **'You can **skip MAFFT** in step 4 and go straight to trimming, saturation and trees.'**
   String get tipAlignedBody;
 
-  /// No description provided for @optionN.
-  ///
-  /// In en, this message translates to:
-  /// **'Option {n}'**
-  String optionN(String n);
-
   /// No description provided for @filesTitle.
   ///
   /// In en, this message translates to:
@@ -489,24 +459,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'or click to browse (.fasta, .fas, .fa, .fna)'**
   String get filesBrowse;
-
-  /// No description provided for @folderTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Import a whole folder'**
-  String get folderTitle;
-
-  /// No description provided for @folderInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'Reads every FASTA file inside the folder and its subfolders.'**
-  String get folderInfo;
-
-  /// No description provided for @folderBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Useful for hundreds of files, one per sample.'**
-  String get folderBody;
 
   /// No description provided for @addFolder.
   ///
@@ -634,12 +586,6 @@ abstract class AppLocalizations {
   /// **'Choose where the sample name and the locus name come from. The preview and the table in step 2 update as you type.'**
   String get step3Intro;
 
-  /// No description provided for @fieldN.
-  ///
-  /// In en, this message translates to:
-  /// **'Field {n}'**
-  String fieldN(String n);
-
   /// No description provided for @sampleField.
   ///
   /// In en, this message translates to:
@@ -742,12 +688,6 @@ abstract class AppLocalizations {
   /// **'Duplicates and names'**
   String get duplicates;
 
-  /// No description provided for @duplicatesInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'What to do when the same sample has the same locus more than once (e.g. inverted-repeat copies in plastomes).'**
-  String get duplicatesInfo;
-
   /// No description provided for @dupLongest.
   ///
   /// In en, this message translates to:
@@ -808,12 +748,6 @@ abstract class AppLocalizations {
   /// **'Missing markers'**
   String get missingTitle;
 
-  /// No description provided for @missingIn.
-  ///
-  /// In en, this message translates to:
-  /// **'missing in {n} sample(s)'**
-  String missingIn(String n);
-
   /// No description provided for @duplicatesTitle.
   ///
   /// In en, this message translates to:
@@ -856,12 +790,6 @@ abstract class AppLocalizations {
   /// **'no locus'**
   String get missingLocus;
 
-  /// No description provided for @useLoci.
-  ///
-  /// In en, this message translates to:
-  /// **'Use {n} markers'**
-  String useLoci(String n);
-
   /// No description provided for @exportLoci.
   ///
   /// In en, this message translates to:
@@ -874,6 +802,504 @@ abstract class AppLocalizations {
   /// **'Gene Presence Heatmap'**
   String get heatmapTitle;
 
+  /// No description provided for @markerCoverageLegend.
+  ///
+  /// In en, this message translates to:
+  /// **'Samples with the marker'**
+  String get markerCoverageLegend;
+
+  /// No description provided for @foldShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get foldShow;
+
+  /// No description provided for @foldHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get foldHide;
+
+  /// No description provided for @missingSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} selected marker(s) missing in some samples'**
+  String missingSummary(String n);
+
+  /// No description provided for @dupFastaSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{loci} marker(s) with more than one sequence per sample ({groups} case(s))'**
+  String dupFastaSummary(String loci, String groups);
+
+  /// No description provided for @markerMinSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum'**
+  String get markerMinSamples;
+
+  /// No description provided for @markerMinSamplesInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum of samples per marker. Drag the circle on the scale, use − / + or type the number: markers in fewer samples are turned off and locked (their switch is disabled); they come back when you lower the minimum.'**
+  String get markerMinSamplesInfo;
+
+  /// No description provided for @markerMinSamplesOff.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} marker(s) in fewer than {min} samples turned off'**
+  String markerMinSamplesOff(String count, String min);
+
+  /// No description provided for @missRemoveSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove sample'**
+  String get missRemoveSample;
+
+  /// No description provided for @missRemoveSampleInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes every piece of data of this sample out of the project (its GenBank record, or all its FASTA sequences, of every marker).'**
+  String get missRemoveSampleInfo;
+
+  /// No description provided for @missRemoveSampleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this sample?'**
+  String get missRemoveSampleTitle;
+
+  /// No description provided for @missRemoveSampleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every piece of data of {name} leaves the project: its GenBank record, or all its FASTA sequences (every marker). Load it again to bring it back.'**
+  String missRemoveSampleBody(String name);
+
+  /// No description provided for @missCoverageMarkerTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Samples that have this marker, out of all samples'**
+  String get missCoverageMarkerTip;
+
+  /// No description provided for @missCoverageSampleTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected markers this sample has, out of the selected markers'**
+  String get missCoverageSampleTip;
+
+  /// No description provided for @dupSuggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested: the {length} bp copy.'**
+  String dupSuggestion(String length);
+
+  /// No description provided for @dupWhyIdentical.
+  ///
+  /// In en, this message translates to:
+  /// **'The copies are identical: any one gives the same sequence (the longest is used).'**
+  String get dupWhyIdentical;
+
+  /// No description provided for @dupWhyContained.
+  ///
+  /// In en, this message translates to:
+  /// **'One copy lies inside the other (a fragment): the longest holds it all.'**
+  String get dupWhyContained;
+
+  /// No description provided for @dupWhyDifferent.
+  ///
+  /// In en, this message translates to:
+  /// **'The copies differ: the one closest in length to this gene in the other genomes is the likely real copy; check the annotation if in doubt.'**
+  String get dupWhyDifferent;
+
+  /// No description provided for @dupWhyDifferentNoRef.
+  ///
+  /// In en, this message translates to:
+  /// **'The copies differ and no other genome has this gene alone to compare with: the longest is used; check the annotation.'**
+  String get dupWhyDifferentNoRef;
+
+  /// No description provided for @dupUseSuggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Use suggestion'**
+  String get dupUseSuggestion;
+
+  /// No description provided for @dupSuggestedTag.
+  ///
+  /// In en, this message translates to:
+  /// **'suggested'**
+  String get dupSuggestedTag;
+
+  /// No description provided for @dupApplySuggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply suggestions ({count})'**
+  String dupApplySuggestions(String count);
+
+  /// No description provided for @dupAllSuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'all as suggested'**
+  String get dupAllSuggested;
+
+  /// No description provided for @dupApplyAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply all suggestions'**
+  String get dupApplyAll;
+
+  /// No description provided for @dupPendingSuggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} choice(s) differ from the suggestion. Apply them all at once or review each row below.'**
+  String dupPendingSuggestions(String count);
+
+  /// No description provided for @dupAllFollowSuggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Every choice follows the suggestion; change any row below if you prefer another copy.'**
+  String get dupAllFollowSuggestion;
+
+  /// No description provided for @missStatMarkers.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete markers'**
+  String get missStatMarkers;
+
+  /// No description provided for @missStatSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Samples with gaps'**
+  String get missStatSamples;
+
+  /// No description provided for @missStatFixable.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixable in SPLACE'**
+  String get missStatFixable;
+
+  /// No description provided for @dupStatGenes.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicated genes'**
+  String get dupStatGenes;
+
+  /// No description provided for @dupStatGenomes.
+  ///
+  /// In en, this message translates to:
+  /// **'Genomes affected'**
+  String get dupStatGenomes;
+
+  /// No description provided for @dupStatPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Different from the suggestion'**
+  String get dupStatPending;
+
+  /// No description provided for @dupHowToChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'How to choose between copies'**
+  String get dupHowToChoose;
+
+  /// No description provided for @dupBarTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar: length of each copy. Shaded band: length range of {gene} in the genomes with a single copy; line: their average. A copy inside the band is the expected size.'**
+  String dupBarTip(Object gene);
+
+  /// No description provided for @dupStatUndecided.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting your choice'**
+  String get dupStatUndecided;
+
+  /// No description provided for @dupBlockedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} genome(s) still need a copy chosen. Alignment and the following steps stay locked until every duplicated gene has one.'**
+  String dupBlockedNote(Object n);
+
+  /// No description provided for @dupChooseOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a copy.'**
+  String get dupChooseOne;
+
+  /// No description provided for @dupGuideAlign.
+  ///
+  /// In en, this message translates to:
+  /// **'The alignment below each genome compares its copies with each other: red marks where their bases differ, dark blue where only one copy has sequence (the other is shorter or has a gap). Few differences: the copies are equivalent. Many: they are different genes (paralogue, pseudogene or wrong annotation); the identity to the reference genomes, on the right, shows which copy is the real one.'**
+  String get dupGuideAlign;
+
+  /// No description provided for @dupAligning.
+  ///
+  /// In en, this message translates to:
+  /// **'Aligning the copies with MAFFT…'**
+  String get dupAligning;
+
+  /// No description provided for @dupAlignFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not align the copies: {error}'**
+  String dupAlignFailed(Object error);
+
+  /// No description provided for @dupAlignTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Copies aligned with MAFFT (with {n} reference genome(s) with a single copy)'**
+  String dupAlignTitle(Object n);
+
+  /// No description provided for @dupAlignTitleNoRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Copies aligned with MAFFT (no genome with a single copy to compare)'**
+  String get dupAlignTitleNoRef;
+
+  /// No description provided for @dupAlignSame.
+  ///
+  /// In en, this message translates to:
+  /// **'same as reference'**
+  String get dupAlignSame;
+
+  /// No description provided for @dupAlignDiffers.
+  ///
+  /// In en, this message translates to:
+  /// **'differs'**
+  String get dupAlignDiffers;
+
+  /// No description provided for @dupAlignGap.
+  ///
+  /// In en, this message translates to:
+  /// **'gap'**
+  String get dupAlignGap;
+
+  /// No description provided for @dupAlignReference.
+  ///
+  /// In en, this message translates to:
+  /// **'reference'**
+  String get dupAlignReference;
+
+  /// No description provided for @dupAlignCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy {n} · {length} bp'**
+  String dupAlignCopy(Object n, Object length);
+
+  /// No description provided for @dupAlignStats.
+  ///
+  /// In en, this message translates to:
+  /// **'{identity}% identical · covers {cover}%'**
+  String dupAlignStats(Object identity, Object cover);
+
+  /// No description provided for @dupCopyName.
+  ///
+  /// In en, this message translates to:
+  /// **'{gene} · copy {n}'**
+  String dupCopyName(Object gene, Object n);
+
+  /// No description provided for @missDeselectMarker.
+  ///
+  /// In en, this message translates to:
+  /// **'Deselect marker'**
+  String get missDeselectMarker;
+
+  /// No description provided for @missDeselectMarkerInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaves {gene} out of the analysis; every sample stays.'**
+  String missDeselectMarkerInfo(Object gene);
+
+  /// No description provided for @missGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What to do with a gap'**
+  String get missGuideTitle;
+
+  /// No description provided for @missGuideKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get missGuideKeep;
+
+  /// No description provided for @missGuideKeepInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'A few gaps are normal: with “Allow missing sequences” in step 6 the sample gets ‘?’ for that marker.'**
+  String get missGuideKeepInfo;
+
+  /// No description provided for @missGuideMarkerInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'When the marker is missing in many samples: the matrix loses that marker and keeps every sample.'**
+  String get missGuideMarkerInfo;
+
+  /// No description provided for @missGuideSampleInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'When one sample lacks most markers: it adds little and takes all its data out of the project.'**
+  String get missGuideSampleInfo;
+
+  /// No description provided for @markerMinSamplesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'− / + : one sample less / more (or drag the circle)'**
+  String get markerMinSamplesHint;
+
+  /// No description provided for @markerBelowMinimumTip.
+  ///
+  /// In en, this message translates to:
+  /// **'In fewer samples than the minimum ({min}): locked off. Lower the minimum to use it.'**
+  String markerBelowMinimumTip(Object min);
+
+  /// No description provided for @dupStatGenesDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Genes resolved'**
+  String get dupStatGenesDone;
+
+  /// No description provided for @dupStatGenomesDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Genomes resolved'**
+  String get dupStatGenomesDone;
+
+  /// No description provided for @dupAlignLow.
+  ///
+  /// In en, this message translates to:
+  /// **'low identity'**
+  String get dupAlignLow;
+
+  /// No description provided for @dupAlignHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'identical to reference'**
+  String get dupAlignHigh;
+
+  /// No description provided for @dupAlignSameCopies.
+  ///
+  /// In en, this message translates to:
+  /// **'same in the copies'**
+  String get dupAlignSameCopies;
+
+  /// No description provided for @dupAlignDiffCopies.
+  ///
+  /// In en, this message translates to:
+  /// **'differs between the copies'**
+  String get dupAlignDiffCopies;
+
+  /// No description provided for @dupAlignOnlyThis.
+  ///
+  /// In en, this message translates to:
+  /// **'only in this copy'**
+  String get dupAlignOnlyThis;
+
+  /// No description provided for @dupAlignReferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference genomes (one copy)'**
+  String get dupAlignReferences;
+
+  /// No description provided for @dupBetweenCopies.
+  ///
+  /// In en, this message translates to:
+  /// **'Between the copies: {diff} different base(s) in {cols} position(s) compared ({pct}% identical); {only} position(s) in only one copy.'**
+  String dupBetweenCopies(Object diff, Object cols, Object pct, Object only);
+
+  /// No description provided for @dupReviewAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Review again'**
+  String get dupReviewAgain;
+
+  /// No description provided for @dupReviewAgainInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Unticks every chosen copy so you can choose them all again.'**
+  String get dupReviewAgainInfo;
+
+  /// No description provided for @dupReviewAgainTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the duplicated genes again?'**
+  String get dupReviewAgainTitle;
+
+  /// No description provided for @dupReviewAgainBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The {n} copy choice(s) made are unticked and you choose each one again. Alignment and the following steps stay locked until then.'**
+  String dupReviewAgainBody(Object n);
+
+  /// No description provided for @dupBasesShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the bases'**
+  String get dupBasesShow;
+
+  /// No description provided for @dupBasesHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the bases'**
+  String get dupBasesHide;
+
+  /// No description provided for @dupDiffCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} difference(s)'**
+  String dupDiffCount(Object n);
+
+  /// No description provided for @dupDiffNav.
+  ///
+  /// In en, this message translates to:
+  /// **'difference {i} of {n}'**
+  String dupDiffNav(Object i, Object n);
+
+  /// No description provided for @dupDiffPrev.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get dupDiffPrev;
+
+  /// No description provided for @dupDiffNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get dupDiffNext;
+
+  /// No description provided for @dupDiffPrevInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to the previous difference between the copies'**
+  String get dupDiffPrevInfo;
+
+  /// No description provided for @dupDiffNextInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to the next difference between the copies'**
+  String get dupDiffNextInfo;
+
+  /// No description provided for @dupNoDiff.
+  ///
+  /// In en, this message translates to:
+  /// **'The copies have the same bases'**
+  String get dupNoDiff;
+
+  /// No description provided for @dupAlignClickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Click a track to see that position in the bases'**
+  String get dupAlignClickHint;
+
+  /// No description provided for @dupBasePosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Position {pos}'**
+  String dupBasePosition(Object pos);
+
+  /// No description provided for @dupShowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {n} more genome(s)'**
+  String dupShowMore(Object n);
+
   /// No description provided for @heatmapAbsent.
   ///
   /// In en, this message translates to:
@@ -885,12 +1311,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Present'**
   String get heatmapPresent;
-
-  /// No description provided for @matrixSummary.
-  ///
-  /// In en, this message translates to:
-  /// **'{loci} markers × {samples} samples · {occupancy}% filled. Click a marker name to include or exclude it.'**
-  String matrixSummary(String loci, String samples, String occupancy);
 
   /// No description provided for @panelMafft.
   ///
@@ -910,12 +1330,6 @@ abstract class AppLocalizations {
   /// **'Alignment Method'**
   String get mafftStrategy;
 
-  /// No description provided for @directionLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Sequence direction'**
-  String get directionLabel;
-
   /// No description provided for @adjustDirection.
   ///
   /// In en, this message translates to:
@@ -934,47 +1348,17 @@ abstract class AppLocalizations {
   /// **'Trimming Mode'**
   String get trimalMethod;
 
-  /// No description provided for @sequenceType.
-  ///
-  /// In en, this message translates to:
-  /// **'Sequence Type'**
-  String get sequenceType;
-
   /// No description provided for @codonAwareTrimming.
   ///
   /// In en, this message translates to:
   /// **'Keep the reading frame'**
   String get codonAwareTrimming;
 
-  /// No description provided for @codonAwareHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Removing single columns from protein-coding alignments shifts the reading frame and invalidates codon partitions and the saturation test.'**
-  String get codonAwareHint;
-
-  /// No description provided for @panelRun.
-  ///
-  /// In en, this message translates to:
-  /// **'Run Alignment'**
-  String get panelRun;
-
   /// No description provided for @panelRunBody.
   ///
   /// In en, this message translates to:
   /// **'Align all selected markers with MAFFT. Output is saved to {dir}.'**
   String panelRunBody(String dir);
-
-  /// No description provided for @runMafft.
-  ///
-  /// In en, this message translates to:
-  /// **'Align (MAFFT)'**
-  String get runMafft;
-
-  /// No description provided for @runTrimal.
-  ///
-  /// In en, this message translates to:
-  /// **'Trim (trimAl)'**
-  String get runTrimal;
 
   /// No description provided for @useAsAlignment.
   ///
@@ -1072,12 +1456,6 @@ abstract class AppLocalizations {
   /// **'Use each gene\'s own result'**
   String get applyPerLocus;
 
-  /// No description provided for @concatenated.
-  ///
-  /// In en, this message translates to:
-  /// **'Concatenated'**
-  String get concatenated;
-
   /// No description provided for @saturationHeatmapTitle.
   ///
   /// In en, this message translates to:
@@ -1114,30 +1492,6 @@ abstract class AppLocalizations {
   /// **'Too little data'**
   String get verdictInsufficient;
 
-  /// No description provided for @plotObservedVsCorrected.
-  ///
-  /// In en, this message translates to:
-  /// **'Observed p vs {model} distance'**
-  String plotObservedVsCorrected(String model);
-
-  /// No description provided for @plotTsTv.
-  ///
-  /// In en, this message translates to:
-  /// **'Transitions and transversions vs {model} distance'**
-  String plotTsTv(String model);
-
-  /// No description provided for @transitions.
-  ///
-  /// In en, this message translates to:
-  /// **'Transitions'**
-  String get transitions;
-
-  /// No description provided for @transversions.
-  ///
-  /// In en, this message translates to:
-  /// **'Transversions'**
-  String get transversions;
-
   /// No description provided for @metricSites.
   ///
   /// In en, this message translates to:
@@ -1155,30 +1509,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mean p'**
   String get metricMeanP;
-
-  /// No description provided for @metricSlope.
-  ///
-  /// In en, this message translates to:
-  /// **'Slope'**
-  String get metricSlope;
-
-  /// No description provided for @metricTsTv.
-  ///
-  /// In en, this message translates to:
-  /// **'Ts/Tv'**
-  String get metricTsTv;
-
-  /// No description provided for @metricIss.
-  ///
-  /// In en, this message translates to:
-  /// **'Iss'**
-  String get metricIss;
-
-  /// No description provided for @metricUndefined.
-  ///
-  /// In en, this message translates to:
-  /// **'Uncorrectable'**
-  String get metricUndefined;
 
   /// No description provided for @metricVerdict.
   ///
@@ -1329,12 +1659,6 @@ abstract class AppLocalizations {
   /// **'Open folder'**
   String get openFolder;
 
-  /// No description provided for @partitionPreview.
-  ///
-  /// In en, this message translates to:
-  /// **'RAxML-NG partitions'**
-  String get partitionPreview;
-
   /// No description provided for @step8Intro.
   ///
   /// In en, this message translates to:
@@ -1347,23 +1671,11 @@ abstract class AppLocalizations {
   /// **'Outgroup'**
   String get outgroup;
 
-  /// No description provided for @outgroupInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'Selected species are written to the NEXUS file and used to root IQ-TREE and RAxML-NG trees.'**
-  String get outgroupInfo;
-
   /// No description provided for @outgroupHint.
   ///
   /// In en, this message translates to:
   /// **'Search species…'**
   String get outgroupHint;
-
-  /// No description provided for @engineN.
-  ///
-  /// In en, this message translates to:
-  /// **'Engine {n}'**
-  String engineN(String n);
 
   /// No description provided for @iqtreeInfo.
   ///
@@ -1668,7 +1980,7 @@ abstract class AppLocalizations {
   /// No description provided for @accBody.
   ///
   /// In en, this message translates to:
-  /// **'Enter accession numbers separated by commas, spaces or line breaks.'**
+  /// **'Paste or type accession numbers: commas, spaces and any other separator become line breaks, one accession per line.'**
   String get accBody;
 
   /// No description provided for @accExampleTooltip.
@@ -1743,12 +2055,6 @@ abstract class AppLocalizations {
   /// **'NCBI API key'**
   String get apiKeyTitle;
 
-  /// No description provided for @apiKeyHelper.
-  ///
-  /// In en, this message translates to:
-  /// **'Used by Option 1 and Option 2 for NCBI requests. Without an API key, SPLACE runs at about 3 requests per second. With a saved valid key, SPLACE uses up to 10 requests per second.'**
-  String get apiKeyHelper;
-
   /// No description provided for @apiKeySave.
   ///
   /// In en, this message translates to:
@@ -1761,29 +2067,11 @@ abstract class AppLocalizations {
   /// **'Clear key'**
   String get apiKeyClear;
 
-  /// No description provided for @apiKeyGetLink.
-  ///
-  /// In en, this message translates to:
-  /// **'Get an API key from your NCBI account settings'**
-  String get apiKeyGetLink;
-
-  /// No description provided for @apiKeySaved.
-  ///
-  /// In en, this message translates to:
-  /// **'API key saved. Option 1 and Option 2 now use up to 10 requests per second.'**
-  String get apiKeySaved;
-
   /// No description provided for @apiKeyInvalid.
   ///
   /// In en, this message translates to:
   /// **'The API key looks invalid. Check it before saving.'**
   String get apiKeyInvalid;
-
-  /// No description provided for @apiKeyNone.
-  ///
-  /// In en, this message translates to:
-  /// **'No API key saved. Option 1 and Option 2 are using up to 3 requests per second.'**
-  String get apiKeyNone;
 
   /// No description provided for @apiClearTitle.
   ///
@@ -1802,48 +2090,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Review genomes before importing'**
   String get reviewTitle;
-
-  /// No description provided for @reviewSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose which genomes should be imported. All switches start enabled.'**
-  String get reviewSubtitle;
-
-  /// No description provided for @reviewDetailTaxon.
-  ///
-  /// In en, this message translates to:
-  /// **'Taxonomic query'**
-  String get reviewDetailTaxon;
-
-  /// No description provided for @reviewDetailGenomeType.
-  ///
-  /// In en, this message translates to:
-  /// **'Genome type'**
-  String get reviewDetailGenomeType;
-
-  /// No description provided for @reviewDetailSearchTypes.
-  ///
-  /// In en, this message translates to:
-  /// **'Search types'**
-  String get reviewDetailSearchTypes;
-
-  /// No description provided for @reviewDetailRefseq.
-  ///
-  /// In en, this message translates to:
-  /// **'RefSeq'**
-  String get reviewDetailRefseq;
-
-  /// No description provided for @reviewRefseqOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Used'**
-  String get reviewRefseqOn;
-
-  /// No description provided for @reviewRefseqOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Not used'**
-  String get reviewRefseqOff;
 
   /// No description provided for @reviewSelectAll.
   ///
@@ -1899,12 +2145,6 @@ abstract class AppLocalizations {
   /// **'Classification'**
   String get reviewColScope;
 
-  /// No description provided for @reviewImport.
-  ///
-  /// In en, this message translates to:
-  /// **'Import selected genomes'**
-  String get reviewImport;
-
   /// No description provided for @reviewTotal.
   ///
   /// In en, this message translates to:
@@ -1946,18 +2186,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'UNVERIFIED'**
   String get reviewUnverified;
-
-  /// No description provided for @reviewUnverifiedCount.
-  ///
-  /// In en, this message translates to:
-  /// **'UNVERIFIED genomes found: {count}'**
-  String reviewUnverifiedCount(String count);
-
-  /// No description provided for @reviewUnverifiedAdvice.
-  ///
-  /// In en, this message translates to:
-  /// **'We recommend removing UNVERIFIED genomes before importing.'**
-  String get reviewUnverifiedAdvice;
 
   /// No description provided for @reviewCancelled.
   ///
@@ -2007,29 +2235,11 @@ abstract class AppLocalizations {
   /// **'This action cannot be undone. All loaded records and selections will be removed.'**
   String get clearBody;
 
-  /// No description provided for @recordsReview.
-  ///
-  /// In en, this message translates to:
-  /// **'Review and correct the species names below using the edit button.'**
-  String get recordsReview;
-
   /// No description provided for @recordsReviewMethod.
   ///
   /// In en, this message translates to:
-  /// **'Review and correct the species names below using the edit button, then fetch the taxonomy with the method of [[dataFishing]].'**
+  /// **'Review and correct the species names below using the edit button, then fetch the taxonomy with the [[dataFishing]] tool.'**
   String get recordsReviewMethod;
-
-  /// No description provided for @recordsFetchPrefix.
-  ///
-  /// In en, this message translates to:
-  /// **'Then click'**
-  String get recordsFetchPrefix;
-
-  /// No description provided for @recordsFetchSuffix.
-  ///
-  /// In en, this message translates to:
-  /// **'to retrieve classification ranks from GBIF via'**
-  String get recordsFetchSuffix;
 
   /// No description provided for @internetRequired.
   ///
@@ -2199,12 +2409,6 @@ abstract class AppLocalizations {
   /// **'Review the current record and update species and taxonomy fields below.'**
   String get editHint;
 
-  /// No description provided for @editGbif.
-  ///
-  /// In en, this message translates to:
-  /// **'Fetch Taxonomy from GBIF'**
-  String get editGbif;
-
   /// No description provided for @save.
   ///
   /// In en, this message translates to:
@@ -2271,18 +2475,6 @@ abstract class AppLocalizations {
   /// **'Family names end in -idae or -aceae'**
   String get familySuffix;
 
-  /// No description provided for @gbifNoMatch.
-  ///
-  /// In en, this message translates to:
-  /// **'No GBIF match for this name.'**
-  String get gbifNoMatch;
-
-  /// No description provided for @gbifMatched.
-  ///
-  /// In en, this message translates to:
-  /// **'GBIF match found.'**
-  String get gbifMatched;
-
   /// No description provided for @step3Fasta.
   ///
   /// In en, this message translates to:
@@ -2325,149 +2517,11 @@ abstract class AppLocalizations {
   /// **'Turn on at least one category to list the markers below.'**
   String get featureTypesHint;
 
-  /// No description provided for @unknownGenesButton.
-  ///
-  /// In en, this message translates to:
-  /// **'{n} unknown names'**
-  String unknownGenesButton(String n);
-
-  /// No description provided for @unknownTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Gene Names Not Found in SynGenes (Rabelo et al. 2024)'**
-  String get unknownTitle;
-
-  /// No description provided for @unknownSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Select the correct standardized name for each gene found in your files.'**
-  String get unknownSubtitle;
-
-  /// No description provided for @unknownCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} gene(s) could not be automatically standardized.'**
-  String unknownCount(String count);
-
-  /// No description provided for @unknownHowto.
-  ///
-  /// In en, this message translates to:
-  /// **'Select the standardized name from the dropdown in the Correct Name column. Choose (skip) to exclude the gene from analysis.'**
-  String get unknownHowto;
-
   /// No description provided for @unknownSkip.
   ///
   /// In en, this message translates to:
   /// **'(skip)'**
   String get unknownSkip;
-
-  /// No description provided for @geneSuggested.
-  ///
-  /// In en, this message translates to:
-  /// **'Suggested: {name}'**
-  String geneSuggested(String name);
-
-  /// No description provided for @geneFromProduct.
-  ///
-  /// In en, this message translates to:
-  /// **'from /product “{value}”'**
-  String geneFromProduct(String value);
-
-  /// No description provided for @geneFromGene.
-  ///
-  /// In en, this message translates to:
-  /// **'from /gene “{value}”'**
-  String geneFromGene(String value);
-
-  /// No description provided for @geneFromSequence.
-  ///
-  /// In en, this message translates to:
-  /// **'sequence {percent}% similar to {name} in {n} other genomes'**
-  String geneFromSequence(String percent, String name, String n);
-
-  /// No description provided for @geneSequenceAgrees.
-  ///
-  /// In en, this message translates to:
-  /// **'the sequence agrees ({percent}%)'**
-  String geneSequenceAgrees(String percent);
-
-  /// No description provided for @geneSequenceDisagrees.
-  ///
-  /// In en, this message translates to:
-  /// **'but the sequence looks like {name} ({percent}%)'**
-  String geneSequenceDisagrees(String name, String percent);
-
-  /// No description provided for @geneNoSuggestion.
-  ///
-  /// In en, this message translates to:
-  /// **'No match in SynGenes or in the other genomes; check the annotation.'**
-  String get geneNoSuggestion;
-
-  /// No description provided for @geneQualifierMismatch.
-  ///
-  /// In en, this message translates to:
-  /// **'/gene “{gene}” and /product “{product}” differ'**
-  String geneQualifierMismatch(String gene, String product);
-
-  /// No description provided for @conflictsBanner.
-  ///
-  /// In en, this message translates to:
-  /// **'{n} feature(s) have /gene and /product naming different genes.'**
-  String conflictsBanner(String n);
-
-  /// No description provided for @conflictsReview.
-  ///
-  /// In en, this message translates to:
-  /// **'Review'**
-  String get conflictsReview;
-
-  /// No description provided for @conflictsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'/gene and /product disagree'**
-  String get conflictsTitle;
-
-  /// No description provided for @conflictsSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'SPLACE uses the /product name. Each sequence is compared with the same marker in the other genomes to show which qualifier is right.'**
-  String get conflictsSubtitle;
-
-  /// No description provided for @conflictUsed.
-  ///
-  /// In en, this message translates to:
-  /// **'Used: {name}'**
-  String conflictUsed(String name);
-
-  /// No description provided for @conflictSeqGene.
-  ///
-  /// In en, this message translates to:
-  /// **'Sequence matches {name} ({percent}%): /gene looks right'**
-  String conflictSeqGene(String name, String percent);
-
-  /// No description provided for @conflictSeqUsed.
-  ///
-  /// In en, this message translates to:
-  /// **'Sequence matches {name} ({percent}%): the name used looks right'**
-  String conflictSeqUsed(String name, String percent);
-
-  /// No description provided for @conflictSeqOther.
-  ///
-  /// In en, this message translates to:
-  /// **'Sequence matches {name} ({percent}%), neither qualifier'**
-  String conflictSeqOther(String name, String percent);
-
-  /// No description provided for @conflictSeqNone.
-  ///
-  /// In en, this message translates to:
-  /// **'Sequence inconclusive'**
-  String get conflictSeqNone;
-
-  /// No description provided for @conflictUseGene.
-  ///
-  /// In en, this message translates to:
-  /// **'Use {name}'**
-  String conflictUseGene(String name);
 
   /// No description provided for @speciesIdRunning.
   ///
@@ -2517,41 +2571,11 @@ abstract class AppLocalizations {
   /// **'Genes to compare'**
   String get speciesIdGenesLabel;
 
-  /// No description provided for @speciesIdGenesHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose one or more genes. Every gene is searched in GenBank with BLAST; BOLD accepts COI only.'**
-  String get speciesIdGenesHint;
-
   /// No description provided for @speciesIdInGenomes.
   ///
   /// In en, this message translates to:
   /// **'in {n} genomes'**
   String speciesIdInGenomes(String n);
-
-  /// No description provided for @speciesIdSources.
-  ///
-  /// In en, this message translates to:
-  /// **'Databases'**
-  String get speciesIdSources;
-
-  /// No description provided for @speciesIdGenbankBody.
-  ///
-  /// In en, this message translates to:
-  /// **'BLAST (megablast) against core_nt, for every selected gene.'**
-  String get speciesIdGenbankBody;
-
-  /// No description provided for @speciesIdBoldBody.
-  ///
-  /// In en, this message translates to:
-  /// **'BOLD ID engine, public species library, COI only.'**
-  String get speciesIdBoldBody;
-
-  /// No description provided for @speciesIdBoldOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Select COI to also search BOLD.'**
-  String get speciesIdBoldOff;
 
   /// No description provided for @speciesIdRun.
   ///
@@ -2583,18 +2607,6 @@ abstract class AppLocalizations {
   /// **'{disagree} of {total} genomes may be misidentified'**
   String speciesIdSummary(String disagree, String total);
 
-  /// No description provided for @speciesIdColGenome.
-  ///
-  /// In en, this message translates to:
-  /// **'Genome'**
-  String get speciesIdColGenome;
-
-  /// No description provided for @speciesIdColCandidates.
-  ///
-  /// In en, this message translates to:
-  /// **'Species found (choose one)'**
-  String get speciesIdColCandidates;
-
   /// No description provided for @speciesIdMismatch.
   ///
   /// In en, this message translates to:
@@ -2613,18 +2625,6 @@ abstract class AppLocalizations {
   /// **'No match in GenBank or BOLD'**
   String get speciesIdNoHits;
 
-  /// No description provided for @speciesIdKeepCurrent.
-  ///
-  /// In en, this message translates to:
-  /// **'Keep {name}'**
-  String speciesIdKeepCurrent(String name);
-
-  /// No description provided for @speciesIdHits.
-  ///
-  /// In en, this message translates to:
-  /// **'{n} hits'**
-  String speciesIdHits(String n);
-
   /// No description provided for @speciesIdApply.
   ///
   /// In en, this message translates to:
@@ -2636,12 +2636,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hits on the genome itself (or on the GenBank record its RefSeq NC_ copy came from) appear as “this record” and do not count as evidence.'**
   String get speciesIdNote;
-
-  /// No description provided for @geneReviewButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Review gene names'**
-  String get geneReviewButton;
 
   /// No description provided for @geneReviewButtonN.
   ///
@@ -2679,29 +2673,11 @@ abstract class AppLocalizations {
   /// **'/gene and /product name different genes ({n})'**
   String geneReviewConflictSection(String n);
 
-  /// No description provided for @geneReviewConflictHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Both qualifiers were normalized with SynGenes. Choose which name this feature gets; only this genome changes.'**
-  String get geneReviewConflictHelp;
-
   /// No description provided for @geneReviewNothing.
   ///
   /// In en, this message translates to:
   /// **'All gene names were standardized and every /gene agrees with its /product.'**
   String get geneReviewNothing;
-
-  /// No description provided for @conflictPickGene.
-  ///
-  /// In en, this message translates to:
-  /// **'/gene → {name}'**
-  String conflictPickGene(String name);
-
-  /// No description provided for @conflictPickProduct.
-  ///
-  /// In en, this message translates to:
-  /// **'/product → {name}'**
-  String conflictPickProduct(String name);
 
   /// No description provided for @grHowTitle.
   ///
@@ -2805,12 +2781,6 @@ abstract class AppLocalizations {
   /// **'{tag} says {name}'**
   String grSays(String tag, String name);
 
-  /// No description provided for @grSimilarityTo.
-  ///
-  /// In en, this message translates to:
-  /// **'Similarity to {name} in the other genomes'**
-  String grSimilarityTo(String name);
-
   /// No description provided for @grSupported.
   ///
   /// In en, this message translates to:
@@ -2845,12 +2815,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The sequence does not clearly favour either gene. Check the annotation of this genome before choosing.'**
   String get grConflictUnclear;
-
-  /// No description provided for @grConflictIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'The /gene and /product tags of this feature name different genes. Click the name to use; only this genome changes.'**
-  String get grConflictIntro;
 
   /// No description provided for @siHowTitle.
   ///
@@ -3055,12 +3019,6 @@ abstract class AppLocalizations {
   /// **'When to use'**
   String get whenToUse;
 
-  /// No description provided for @trimCodonHandling.
-  ///
-  /// In en, this message translates to:
-  /// **'Protein-coding genes'**
-  String get trimCodonHandling;
-
   /// No description provided for @trimCodonHandlingInfo.
   ///
   /// In en, this message translates to:
@@ -3160,14 +3118,8 @@ abstract class AppLocalizations {
   /// No description provided for @duplicateChoiceHelp.
   ///
   /// In en, this message translates to:
-  /// **'The supermatrix uses one copy per genome: click the copy to use. The longest starts selected; “closest” marks the copy whose length is nearest the genomes with a single copy, usually the right one when the copies differ.'**
+  /// **'The supermatrix uses one copy per genome, and SPLACE does not pick it for you: click the copy to use in each genome (click it again to untick). SPLACE suggests one (from the length of the gene in the genomes with a single copy and the relation between the copies); “Apply suggestions” accepts them. Identical copies give the same result: any of them will do.'**
   String get duplicateChoiceHelp;
-
-  /// No description provided for @defaultLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'default'**
-  String get defaultLabel;
 
   /// No description provided for @dupReference.
   ///
@@ -3262,7 +3214,7 @@ abstract class AppLocalizations {
   /// No description provided for @panelHeaderBody.
   ///
   /// In en, this message translates to:
-  /// **'Sequence identifier of the alignment files. The default (accession_family_genus_species) is used unless you change it in the Header Builder.'**
+  /// **'Sequence identifier of the alignment files. The default (family_genus_species_accession) is used unless you change it in the Header Builder.'**
   String get panelHeaderBody;
 
   /// No description provided for @openHeaderBuilder.
@@ -3325,24 +3277,6 @@ abstract class AppLocalizations {
   /// **'Every header is unique.'**
   String get headerUnique;
 
-  /// No description provided for @headerDuplicates.
-  ///
-  /// In en, this message translates to:
-  /// **'{n} header(s) are shared by more than one record; numeric suffixes (_2, _3…) will be added. Add Accession to make them unique.'**
-  String headerDuplicates(String n);
-
-  /// No description provided for @moveLeft.
-  ///
-  /// In en, this message translates to:
-  /// **'Move earlier'**
-  String get moveLeft;
-
-  /// No description provided for @moveRight.
-  ///
-  /// In en, this message translates to:
-  /// **'Move later'**
-  String get moveRight;
-
   /// No description provided for @panelSeqType.
   ///
   /// In en, this message translates to:
@@ -3391,35 +3325,17 @@ abstract class AppLocalizations {
   /// **'Protein-guided codon alignment (CDS only)'**
   String get seqCodonBody;
 
-  /// No description provided for @recNtTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Nucleotide, direct DNA alignment'**
-  String get recNtTitle;
-
   /// No description provided for @recNtBody.
   ///
   /// In en, this message translates to:
   /// **'Best for rRNAs, tRNAs, non-coding regions and exploratory datasets. The FASTA goes directly to MAFFT.'**
   String get recNtBody;
 
-  /// No description provided for @recAaTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Amino Acid, protein alignment'**
-  String get recAaTitle;
-
   /// No description provided for @recAaBody.
   ///
   /// In en, this message translates to:
   /// **'Best when coding genes are divergent. DNA is translated first, MAFFT aligns proteins and the result is analysed as protein.'**
   String get recAaBody;
-
-  /// No description provided for @recCodonTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Codon-aware, CDS phylogenetics'**
-  String get recCodonTitle;
 
   /// No description provided for @recCodonBody.
   ///
@@ -3829,53 +3745,11 @@ abstract class AppLocalizations {
   /// **'Additional Parameters'**
   String get trimExtra;
 
-  /// No description provided for @trimCodonNote.
-  ///
-  /// In en, this message translates to:
-  /// **'For codon-aware runs MAFFT aligned proteins: the trimmer trims the protein alignment, SPLACE back-translates it to codon-preserving DNA and validates the frame.'**
-  String get trimCodonNote;
-
-  /// No description provided for @codonTrimBackend.
-  ///
-  /// In en, this message translates to:
-  /// **'Codon trimming backend'**
-  String get codonTrimBackend;
-
-  /// No description provided for @codonTrimAuto.
-  ///
-  /// In en, this message translates to:
-  /// **'Auto: trimAl, then ClipKIT if needed'**
-  String get codonTrimAuto;
-
-  /// No description provided for @codonTrimTrimal.
-  ///
-  /// In en, this message translates to:
-  /// **'trimAl, protein alignment with back-translation'**
-  String get codonTrimTrimal;
-
-  /// No description provided for @codonTrimClipkit.
-  ///
-  /// In en, this message translates to:
-  /// **'ClipKIT (Python required)'**
-  String get codonTrimClipkit;
-
   /// No description provided for @clipkitMode.
   ///
   /// In en, this message translates to:
   /// **'ClipKIT mode'**
   String get clipkitMode;
-
-  /// No description provided for @codonTrimmingTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Codon trimming'**
-  String get codonTrimmingTitle;
-
-  /// No description provided for @codonTrimmingBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Removes poorly aligned codon blocks before concatenation and before any codon-position filtering.'**
-  String get codonTrimmingBody;
 
   /// No description provided for @trimSkippedTag.
   ///
@@ -4165,12 +4039,6 @@ abstract class AppLocalizations {
   /// **'Copy'**
   String get copy;
 
-  /// No description provided for @metaGenomes.
-  ///
-  /// In en, this message translates to:
-  /// **'{n} genomes'**
-  String metaGenomes(String n);
-
   /// No description provided for @metaFastaFiles.
   ///
   /// In en, this message translates to:
@@ -4207,12 +4075,6 @@ abstract class AppLocalizations {
   /// **'{taxa} taxa × {sites} sites'**
   String metaMatrix(String taxa, String sites);
 
-  /// No description provided for @reviewSelectedCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{selected} of {total} genomes enabled'**
-  String reviewSelectedCount(String selected, String total);
-
   /// No description provided for @progressSearchTitle.
   ///
   /// In en, this message translates to:
@@ -4243,12 +4105,6 @@ abstract class AppLocalizations {
   /// **'{current} of {total} species'**
   String progressSpecies(String current, String total);
 
-  /// No description provided for @progressRateLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Request rate'**
-  String get progressRateLabel;
-
   /// No description provided for @progressRateWithKey.
   ///
   /// In en, this message translates to:
@@ -4272,18 +4128,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not provided'**
   String get progressApiDisabled;
-
-  /// No description provided for @progressCurrentLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Current item'**
-  String get progressCurrentLabel;
-
-  /// No description provided for @progressCurrentSpecies.
-  ///
-  /// In en, this message translates to:
-  /// **'Current species'**
-  String get progressCurrentSpecies;
 
   /// No description provided for @progressStatusIdle.
   ///
@@ -4381,12 +4225,6 @@ abstract class AppLocalizations {
   /// **'**Only species of the Brazilian fauna.** SALVE holds ICMBio\'s national extinction-risk assessments; species from elsewhere have no sheet and are listed as not found (use GBIF or NCBI for them). Every section of each sheet is read online: ranks, category in the IUCN colours and criteria, common names, distribution (endemism, biomes, states, watersheds), natural history (habitats, diet, reproduction, migration), population (trend, generation time), threats, uses, official lists, assessment history, conservation actions, protected areas, research, assessors, citation and DOI.'**
   String get salveHint;
 
-  /// No description provided for @poweredByDataFishing.
-  ///
-  /// In en, this message translates to:
-  /// **'Method of'**
-  String get poweredByDataFishing;
-
   /// No description provided for @metaSatKeep.
   ///
   /// In en, this message translates to:
@@ -4404,18 +4242,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'use amino acids'**
   String get metaSatAmino;
-
-  /// No description provided for @apiKeyActive.
-  ///
-  /// In en, this message translates to:
-  /// **'Active'**
-  String get apiKeyActive;
-
-  /// No description provided for @apiKeyInactive.
-  ///
-  /// In en, this message translates to:
-  /// **'Not set'**
-  String get apiKeyInactive;
 
   /// No description provided for @apiKeyWithout.
   ///
@@ -4507,12 +4333,6 @@ abstract class AppLocalizations {
   /// **'{batch} genomes per request · up to {rate} requests/s'**
   String apiKeyEstimateDetail(String batch, String rate);
 
-  /// No description provided for @apiKeyEstimateGain.
-  ///
-  /// In en, this message translates to:
-  /// **'{factor}× faster with a key · {saved} less'**
-  String apiKeyEstimateGain(String factor, String saved);
-
   /// No description provided for @apiKeyEstimateNote.
   ///
   /// In en, this message translates to:
@@ -4530,30 +4350,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n} genomes found · {query}'**
   String reviewFound(String n, String query);
-
-  /// No description provided for @reviewColOrganism.
-  ///
-  /// In en, this message translates to:
-  /// **'Organism'**
-  String get reviewColOrganism;
-
-  /// No description provided for @reviewColStatus.
-  ///
-  /// In en, this message translates to:
-  /// **'Status'**
-  String get reviewColStatus;
-
-  /// No description provided for @reviewUnverifiedNote.
-  ///
-  /// In en, this message translates to:
-  /// **'{n} genomes are flagged UNVERIFIED by NCBI. We recommend leaving them out.'**
-  String reviewUnverifiedNote(String n);
-
-  /// No description provided for @reviewDeselectUnverified.
-  ///
-  /// In en, this message translates to:
-  /// **'Deselect UNVERIFIED'**
-  String get reviewDeselectUnverified;
 
   /// No description provided for @reviewSelectMenu.
   ///
@@ -5646,24 +5442,6 @@ abstract class AppLocalizations {
   /// **'codon {codon}'**
   String viewerCodon(String codon);
 
-  /// No description provided for @plotObservedVsCorrectedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Each point is a pair of sequences. Points on the dashed line: every substitution is visible; points levelling off below it: multiple hits hide substitutions (saturation).'**
-  String get plotObservedVsCorrectedBody;
-
-  /// No description provided for @plotTsTvBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Transitions (red) usually saturate first: when they stop growing while transversions (blue) keep rising, the subset is saturated.'**
-  String get plotTsTvBody;
-
-  /// No description provided for @plotPositions.
-  ///
-  /// In en, this message translates to:
-  /// **'p of each codon position × {model} distance'**
-  String plotPositions(String model);
-
   /// No description provided for @plotPositionsBody.
   ///
   /// In en, this message translates to:
@@ -5676,18 +5454,6 @@ abstract class AppLocalizations {
   /// **'all positions'**
   String get allPositions;
 
-  /// No description provided for @compositionTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Composition and variability'**
-  String get compositionTitle;
-
-  /// No description provided for @compositionInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'Chi-square test of base-frequency homogeneity across taxa (contingency test, as in PAUP*), and the number of taxa whose own composition differs from the subset (df = 3, p < 0.05, as IQ-TREE reports). Saturated positions often drift in composition (e.g. GC3), which can also bias the tree.'**
-  String get compositionInfo;
-
   /// No description provided for @metricVariable.
   ///
   /// In en, this message translates to:
@@ -5699,18 +5465,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Parsimony-informative'**
   String get metricInformative;
-
-  /// No description provided for @metricTaxaFailing.
-  ///
-  /// In en, this message translates to:
-  /// **'Taxa failing'**
-  String get metricTaxaFailing;
-
-  /// No description provided for @uncorrectablePairs.
-  ///
-  /// In en, this message translates to:
-  /// **'pairs beyond correction'**
-  String get uncorrectablePairs;
 
   /// No description provided for @heatmapIntensity.
   ///
@@ -5826,12 +5580,6 @@ abstract class AppLocalizations {
   /// **'Too little data to judge ({sites} sites, {pairs} sequence pairs).'**
   String reasonInsufficient(String sites, String pairs);
 
-  /// No description provided for @reasonUndefined.
-  ///
-  /// In en, this message translates to:
-  /// **'{pct}% of the sequence pairs differ so much that the distance cannot be corrected.'**
-  String reasonUndefined(String pct);
-
   /// No description provided for @reasonLowDivergence.
   ///
   /// In en, this message translates to:
@@ -5856,23 +5604,11 @@ abstract class AppLocalizations {
   /// **'PhyKIT saturation {slope} (below {limit}): the observed differences have almost stopped growing with the tree distance; many changes were overwritten by later ones.'**
   String reasonSlopeSaturated(String slope, String limit);
 
-  /// No description provided for @reasonIss.
-  ///
-  /// In en, this message translates to:
-  /// **'Iss {iss} (0.8 or more): the sites look close to random.'**
-  String reasonIss(String iss);
-
   /// No description provided for @recTitle.
   ///
   /// In en, this message translates to:
   /// **'What to do with the codon positions'**
   String get recTitle;
-
-  /// No description provided for @recBasedOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Based on the concatenated matrix ({taxa} taxa, {length} bp). Each position is tested on its own.'**
-  String recBasedOn(String taxa, String length);
 
   /// No description provided for @recWhatToDo.
   ///
@@ -6161,12 +5897,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only nodes with support at or above this value get a number or a point (for example, points only on nodes with UFBoot ≥ 95).'**
   String get treeSupportMinInfo;
-
-  /// No description provided for @treeSupportAll.
-  ///
-  /// In en, this message translates to:
-  /// **'All'**
-  String get treeSupportAll;
 
   /// No description provided for @treeLongBranches.
   ///
@@ -6522,12 +6252,6 @@ abstract class AppLocalizations {
   /// **'Below the branch'**
   String get treeBelowBranch;
 
-  /// No description provided for @treeSupportColor.
-  ///
-  /// In en, this message translates to:
-  /// **'Colour'**
-  String get treeSupportColor;
-
   /// No description provided for @treeFontFamily.
   ///
   /// In en, this message translates to:
@@ -6851,24 +6575,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Slanted'**
   String get treeBranchSlanted;
-
-  /// No description provided for @treeZoom.
-  ///
-  /// In en, this message translates to:
-  /// **'Zoom (screen only)'**
-  String get treeZoom;
-
-  /// No description provided for @treeZoomFit.
-  ///
-  /// In en, this message translates to:
-  /// **'Fit the window'**
-  String get treeZoomFit;
-
-  /// No description provided for @treeZoomInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'Enlarges or reduces the view of the figure on this screen. The exported figure keeps the width set in Figure and export, whatever the monitor.'**
-  String get treeZoomInfo;
 
   /// No description provided for @treeTipDotsLabel.
   ///
@@ -7260,12 +6966,6 @@ abstract class AppLocalizations {
   /// **'Parent clade'**
   String get treeSelectParent;
 
-  /// No description provided for @treeLeft.
-  ///
-  /// In en, this message translates to:
-  /// **'Left'**
-  String get treeLeft;
-
   /// No description provided for @treeDetailMoose.
   ///
   /// In en, this message translates to:
@@ -7559,18 +7259,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Run the test to continue: its suggestion (which codon positions to keep) is used to build the matrix in step 6, which opens afterwards.'**
   String get satUnlocksStep7;
-
-  /// No description provided for @satAllGenes.
-  ///
-  /// In en, this message translates to:
-  /// **'All genes together'**
-  String get satAllGenes;
-
-  /// No description provided for @satAllGenesInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'\"All genes together\" joins the coding genes only for this test (the matrix itself is built in step 6). It is the row that decides the suggestion of which codon positions to remove from the whole matrix; each gene\'s row allows a choice per gene.'**
-  String get satAllGenesInfo;
 
   /// No description provided for @exampleLabel.
   ///
@@ -8306,13 +7994,13 @@ abstract class AppLocalizations {
   /// No description provided for @reviewOnePerSpecies.
   ///
   /// In en, this message translates to:
-  /// **'One per species and marker'**
+  /// **'One specimen per species'**
   String get reviewOnePerSpecies;
 
   /// No description provided for @reviewOnePerSpeciesInfo.
   ///
   /// In en, this message translates to:
-  /// **'Keeps, for each marker, the longest record of each species (verified records first). It is the selection the review starts with.'**
+  /// **'Checks, for each species, the specimen with most markers and its record of each marker. A marker it lacks comes from a record without identifier or, failing that, from the next most complete specimen, as a separate row: link them by hand after importing if they should be one.'**
   String get reviewOnePerSpeciesInfo;
 
   /// No description provided for @reviewColMarkers.
@@ -8320,24 +8008,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Markers'**
   String get reviewColMarkers;
-
-  /// No description provided for @onePerTaxon.
-  ///
-  /// In en, this message translates to:
-  /// **'One sample per species (individual markers)'**
-  String get onePerTaxon;
-
-  /// No description provided for @onePerTaxonBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Joins records of the same species (a COI from one voucher, a CYTB from another) into one row of the matrix: the header is family_species and, for each marker, the longest sequence of the species is kept. Species without a marker get it as missing data (?).'**
-  String get onePerTaxonBody;
-
-  /// No description provided for @onePerTaxonJoined.
-  ///
-  /// In en, this message translates to:
-  /// **'{n} species have several records: they are joined into one sample each.'**
-  String onePerTaxonJoined(String n);
 
   /// No description provided for @satOptionalPartial.
   ///
@@ -8393,48 +8063,6 @@ abstract class AppLocalizations {
   /// **'{n} coding genes, each tested on its own (nothing is concatenated for the test). A position counts as saturated when it is saturated in more than half of the genes.'**
   String recBasedOnGenes(String n);
 
-  /// No description provided for @rec7bPreview.
-  ///
-  /// In en, this message translates to:
-  /// **'How \"{section}\" in step 6b will look:'**
-  String rec7bPreview(String section);
-
-  /// No description provided for @frameExampleLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Example · keep the reading frame'**
-  String get frameExampleLabel;
-
-  /// No description provided for @frameExampleCaption.
-  ///
-  /// In en, this message translates to:
-  /// **'trimAl removes single columns. With this option, when trimAl removes a column (×), SPLACE removes the whole codon it belongs to (+): the gene keeps whole codons and the 1st, 2nd and 3rd positions stay in order (the coloured ruler).'**
-  String get frameExampleCaption;
-
-  /// No description provided for @frameStepOriginal.
-  ///
-  /// In en, this message translates to:
-  /// **'Codons 1-2-3'**
-  String get frameStepOriginal;
-
-  /// No description provided for @frameStepColumn.
-  ///
-  /// In en, this message translates to:
-  /// **'trimAl removes a column'**
-  String get frameStepColumn;
-
-  /// No description provided for @frameStepCodon.
-  ///
-  /// In en, this message translates to:
-  /// **'ClipKIT --codon takes the whole codon'**
-  String get frameStepCodon;
-
-  /// No description provided for @frameStepResult.
-  ///
-  /// In en, this message translates to:
-  /// **'Frame kept'**
-  String get frameStepResult;
-
   /// No description provided for @trimCasesLabel.
   ///
   /// In en, this message translates to:
@@ -8453,16 +8081,10 @@ abstract class AppLocalizations {
   /// **'Column by column (trimAl)'**
   String get trimCaseColumns;
 
-  /// No description provided for @trimCaseCodons.
-  ///
-  /// In en, this message translates to:
-  /// **'Keep the reading frame (ClipKIT --codon)'**
-  String get trimCaseCodons;
-
   /// No description provided for @trimCaseSelected.
   ///
   /// In en, this message translates to:
-  /// **'selected'**
+  /// **'your choice'**
   String get trimCaseSelected;
 
   /// No description provided for @trimCaseFrameLost.
@@ -8482,12 +8104,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Frame kept: no column out of position'**
   String get trimCaseFrameKeptCols;
-
-  /// No description provided for @trimCasesCaption.
-  ///
-  /// In en, this message translates to:
-  /// **'Same alignment, two tools. trimAl removes the columns it marks (×) one by one, so the codon positions (coloured ruler) fall out of order (!). ClipKIT with --codon removes the whole codon of every column it marks (+): the 1st, 2nd and 3rd positions stay in order for the partitions and the saturation test.'**
-  String get trimCasesCaption;
 
   /// No description provided for @subRecordsTable.
   ///
@@ -8573,12 +8189,6 @@ abstract class AppLocalizations {
   /// **'{codons} different codon(s) here, {aa} amino acid(s)'**
   String codonColumnInfo(String codons, String aa);
 
-  /// No description provided for @codonLegendAa.
-  ///
-  /// In en, this message translates to:
-  /// **'colour = amino acid'**
-  String get codonLegendAa;
-
   /// No description provided for @codonLegendSyn.
   ///
   /// In en, this message translates to:
@@ -8602,18 +8212,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'no mark: support < {min}'**
   String treeLegendUnmarked(String min);
-
-  /// No description provided for @treeStrongFrom.
-  ///
-  /// In en, this message translates to:
-  /// **'Strong support from'**
-  String get treeStrongFrom;
-
-  /// No description provided for @treeModerateFrom.
-  ///
-  /// In en, this message translates to:
-  /// **'Moderate support from'**
-  String get treeModerateFrom;
 
   /// No description provided for @treeSupportClassesInfo.
   ///
@@ -8782,18 +8380,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'/gene and /product disagree: {pairs}'**
   String geneReviewWhichConflicts(String pairs);
-
-  /// No description provided for @clipkitCodonMode.
-  ///
-  /// In en, this message translates to:
-  /// **'Coding markers: ClipKIT mode (--codon)'**
-  String get clipkitCodonMode;
-
-  /// No description provided for @clipkitCodonInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'To keep the reading frame, the coding markers are trimmed by ClipKIT with its --codon option: when one position of a codon should go, ClipKIT removes the whole codon (Steenwyk et al. 2020). Non-coding markers are trimmed by trimAl with the method above.'**
-  String get clipkitCodonInfo;
 
   /// No description provided for @outgroupSuggesting.
   ///
@@ -9010,12 +8596,6 @@ abstract class AppLocalizations {
   /// **'1st, 2nd and 3rd codon positions, 1st+2nd and all sites (non-coding markers: all sites)'**
   String get satParamSubsetsValue;
 
-  /// No description provided for @satParamCode.
-  ///
-  /// In en, this message translates to:
-  /// **'Genetic code'**
-  String get satParamCode;
-
   /// No description provided for @satParamFrame.
   ///
   /// In en, this message translates to:
@@ -9052,36 +8632,6 @@ abstract class AppLocalizations {
   /// **'PhyKIT\'s saturation value: slope of the p-distance on the patristic distance. 1 = no saturation; the closer to 0, the more saturated. The defaults (0.5 and 0.3) are heuristic: the 2nd codon positions usually sit near 1 and saturated 3rd positions well below 0.5.'**
   String get satParamSlopeInfo;
 
-  /// No description provided for @satParamIss.
-  ///
-  /// In en, this message translates to:
-  /// **'Iss · saturated from'**
-  String get satParamIss;
-
-  /// No description provided for @satParamIssInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'Xia\'s index: mean site entropy over the entropy expected under full saturation. Near 1, the sites look random.'**
-  String get satParamIssInfo;
-
-  /// No description provided for @satParamUndefinedModerate.
-  ///
-  /// In en, this message translates to:
-  /// **'No correction · moderate from'**
-  String get satParamUndefinedModerate;
-
-  /// No description provided for @satParamUndefinedSaturated.
-  ///
-  /// In en, this message translates to:
-  /// **'No correction · saturated from'**
-  String get satParamUndefinedSaturated;
-
-  /// No description provided for @satParamUndefinedInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'Pairs whose corrected distance cannot be computed (beyond what the model corrects): a strong sign of saturation.'**
-  String get satParamUndefinedInfo;
-
   /// No description provided for @satParamLowDivergence.
   ///
   /// In en, this message translates to:
@@ -9105,18 +8655,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Minimum pairs'**
   String get satParamMinPairs;
-
-  /// No description provided for @satParamReplicates.
-  ///
-  /// In en, this message translates to:
-  /// **'Iss · replicates'**
-  String get satParamReplicates;
-
-  /// No description provided for @satParamReplicatesInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'Random sites drawn to estimate the entropy expected under full saturation, for each number of sequences. More replicates, steadier Iss, longer run.'**
-  String get satParamReplicatesInfo;
 
   /// No description provided for @satParamPlotPoints.
   ///
@@ -9904,16 +9442,28 @@ abstract class AppLocalizations {
   /// **'Export corrected GenBank'**
   String get exportGbButton;
 
+  /// No description provided for @exportGbRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting corrected GenBank'**
+  String get exportGbRunning;
+
+  /// No description provided for @exportGbRunningSub.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} record(s) → {file}'**
+  String exportGbRunningSub(String done, String total, String file);
+
   /// No description provided for @exportGbChoose.
   ///
   /// In en, this message translates to:
-  /// **'Save here'**
+  /// **'Save'**
   String get exportGbChoose;
 
   /// No description provided for @exportGbInfo.
   ///
   /// In en, this message translates to:
-  /// **'Writes every record as a GenBank file (.gb) with the species name as identified or edited, the lineage of the taxonomy and the gene names standardized by SynGenes (the original name is kept in a /note). Useful for a newly assembled genome before submission. A copy goes to the project folder (00_genbank_corrected).'**
+  /// **'Writes every record as a GenBank file (.gb), all in one .zip file, with the species name as identified or edited, the lineage of the taxonomy and the gene names standardized by SynGenes (the original name is kept in a /note). Useful for a newly assembled genome before submission. A copy goes to the project folder (00_genbank_corrected).'**
   String get exportGbInfo;
 
   /// No description provided for @barcodingSwitch.
@@ -9973,7 +9523,7 @@ abstract class AppLocalizations {
   /// No description provided for @barcodingTaxonomyInfo.
   ///
   /// In en, this message translates to:
-  /// **'Fills phylum, class, order and family of the names kept, from GBIF (dataFishing method), for the BOLD sheet.'**
+  /// **'Fills phylum, class, order and family of the names kept, from GBIF (with the dataFishing tool), for the BOLD sheet.'**
   String get barcodingTaxonomyInfo;
 
   /// No description provided for @barcodingExport.
@@ -10084,12 +9634,6 @@ abstract class AppLocalizations {
   /// **'Tutorial'**
   String get tutorialButton;
 
-  /// No description provided for @tutorialPageOf.
-  ///
-  /// In en, this message translates to:
-  /// **'{n} of {total}'**
-  String tutorialPageOf(String n, String total);
-
   /// No description provided for @newProject.
   ///
   /// In en, this message translates to:
@@ -10186,12 +9730,6 @@ abstract class AppLocalizations {
   /// **'{n} names searched together:'**
   String taxSynonymsFound(String n);
 
-  /// No description provided for @examplesLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Example data:'**
-  String get examplesLabel;
-
   /// No description provided for @examplesEmpty.
   ///
   /// In en, this message translates to:
@@ -10203,24 +9741,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loads the {n} file(s) of {folder}.'**
   String examplesFiles(String n, String folder);
-
-  /// No description provided for @exampleGenbank.
-  ///
-  /// In en, this message translates to:
-  /// **'GenBank example'**
-  String get exampleGenbank;
-
-  /// No description provided for @exampleLoci.
-  ///
-  /// In en, this message translates to:
-  /// **'Loci example (FASTA)'**
-  String get exampleLoci;
-
-  /// No description provided for @exampleBarcoding.
-  ///
-  /// In en, this message translates to:
-  /// **'Barcoding example (FASTA)'**
-  String get exampleBarcoding;
 
   /// No description provided for @reviewFiledAs.
   ///
@@ -10558,6 +10078,18 @@ abstract class AppLocalizations {
   /// **'How many hits BOLD returns per sequence.'**
   String get idpMaxHitsInfo;
 
+  /// No description provided for @idpSameSpecies.
+  ///
+  /// In en, this message translates to:
+  /// **'Same species from (%)'**
+  String get idpSameSpecies;
+
+  /// No description provided for @idpSameSpeciesInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'A match at or above this identity, from GenBank or BOLD, is taken as the same species; below it, only as a relative. 98 % suits most animal barcodes; groups with deep divergence within species may need less (80–100 %).'**
+  String get idpSameSpeciesInfo;
+
   /// No description provided for @idpBoldMarkers.
   ///
   /// In en, this message translates to:
@@ -10687,7 +10219,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportGbDoneTitle.
   ///
   /// In en, this message translates to:
-  /// **'{n} GenBank file(s) saved'**
+  /// **'{n} GenBank record(s) exported as .zip'**
   String exportGbDoneTitle(String n);
 
   /// No description provided for @delimSettings.
@@ -10886,6 +10418,1614 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Alignments'**
   String get treeIdHits;
+
+  /// No description provided for @accLinesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} accession number(s), one per line'**
+  String accLinesCount(String n);
+
+  /// No description provided for @accDuplicates.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} repeated (fetched once)'**
+  String accDuplicates(String n);
+
+  /// No description provided for @accInvalidLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Not accession numbers: {lines}. Fix or delete these lines to fetch.'**
+  String accInvalidLines(String lines);
+
+  /// No description provided for @accLine.
+  ///
+  /// In en, this message translates to:
+  /// **'line {n} “{value}”'**
+  String accLine(String n, String value);
+
+  /// No description provided for @accLineInvalidTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Line {n}: “{value}” is not an NCBI accession number (e.g. NC_024026.1, KJ184305.1)'**
+  String accLineInvalidTooltip(String n, String value);
+
+  /// No description provided for @loadedHere.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} record(s) from here'**
+  String loadedHere(String n);
+
+  /// No description provided for @loadedHereInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Records in the project that came from this option. Options can be combined: each one shows what it brought.'**
+  String get loadedHereInfo;
+
+  /// No description provided for @loadedHereFasta.
+  ///
+  /// In en, this message translates to:
+  /// **'{files} file(s) · {sequences} sequence(s) from here'**
+  String loadedHereFasta(String files, String sequences);
+
+  /// No description provided for @grRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get grRemove;
+
+  /// No description provided for @grUndoRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get grUndoRemove;
+
+  /// No description provided for @grUndoRemoveInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this gene among the markers'**
+  String get grUndoRemoveInfo;
+
+  /// No description provided for @grWillRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Will be removed'**
+  String get grWillRemove;
+
+  /// No description provided for @grRemoveUnknownNote.
+  ///
+  /// In en, this message translates to:
+  /// **'When you apply, {name} leaves the markers in {n} genome(s); the records stay in the project.'**
+  String grRemoveUnknownNote(String name, String n);
+
+  /// No description provided for @grRemoveFeatureNote.
+  ///
+  /// In en, this message translates to:
+  /// **'When you apply, this {name} of {accession} leaves the markers; the record stays in the project.'**
+  String grRemoveFeatureNote(String name, String accession);
+
+  /// No description provided for @grRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get grRestore;
+
+  /// No description provided for @geneReviewRemovedSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from the markers ({n})'**
+  String geneReviewRemovedSection(String n);
+
+  /// No description provided for @geneReviewWhichRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed: {names}'**
+  String geneReviewWhichRemoved(String names);
+
+  /// No description provided for @missRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed in the review'**
+  String get missRemoved;
+
+  /// No description provided for @missRemovedInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'{gene} of this genome was removed in the gene name review; reopen the review to restore it.'**
+  String missRemovedInfo(String gene);
+
+  /// No description provided for @colSpecimen.
+  ///
+  /// In en, this message translates to:
+  /// **'Specimen'**
+  String get colSpecimen;
+
+  /// No description provided for @specimenVoucher.
+  ///
+  /// In en, this message translates to:
+  /// **'voucher'**
+  String get specimenVoucher;
+
+  /// No description provided for @specimenSampleCode.
+  ///
+  /// In en, this message translates to:
+  /// **'sample code'**
+  String get specimenSampleCode;
+
+  /// No description provided for @specimenHaplotype.
+  ///
+  /// In en, this message translates to:
+  /// **'haplotype'**
+  String get specimenHaplotype;
+
+  /// No description provided for @specimenByVoucher.
+  ///
+  /// In en, this message translates to:
+  /// **'by voucher'**
+  String get specimenByVoucher;
+
+  /// No description provided for @specimenBySampleCode.
+  ///
+  /// In en, this message translates to:
+  /// **'by sample code'**
+  String get specimenBySampleCode;
+
+  /// No description provided for @specimenByHaplotype.
+  ///
+  /// In en, this message translates to:
+  /// **'by haplotype (check)'**
+  String get specimenByHaplotype;
+
+  /// No description provided for @specimenByHand.
+  ///
+  /// In en, this message translates to:
+  /// **'by hand'**
+  String get specimenByHand;
+
+  /// No description provided for @specimenNoId.
+  ///
+  /// In en, this message translates to:
+  /// **'no identifier'**
+  String get specimenNoId;
+
+  /// No description provided for @specimenNoIdLong.
+  ///
+  /// In en, this message translates to:
+  /// **'no voucher, sample code or haplotype'**
+  String get specimenNoIdLong;
+
+  /// No description provided for @specimenSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'one record'**
+  String get specimenSingle;
+
+  /// No description provided for @specimenSeveral.
+  ///
+  /// In en, this message translates to:
+  /// **'Records of this marker in the specimen: {accessions}. The longest one is used.'**
+  String specimenSeveral(String accessions);
+
+  /// No description provided for @specimenNRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} records'**
+  String specimenNRecords(String n);
+
+  /// No description provided for @specimenOtherMarkers.
+  ///
+  /// In en, this message translates to:
+  /// **'Other markers'**
+  String get specimenOtherMarkers;
+
+  /// No description provided for @specimenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Link markers by specimen'**
+  String get specimenTitle;
+
+  /// No description provided for @specimenSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Each row is one specimen: its markers make one row of the matrix, and records of different specimens are never mixed.'**
+  String get specimenSubtitle;
+
+  /// No description provided for @specimenFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'{records} records → {specimens} specimens when applied'**
+  String specimenFooter(String records, String specimens);
+
+  /// No description provided for @specimenApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Use one row per specimen'**
+  String get specimenApply;
+
+  /// No description provided for @specimenHowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How records are linked'**
+  String get specimenHowTitle;
+
+  /// No description provided for @specimenHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked rows are linked: records of a species with the same voucher, sample code (isolate) or haplotype come checked (spaces and punctuation are ignored: FMNH:282717 = FMNH 282717); uncheck a row to keep its records apart. What needs a decision comes first: suggestions (rows indented under the specimen whose markers they complement, never two records of one marker), links made by haplotype only and records without identifier. Check them one by one, or use the box in the header to check every row shown. Link to… joins any row to another specimen of its species.'**
+  String get specimenHow;
+
+  /// No description provided for @specimenCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} specimens'**
+  String specimenCount(String n);
+
+  /// No description provided for @specimenComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} with all {markers} markers'**
+  String specimenComplete(String n, String markers);
+
+  /// No description provided for @specimenUnidentified.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} record(s) without identifier'**
+  String specimenUnidentified(String n);
+
+  /// No description provided for @specimenSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by species, specimen or accession'**
+  String get specimenSearch;
+
+  /// No description provided for @specimenToCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'To check ({n})'**
+  String specimenToCheck(String n);
+
+  /// No description provided for @specimenToCheckInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows only what needs a decision: suggestions, links made by haplotype only and records without identifier.'**
+  String get specimenToCheckInfo;
+
+  /// No description provided for @specimenReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get specimenReset;
+
+  /// No description provided for @specimenResetInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undoes every change made here and the links made by hand before: back to the links the identifiers give.'**
+  String get specimenResetInfo;
+
+  /// No description provided for @reviewSpecimens.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} specimens selected · {complete} with all {markers} markers'**
+  String reviewSpecimens(String n, String complete, String markers);
+
+  /// No description provided for @reviewSpecimensInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Records of one species that share voucher, sample code or haplotype are one specimen. After importing, records without identifier can be linked by hand.'**
+  String get reviewSpecimensInfo;
+
+  /// No description provided for @specimenPanelOff.
+  ///
+  /// In en, this message translates to:
+  /// **'These records are individual markers: link them by specimen so that each row of the matrix is one specimen. {specimens} specimens have several records (same voucher, sample code or haplotype); {unidentified} records have no identifier. Step 2 opens once they are linked.'**
+  String specimenPanelOff(String specimens, String unidentified);
+
+  /// No description provided for @specimenPanelOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Samples are specimens: {specimens} specimens; {unidentified} records without identifier.'**
+  String specimenPanelOn(String specimens, String unidentified);
+
+  /// No description provided for @specimenPanelButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Link by specimen'**
+  String get specimenPanelButton;
+
+  /// No description provided for @specimenPanelReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review specimens'**
+  String get specimenPanelReview;
+
+  /// No description provided for @colLinkedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked by'**
+  String get colLinkedBy;
+
+  /// No description provided for @specimenBySpecies.
+  ///
+  /// In en, this message translates to:
+  /// **'by species'**
+  String get specimenBySpecies;
+
+  /// No description provided for @specimenLinkTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Link to…'**
+  String get specimenLinkTo;
+
+  /// No description provided for @specimenLinkToHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Link by hand'**
+  String get specimenLinkToHeader;
+
+  /// No description provided for @specimenLinkToInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Join this row to another specimen of the same species (★ = suggested).'**
+  String get specimenLinkToInfo;
+
+  /// No description provided for @specimenSuggestedWith.
+  ///
+  /// In en, this message translates to:
+  /// **'suggested: with {label}'**
+  String specimenSuggestedWith(String label);
+
+  /// No description provided for @specimenSuggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} suggestion(s) to check'**
+  String specimenSuggestions(String n);
+
+  /// No description provided for @specimenCheckAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Check or uncheck every row shown'**
+  String get specimenCheckAll;
+
+  /// No description provided for @specimenCheckLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked: these records are one specimen. Uncheck to keep them apart.'**
+  String get specimenCheckLinked;
+
+  /// No description provided for @specimenCheckSuggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Check to join this row to the specimen above (their markers complement each other; none repeats).'**
+  String get specimenCheckSuggestion;
+
+  /// No description provided for @specimenBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The specimen above is unchecked (its records will be kept apart): check it first.'**
+  String get specimenBlocked;
+
+  /// No description provided for @specimenNothingToLink.
+  ///
+  /// In en, this message translates to:
+  /// **'One record: nothing to link. Use Link to… to join it to another specimen.'**
+  String get specimenNothingToLink;
+
+  /// No description provided for @reviewOnlyGrouped.
+  ///
+  /// In en, this message translates to:
+  /// **'Check shared'**
+  String get reviewOnlyGrouped;
+
+  /// No description provided for @reviewOnlyGroupedInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks only the shared specimens: those whose records of different markers share a voucher, sample code or haplotype. It is the selection the review starts with.'**
+  String get reviewOnlyGroupedInfo;
+
+  /// No description provided for @reviewColLocality.
+  ///
+  /// In en, this message translates to:
+  /// **'Locality'**
+  String get reviewColLocality;
+
+  /// No description provided for @reviewSpeciesNoGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} species without a shared specimen'**
+  String reviewSpeciesNoGroup(String n);
+
+  /// No description provided for @reviewSpeciesNoGroupInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'None of their records shares a voucher, sample code or haplotype with a record of another marker, so they start unchecked. One specimen per species checks the most complete records of each species.'**
+  String get reviewSpeciesNoGroupInfo;
+
+  /// No description provided for @reviewNoGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'No specimen has records of different markers with the same voucher, sample code or haplotype, so the review starts with one specimen per species.'**
+  String get reviewNoGroups;
+
+  /// No description provided for @searchStepSummaries.
+  ///
+  /// In en, this message translates to:
+  /// **'Record details (NCBI)'**
+  String get searchStepSummaries;
+
+  /// No description provided for @searchStepSpecimens.
+  ///
+  /// In en, this message translates to:
+  /// **'Specimens'**
+  String get searchStepSpecimens;
+
+  /// No description provided for @searchStepQuerying.
+  ///
+  /// In en, this message translates to:
+  /// **'querying NCBI…'**
+  String get searchStepQuerying;
+
+  /// No description provided for @searchStepFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} record(s) found'**
+  String searchStepFound(String n);
+
+  /// No description provided for @searchStepReading.
+  ///
+  /// In en, this message translates to:
+  /// **'{read}/{total} records read'**
+  String searchStepReading(String read, String total);
+
+  /// No description provided for @searchStepSummariesDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{records} records · {species} species'**
+  String searchStepSummariesDone(String records, String species);
+
+  /// No description provided for @searchStepBoldRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'searching public records…'**
+  String get searchStepBoldRunning;
+
+  /// No description provided for @searchStepBoldDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{only} only in BOLD · {shared} also in GenBank'**
+  String searchStepBoldDone(String only, String shared);
+
+  /// No description provided for @searchStepBoldFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'could not be searched'**
+  String get searchStepBoldFailed;
+
+  /// No description provided for @searchStepSpecimensDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{shared} shared across markers · {species} species'**
+  String searchStepSpecimensDone(String shared, String species);
+
+  /// No description provided for @searchStepNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'nothing found'**
+  String get searchStepNothing;
+
+  /// No description provided for @reviewViewSpecimens.
+  ///
+  /// In en, this message translates to:
+  /// **'Specimens ({n})'**
+  String reviewViewSpecimens(String n);
+
+  /// No description provided for @reviewViewSpecies.
+  ///
+  /// In en, this message translates to:
+  /// **'By species ({n})'**
+  String reviewViewSpecies(String n);
+
+  /// No description provided for @reviewSharedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared only ({n})'**
+  String reviewSharedOnly(String n);
+
+  /// No description provided for @reviewSharedOnlyInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows only the specimens whose records of different markers share a voucher, sample code or haplotype.'**
+  String get reviewSharedOnlyInfo;
+
+  /// No description provided for @reviewSpeciesTap.
+  ///
+  /// In en, this message translates to:
+  /// **'Click a species to see its specimens.'**
+  String get reviewSpeciesTap;
+
+  /// No description provided for @reviewColSpecimens.
+  ///
+  /// In en, this message translates to:
+  /// **'Specimens'**
+  String get reviewColSpecimens;
+
+  /// No description provided for @reviewColShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared'**
+  String get reviewColShared;
+
+  /// No description provided for @reviewColComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'All markers'**
+  String get reviewColComplete;
+
+  /// No description provided for @reviewColChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked'**
+  String get reviewColChecked;
+
+  /// No description provided for @searchStepFoundOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{found} of {total} records (search limit)'**
+  String searchStepFoundOf(String found, String total);
+
+  /// No description provided for @reviewTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'The search was cut at its limit: {markers}. Records beyond it are missing; search a lower rank (a family, a genus) to get them all.'**
+  String reviewTruncated(String markers);
+
+  /// No description provided for @reviewTruncatedMarker.
+  ///
+  /// In en, this message translates to:
+  /// **'{marker} {kept} of {total}'**
+  String reviewTruncatedMarker(String marker, String kept, String total);
+
+  /// No description provided for @settingsCache.
+  ///
+  /// In en, this message translates to:
+  /// **'GenBank cache'**
+  String get settingsCache;
+
+  /// No description provided for @cacheMeasuring.
+  ///
+  /// In en, this message translates to:
+  /// **'Measuring…'**
+  String get cacheMeasuring;
+
+  /// No description provided for @cacheUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'{files} record(s) · {size}'**
+  String cacheUsage(String files, String size);
+
+  /// No description provided for @cacheClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get cacheClear;
+
+  /// No description provided for @cacheClearInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletes the GenBank records kept from earlier downloads (they are reused for 7 days, then deleted). Records are downloaded again when needed.'**
+  String get cacheClearInfo;
+
+  /// No description provided for @reviewTitleRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Review records before importing'**
+  String get reviewTitleRecords;
+
+  /// No description provided for @reviewFoundRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} records found · {query}'**
+  String reviewFoundRecords(String n, String query);
+
+  /// No description provided for @specimenLinkToSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Specimen, voucher or marker'**
+  String get specimenLinkToSearch;
+
+  /// No description provided for @uiFetched.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetched {fetched}/{requested} records'**
+  String uiFetched(String fetched, String requested);
+
+  /// No description provided for @uiAlreadyLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} already loaded'**
+  String uiAlreadyLoaded(String n);
+
+  /// No description provided for @uiLoadedFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded {records} record(s) from {files} file(s)'**
+  String uiLoadedFiles(String records, String files);
+
+  /// No description provided for @uiLoadedFasta.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded {files} file(s), {sequences} sequence(s)'**
+  String uiLoadedFasta(String files, String sequences);
+
+  /// No description provided for @uiNoGenomes.
+  ///
+  /// In en, this message translates to:
+  /// **'No records found for {taxon}'**
+  String uiNoGenomes(String taxon);
+
+  /// No description provided for @uiFoundGenomes.
+  ///
+  /// In en, this message translates to:
+  /// **'Found {n} genome(s) ({complete} complete); review before importing'**
+  String uiFoundGenomes(String n, String complete);
+
+  /// No description provided for @uiNoMarkers.
+  ///
+  /// In en, this message translates to:
+  /// **'No records of {genes} found for {taxon}'**
+  String uiNoMarkers(String genes, String taxon);
+
+  /// No description provided for @uiFoundMarkers.
+  ///
+  /// In en, this message translates to:
+  /// **'Found {n} record(s): {counts}'**
+  String uiFoundMarkers(String n, String counts);
+
+  /// No description provided for @uiBoldFound.
+  ///
+  /// In en, this message translates to:
+  /// **'BOLD: {only} only in BOLD, {shared} also in GenBank'**
+  String uiBoldFound(String only, String shared);
+
+  /// No description provided for @uiBoldFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'BOLD could not be searched'**
+  String get uiBoldFailed;
+
+  /// No description provided for @uiTaxonomyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Taxonomy fetched: {ok}/{total} species'**
+  String uiTaxonomyDone(String ok, String total);
+
+  /// No description provided for @uiTaxonomyMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} not found'**
+  String uiTaxonomyMissing(String n);
+
+  /// No description provided for @uiSalveBrazil.
+  ///
+  /// In en, this message translates to:
+  /// **'SALVE only assesses species of the Brazilian fauna'**
+  String get uiSalveBrazil;
+
+  /// No description provided for @uiUniqueNames.
+  ///
+  /// In en, this message translates to:
+  /// **'{names} unique names for {records} records'**
+  String uiUniqueNames(String names, String records);
+
+  /// No description provided for @uiSpeciesIdDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{disagree} of {total} record(s) may be misidentified'**
+  String uiSpeciesIdDone(String disagree, String total);
+
+  /// No description provided for @uiBarcodesDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{named} of {total} barcode(s) matched a species at ≥ {identity} %'**
+  String uiBarcodesDone(String named, String total, String identity);
+
+  /// No description provided for @uiAlignedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Aligned {ok} of {total} marker(s)'**
+  String uiAlignedDone(String ok, String total);
+
+  /// No description provided for @uiTrimmedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Trimmed {ok} of {total} marker(s)'**
+  String uiTrimmedDone(String ok, String total);
+
+  /// No description provided for @uiFromCache.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} from the cache'**
+  String uiFromCache(String n);
+
+  /// No description provided for @uiSaturationWhole.
+  ///
+  /// In en, this message translates to:
+  /// **'All sites of {loci} loci: {saturated} saturated'**
+  String uiSaturationWhole(String loci, String saturated);
+
+  /// No description provided for @uiRecommendation.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommendation: {what}'**
+  String uiRecommendation(String what);
+
+  /// No description provided for @uiMatrixDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{taxa} taxa × {sites} sites · {partitions} partition(s)'**
+  String uiMatrixDone(String taxa, String sites, String partitions);
+
+  /// No description provided for @uiTreeDone.
+  ///
+  /// In en, this message translates to:
+  /// **'ML tree done'**
+  String get uiTreeDone;
+
+  /// No description provided for @uiBootstraps.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} bootstrap replicates'**
+  String uiBootstraps(String n);
+
+  /// No description provided for @uiBothDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Both trees done'**
+  String get uiBothDone;
+
+  /// No description provided for @uiOneFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'One analysis failed'**
+  String get uiOneFailed;
+
+  /// No description provided for @uiDelimDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} delimitation(s)'**
+  String uiDelimDone(String n);
+
+  /// No description provided for @uiFailedN.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} failed'**
+  String uiFailedN(String n);
+
+  /// No description provided for @uiNotCoding.
+  ///
+  /// In en, this message translates to:
+  /// **'not protein-coding (skipped in {mode} mode)'**
+  String uiNotCoding(String mode);
+
+  /// No description provided for @uiModeCodon.
+  ///
+  /// In en, this message translates to:
+  /// **'codon-aware'**
+  String get uiModeCodon;
+
+  /// No description provided for @uiModeAmino.
+  ///
+  /// In en, this message translates to:
+  /// **'amino-acid'**
+  String get uiModeAmino;
+
+  /// No description provided for @uiCheckingFrame.
+  ///
+  /// In en, this message translates to:
+  /// **'checking frame and orientation'**
+  String get uiCheckingFrame;
+
+  /// No description provided for @uiCdsValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'CDS validation'**
+  String get uiCdsValidation;
+
+  /// No description provided for @uiBackTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'back-translation'**
+  String get uiBackTranslation;
+
+  /// No description provided for @uiReadingTrimmed.
+  ///
+  /// In en, this message translates to:
+  /// **'reading the trimmed alignment'**
+  String get uiReadingTrimmed;
+
+  /// No description provided for @uiSpeciesN.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} species'**
+  String uiSpeciesN(String n);
+
+  /// No description provided for @uiSeqLen.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} seq · {length} {unit}'**
+  String uiSeqLen(String n, String length, String unit);
+
+  /// No description provided for @uiReused.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} result(s) reused from the cache'**
+  String uiReused(String n);
+
+  /// No description provided for @uiNothingTrimmed.
+  ///
+  /// In en, this message translates to:
+  /// **'no column removed (nothing to trim for this method)'**
+  String get uiNothingTrimmed;
+
+  /// No description provided for @uiColumnsRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} column(s) removed'**
+  String uiColumnsRemoved(String n);
+
+  /// No description provided for @exitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Close SPLACE?'**
+  String get exitTitle;
+
+  /// No description provided for @exitUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'This project has unsaved changes.'**
+  String get exitUnsaved;
+
+  /// No description provided for @exitBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'A step is running ({task}); closing stops it.'**
+  String exitBusy(String task);
+
+  /// No description provided for @exitSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and close'**
+  String get exitSave;
+
+  /// No description provided for @exitDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Close without saving'**
+  String get exitDiscard;
+
+  /// No description provided for @exitClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get exitClose;
+
+  /// No description provided for @recoverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recover the unsaved project?'**
+  String get recoverTitle;
+
+  /// No description provided for @recoverBody.
+  ///
+  /// In en, this message translates to:
+  /// **'SPLACE was closed with unsaved changes ({time}, {items} records and files). Recover it, or discard these changes?'**
+  String recoverBody(String time, String items);
+
+  /// No description provided for @recoverOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Recover'**
+  String get recoverOpen;
+
+  /// No description provided for @recoverDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get recoverDiscard;
+
+  /// No description provided for @unsavedWillBeLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Its unsaved changes will be lost.'**
+  String get unsavedWillBeLost;
+
+  /// No description provided for @runElapsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{what} · elapsed {elapsed}'**
+  String runElapsed(String what, String elapsed);
+
+  /// No description provided for @mrbayesInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Bayesian inference by Markov chain Monte Carlo (MrBayes 3.2; Ronquist et al. 2012). Several independent runs, each with heated chains, sample trees and parameters; the majority-rule consensus of the trees kept after the burn-in is the result, with posterior probabilities as branch support. The runs agree when the average standard deviation of split frequencies (ASDSF) is below 0.01, the PSRF of the parameters is close to 1 and their ESS is above 200.'**
+  String get mrbayesInfo;
+
+  /// No description provided for @mrbayesModelsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Substitution models'**
+  String get mrbayesModelsHeading;
+
+  /// No description provided for @mrbayesModelFinder.
+  ///
+  /// In en, this message translates to:
+  /// **'ModelFinder, among the models MrBayes has'**
+  String get mrbayesModelFinder;
+
+  /// No description provided for @mrbayesModelFinderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'IQ-TREE chooses the scheme and the model of each partition with --mset mrbayes (JC, F81, K80, HKY, SYM, GTR with +I and +G), as PartitionFinder does for MrBayes.'**
+  String get mrbayesModelFinderBody;
+
+  /// No description provided for @mrbayesFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'One model for every partition'**
+  String get mrbayesFixed;
+
+  /// No description provided for @mrbayesFixedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The same model in each partition, with its parameters estimated separately (unlinked).'**
+  String get mrbayesFixedBody;
+
+  /// No description provided for @mrbayesGenerations.
+  ///
+  /// In en, this message translates to:
+  /// **'Generations'**
+  String get mrbayesGenerations;
+
+  /// No description provided for @mrbayesRuns.
+  ///
+  /// In en, this message translates to:
+  /// **'Independent runs'**
+  String get mrbayesRuns;
+
+  /// No description provided for @mrbayesRunsInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Two or more runs are needed to check convergence (ASDSF, PSRF).'**
+  String get mrbayesRunsInfo;
+
+  /// No description provided for @mrbayesChains.
+  ///
+  /// In en, this message translates to:
+  /// **'Chains per run'**
+  String get mrbayesChains;
+
+  /// No description provided for @mrbayesSampleFreq.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample every (generations)'**
+  String get mrbayesSampleFreq;
+
+  /// No description provided for @mrbayesBurnin.
+  ///
+  /// In en, this message translates to:
+  /// **'Burn-in'**
+  String get mrbayesBurnin;
+
+  /// No description provided for @mrbayesStopRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop when the runs agree'**
+  String get mrbayesStopRule;
+
+  /// No description provided for @mrbayesStopRuleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'MrBayes stops before the last generation once the ASDSF falls below {value}.'**
+  String mrbayesStopRuleBody(String value);
+
+  /// No description provided for @runMrbayes.
+  ///
+  /// In en, this message translates to:
+  /// **'Run MrBayes'**
+  String get runMrbayes;
+
+  /// No description provided for @mrbayesRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Bayesian inference (MrBayes)'**
+  String get mrbayesRunning;
+
+  /// No description provided for @uiMrbayesDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Bayesian tree done'**
+  String get uiMrbayesDone;
+
+  /// No description provided for @datingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Molecular dating'**
+  String get datingTitle;
+
+  /// No description provided for @datingInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Divergence times of a tree from step 7 with calibrated nodes. MCMCtree (PAML; Yang 2007) estimates them by Bayesian MCMC on the fixed topology, with soft bounds and a strict or relaxed clock; with the approximate likelihood (dos Reis & Yang 2011) BASEML first computes the gradient and Hessian of the branch lengths. r8s (Sanderson 2003) uses the branch lengths of the tree, by penalized likelihood (rates change among branches, the smoothing chosen by cross-validation) or a strict clock (Langley–Fitch). The tree is rooted on the outgroup. Ages are in millions of years (Ma).'**
+  String get datingInfo;
+
+  /// No description provided for @datingTree.
+  ///
+  /// In en, this message translates to:
+  /// **'Tree to date'**
+  String get datingTree;
+
+  /// No description provided for @datingNeedsTree.
+  ///
+  /// In en, this message translates to:
+  /// **'Infer a tree first (7a, 7b or 7d).'**
+  String get datingNeedsTree;
+
+  /// No description provided for @datingMcmctreeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Bayesian dating on the topology, with the 95% HPD interval of each age.'**
+  String get datingMcmctreeBody;
+
+  /// No description provided for @datingR8sBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Penalized likelihood or a strict clock on the branch lengths of the tree.'**
+  String get datingR8sBody;
+
+  /// No description provided for @datingCalibrations.
+  ///
+  /// In en, this message translates to:
+  /// **'Calibrations'**
+  String get datingCalibrations;
+
+  /// No description provided for @datingCalibrationsInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Each calibrated node is the most recent common ancestor of two tips. Give a minimum and/or a maximum age (Ma), from fossils or another dated study; the same value in both fixes the age. MCMCtree uses them as soft bounds (2.5% tails) and needs a maximum for the root; r8s needs a fixed age or a maximum on at least one node.'**
+  String get datingCalibrationsInfo;
+
+  /// No description provided for @datingNoCalibrations.
+  ///
+  /// In en, this message translates to:
+  /// **'No calibration yet.'**
+  String get datingNoCalibrations;
+
+  /// No description provided for @datingAddCalibration.
+  ///
+  /// In en, this message translates to:
+  /// **'Add calibration'**
+  String get datingAddCalibration;
+
+  /// No description provided for @datingAddRoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Calibrate the root'**
+  String get datingAddRoot;
+
+  /// No description provided for @datingNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Node'**
+  String get datingNode;
+
+  /// No description provided for @datingTipA.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip A'**
+  String get datingTipA;
+
+  /// No description provided for @datingTipB.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip B'**
+  String get datingTipB;
+
+  /// No description provided for @datingMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum (Ma)'**
+  String get datingMin;
+
+  /// No description provided for @datingMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum (Ma)'**
+  String get datingMax;
+
+  /// No description provided for @datingClock.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock model'**
+  String get datingClock;
+
+  /// No description provided for @datingClockStrict.
+  ///
+  /// In en, this message translates to:
+  /// **'Strict clock'**
+  String get datingClockStrict;
+
+  /// No description provided for @datingClockIndependent.
+  ///
+  /// In en, this message translates to:
+  /// **'Independent rates (log-normal)'**
+  String get datingClockIndependent;
+
+  /// No description provided for @datingClockCorrelated.
+  ///
+  /// In en, this message translates to:
+  /// **'Correlated rates'**
+  String get datingClockCorrelated;
+
+  /// No description provided for @datingRootMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum root age (Ma)'**
+  String get datingRootMax;
+
+  /// No description provided for @datingRootMaxInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Used when no calibration bounds the root (MCMCtree\'s RootAge).'**
+  String get datingRootMaxInfo;
+
+  /// No description provided for @datingTimeUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Time unit (Ma)'**
+  String get datingTimeUnit;
+
+  /// No description provided for @datingTimeUnitInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'MCMCtree works in this unit (100: one unit is 100 million years) so the root age is near 1, as its default priors expect. The rate prior is centred on the mean root-to-tip distance of the tree divided by the root age.'**
+  String get datingTimeUnitInfo;
+
+  /// No description provided for @datingSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Samples'**
+  String get datingSamples;
+
+  /// No description provided for @datingApproximate.
+  ///
+  /// In en, this message translates to:
+  /// **'Approximate likelihood'**
+  String get datingApproximate;
+
+  /// No description provided for @datingApproximateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'BASEML computes the gradient and Hessian of the branch lengths, then the MCMC uses them (usedata 3, then 2): much faster than the exact likelihood, with nearly the same ages.'**
+  String get datingApproximateBody;
+
+  /// No description provided for @datingR8sMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Method'**
+  String get datingR8sMethod;
+
+  /// No description provided for @datingR8sPl.
+  ///
+  /// In en, this message translates to:
+  /// **'Penalized likelihood (PL)'**
+  String get datingR8sPl;
+
+  /// No description provided for @datingR8sLf.
+  ///
+  /// In en, this message translates to:
+  /// **'Strict clock (Langley–Fitch)'**
+  String get datingR8sLf;
+
+  /// No description provided for @datingCrossValidate.
+  ///
+  /// In en, this message translates to:
+  /// **'Smoothing by cross-validation'**
+  String get datingCrossValidate;
+
+  /// No description provided for @datingCrossValidateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'r8s tries smoothing values from 0.1 to 316 and keeps the one with the smallest prediction error when each tip is left out.'**
+  String get datingCrossValidateBody;
+
+  /// No description provided for @datingSmoothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Smoothing'**
+  String get datingSmoothing;
+
+  /// No description provided for @runDating.
+  ///
+  /// In en, this message translates to:
+  /// **'Date the tree'**
+  String get runDating;
+
+  /// No description provided for @datingRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Molecular dating'**
+  String get datingRunning;
+
+  /// No description provided for @datingNeedsMcmctree.
+  ///
+  /// In en, this message translates to:
+  /// **'MCMCtree needs at least one calibration and a maximum for the root (a root calibration or the maximum root age).'**
+  String get datingNeedsMcmctree;
+
+  /// No description provided for @datingNeedsR8s.
+  ///
+  /// In en, this message translates to:
+  /// **'r8s needs at least one calibration with a fixed age or a maximum.'**
+  String get datingNeedsR8s;
+
+  /// No description provided for @datingRootAge.
+  ///
+  /// In en, this message translates to:
+  /// **'root {age} Ma'**
+  String datingRootAge(String age);
+
+  /// No description provided for @datingHpd.
+  ///
+  /// In en, this message translates to:
+  /// **'95% HPD {low}–{high} Ma'**
+  String datingHpd(String low, String high);
+
+  /// No description provided for @uiDatingDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{program}: root {age} Ma'**
+  String uiDatingDone(String program, String age);
+
+  /// No description provided for @treeKindDated.
+  ///
+  /// In en, this message translates to:
+  /// **'dated tree ({program}, Ma)'**
+  String treeKindDated(String program);
+
+  /// No description provided for @treeStageMcmc.
+  ///
+  /// In en, this message translates to:
+  /// **'MCMC'**
+  String get treeStageMcmc;
+
+  /// No description provided for @treeStageSummaries.
+  ///
+  /// In en, this message translates to:
+  /// **'Summaries'**
+  String get treeStageSummaries;
+
+  /// No description provided for @treeDetailGeneration.
+  ///
+  /// In en, this message translates to:
+  /// **'MCMC: generation {done} of {total}'**
+  String treeDetailGeneration(String done, String total);
+
+  /// No description provided for @treeDetailMcmcStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting the chains'**
+  String get treeDetailMcmcStart;
+
+  /// No description provided for @treeDetailSummaries.
+  ///
+  /// In en, this message translates to:
+  /// **'Summarizing the samples (sump, sumt)'**
+  String get treeDetailSummaries;
+
+  /// No description provided for @uiNoGenBankRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'No GenBank records found in the selected files'**
+  String get uiNoGenBankRecords;
+
+  /// No description provided for @reviewTitleAccessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Review records before downloading'**
+  String get reviewTitleAccessions;
+
+  /// No description provided for @reviewFoundAccessions.
+  ///
+  /// In en, this message translates to:
+  /// **'NCBI found {n} of {total} accession(s); choose which to download'**
+  String reviewFoundAccessions(String n, String total);
+
+  /// No description provided for @reviewTitleFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Review records before adding'**
+  String get reviewTitleFiles;
+
+  /// No description provided for @reviewFoundFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} record(s) in {files} GenBank file(s); choose which to add'**
+  String reviewFoundFiles(String n, String files);
+
+  /// No description provided for @reviewColLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get reviewColLength;
+
+  /// No description provided for @orgModeLoci.
+  ///
+  /// In en, this message translates to:
+  /// **'Loci (sample and marker in the header)'**
+  String get orgModeLoci;
+
+  /// No description provided for @orgModeBarcodes.
+  ///
+  /// In en, this message translates to:
+  /// **'DNA barcodes (one specimen per sequence)'**
+  String get orgModeBarcodes;
+
+  /// No description provided for @orgModeInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Loci: each header holds the sample and the marker, and a sample can have several markers. DNA barcodes: each sequence is one specimen to identify, all of one marker; the header is only its name.'**
+  String get orgModeInfo;
+
+  /// No description provided for @orgBarcodesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DNA barcodes'**
+  String get orgBarcodesTitle;
+
+  /// No description provided for @orgBarcodesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Each sequence is one specimen; its header is only its name (the first word) and nothing else is read from it. Give the marker of the barcodes and check the length of the sequences.'**
+  String get orgBarcodesIntro;
+
+  /// No description provided for @orgBarcodesSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} specimen(s) · {marker}'**
+  String orgBarcodesSummary(String n, String marker);
+
+  /// No description provided for @orgBarcodesApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {n} barcode(s)'**
+  String orgBarcodesApply(String n);
+
+  /// No description provided for @orgBarcodesMarker.
+  ///
+  /// In en, this message translates to:
+  /// **'Marker'**
+  String get orgBarcodesMarker;
+
+  /// No description provided for @orgBarcodesMarkerInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'The marker of every sequence (COI for animals, matK or rbcL for plants, ITS for fungi); it decides whether BOLD is searched in the identification.'**
+  String get orgBarcodesMarkerInfo;
+
+  /// No description provided for @orgBarcodesSequences.
+  ///
+  /// In en, this message translates to:
+  /// **'Sequences'**
+  String get orgBarcodesSequences;
+
+  /// No description provided for @orgBarcodesMean.
+  ///
+  /// In en, this message translates to:
+  /// **'Mean length'**
+  String get orgBarcodesMean;
+
+  /// No description provided for @orgBarcodesMedian.
+  ///
+  /// In en, this message translates to:
+  /// **'Median'**
+  String get orgBarcodesMedian;
+
+  /// No description provided for @orgBarcodesRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortest–longest'**
+  String get orgBarcodesRange;
+
+  /// No description provided for @orgBarcodesFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get orgBarcodesFiles;
+
+  /// No description provided for @orgBarcodesRepeated.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} name(s) appear in more than one sequence: only the longest of each is kept.'**
+  String orgBarcodesRepeated(String n);
+
+  /// No description provided for @orgBarcodesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} sequence(s) are shorter than half the mean ({min} bp) and may be partial.'**
+  String orgBarcodesShort(String n, String min);
+
+  /// No description provided for @orgBarcodesSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the headers'**
+  String get orgBarcodesSearch;
+
+  /// No description provided for @orgBarcodesColN.
+  ///
+  /// In en, this message translates to:
+  /// **'#'**
+  String get orgBarcodesColN;
+
+  /// No description provided for @orgBarcodesColHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Header'**
+  String get orgBarcodesColHeader;
+
+  /// No description provided for @orgBarcodesColFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get orgBarcodesColFile;
+
+  /// No description provided for @orgBarcodesColLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get orgBarcodesColLength;
+
+  /// No description provided for @orgBarcodesColVsMean.
+  ///
+  /// In en, this message translates to:
+  /// **'vs. mean'**
+  String get orgBarcodesColVsMean;
+
+  /// No description provided for @exampleBarcodingFish.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcoding (fishes)'**
+  String get exampleBarcodingFish;
+
+  /// No description provided for @exampleBarcodingPlants.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcoding (plants)'**
+  String get exampleBarcodingPlants;
+
+  /// No description provided for @orgMinLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum length'**
+  String get orgMinLength;
+
+  /// No description provided for @orgMinLengthInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Sequences shorter than this, in bases (gaps not counted), are left out when you confirm. Empty or 0 keeps every sequence.'**
+  String get orgMinLengthInfo;
+
+  /// No description provided for @orgMinLengthNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No minimum: every sequence is kept.'**
+  String get orgMinLengthNone;
+
+  /// No description provided for @orgBelowMin.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} sequence(s) shorter than {min} bp will be left out.'**
+  String orgBelowMin(String n, String min);
+
+  /// No description provided for @orgMeanLine.
+  ///
+  /// In en, this message translates to:
+  /// **'mean {n} bp'**
+  String orgMeanLine(String n);
+
+  /// No description provided for @orgMinLine.
+  ///
+  /// In en, this message translates to:
+  /// **'min. {n} bp'**
+  String orgMinLine(String n);
+
+  /// No description provided for @orgBarcodesSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of {total} selected · {marker}'**
+  String orgBarcodesSelected(String n, String total, String marker);
+
+  /// No description provided for @orgBarcodesAllInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Turns every sequence on or off.'**
+  String get orgBarcodesAllInfo;
+
+  /// No description provided for @orgBarcodesSearchInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows only the sequences whose header or file contains this text. It only filters the list: what is on or off does not change.'**
+  String get orgBarcodesSearchInfo;
+
+  /// No description provided for @orgDelimitersOtherInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Other characters that separate the parts of the headers, typed together (for example #+). The buttons beside it add or remove the common ones.'**
+  String get orgDelimitersOtherInfo;
+
+  /// No description provided for @orgFindSampleInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows only the samples whose name contains this text. To rename a sample, click its name in the list.'**
+  String get orgFindSampleInfo;
+
+  /// No description provided for @orgDuplicatesInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'When a sample has more than one sequence of the same marker, which one is kept.'**
+  String get orgDuplicatesInfo;
+
+  /// No description provided for @reviewSearchInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows only the records whose accession, species or description contain this text. It only filters the table: the selection does not change.'**
+  String get reviewSearchInfo;
+
+  /// No description provided for @specimenSearchInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows only the specimens whose name, species, voucher or accession contain this text. It only filters the table.'**
+  String get specimenSearchInfo;
+
+  /// No description provided for @orgKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept'**
+  String get orgKept;
+
+  /// No description provided for @orgMinLineOut.
+  ///
+  /// In en, this message translates to:
+  /// **'min. {min} bp · {n} left out'**
+  String orgMinLineOut(String min, String n);
+
+  /// No description provided for @taxRefseqMarkersOff.
+  ///
+  /// In en, this message translates to:
+  /// **'RefSeq holds reference genomes and transcripts, not the individual marker sequences (COI, 12S…): it is off in this mode.'**
+  String get taxRefseqMarkersOff;
+
+  /// No description provided for @trimCaseCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'for comparison'**
+  String get trimCaseCompare;
+
+  /// No description provided for @trimExampleChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'The example shows your choice:'**
+  String get trimExampleChoice;
+
+  /// No description provided for @trimCaseDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'default'**
+  String get trimCaseDefault;
+
+  /// No description provided for @trimExampleDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing chosen yet: the example shows the default,'**
+  String get trimExampleDefault;
 }
 
 class _AppLocalizationsDelegate

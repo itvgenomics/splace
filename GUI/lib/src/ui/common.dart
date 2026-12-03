@@ -6,6 +6,23 @@ import '../../l10n/app_localizations.dart';
 import '../core/saturation.dart';
 import '../state/project_controller.dart';
 
+// The steps of the controller live in extensions (state/controller_*.dart):
+// every screen that reaches the controller through [ProjectScope] sees them.
+export '../state/project_controller.dart'
+    show
+        AlignmentSteps,
+        DelimitationSteps,
+        FastaData,
+        Identification,
+        LoadData,
+        MarkerSteps,
+        MatrixSteps,
+        ProjectFileX,
+        SaturationSteps,
+        SpecimenSteps,
+        TreeSteps,
+        TrimmingSteps;
+
 const appVersion = '4.2.2';
 /// The project's repository (the organization's, not a personal fork).
 const githubUrl = 'https://github.com/itvgenomics/splace';

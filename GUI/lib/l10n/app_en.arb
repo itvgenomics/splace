@@ -38,16 +38,12 @@
   "splashStart": "Start App",
   "splashStep1": "Load genomes or individual markers (COI, 12S, CYTB…) from NCBI, or local GenBank and FASTA files. [[SynGenes]] builds the marker searches from every synonym of each gene and standardizes the marker names for the next steps.",
   "splashStep2": "Inspect imported records, refine species names and recover taxonomy from GBIF, NCBI or SALVE with [[dataFishing]] before marker selection.",
-  "splashStep3": "Choose which feature types (CDS, rRNA, tRNA) enter the analysis, or show SPLACE where FASTA headers keep the sample and locus names.",
-  "splashStep4": "Pick the markers for the matrix and review missing and duplicated sequences in the gene presence and length heatmaps.",
   "splashStep5": "Align each marker with [[MAFFT]] and trim it with [[trimAl]] or [[ClipKIT]], keeping whole codons in protein-coding loci.",
   "splashStep6": "Test substitution saturation of each coding gene at each codon position with [[PhyKIT]] and decide which positions to keep.",
   "splashStep7": "Concatenate the aligned loci into a supermatrix and export NEXUS, PHYLIP and partition files, optionally split by codon position.",
   "splashStep8": "Estimate the maximum-likelihood phylogeny with [[IQ-TREE 3|IQ-TREE]] or [[RAxML-NG]], with branch support and optional per-gene trees, and delimit species with [[mPTP]], [[GMYC]], [[ASAP]] and [[ABGD]].",
   "step1": "Load Data",
   "step2": "Loaded Records",
-  "step3": "Feature Types",
-  "step4": "Select Markers",
   "step5": "Sequence Alignment",
   "step6": "Saturation Test",
   "step7": "Concatenate and NEXUS",
@@ -66,22 +62,11 @@
   "tipMixedBody": "sample and locus in the **same header** (>Bufo_bufo_COI) or **NCBI tags** ([gene=COX1]).",
   "tipAlignedTitle": "Already aligned?",
   "tipAlignedBody": "You can **skip MAFFT** in step 4 and go straight to trimming, saturation and trees.",
-  "optionN": "Option {n}",
-  "@optionN": {
-    "placeholders": {
-      "n": {
-        "type": "String"
-      }
-    }
-  },
   "filesTitle": "Use local FASTA files",
   "filesInfo": "Import .fasta, .fas, .fa or .fna files that are already on your computer.",
   "filesBody": "Import your own .fasta, .fas, .fa or .fna files from disk.",
   "filesDrop": "Drag and drop FASTA files or folders here",
   "filesBrowse": "or click to browse (.fasta, .fas, .fa, .fna)",
-  "folderTitle": "Import a whole folder",
-  "folderInfo": "Reads every FASTA file inside the folder and its subfolders.",
-  "folderBody": "Useful for hundreds of files, one per sample.",
   "addFolder": "Choose folder",
   "inputSummary": "{files} files · {sequences} sequences loaded",
   "@inputSummary": {
@@ -130,14 +115,6 @@
   "colLocus": "Locus",
   "colLength": "Length",
   "step3Intro": "Choose where the sample name and the locus name come from. The preview and the table in step 2 update as you type.",
-  "fieldN": "Field {n}",
-  "@fieldN": {
-    "placeholders": {
-      "n": {
-        "type": "String"
-      }
-    }
-  },
   "sampleField": "Sample name",
   "sampleFieldInfo": "Becomes the sequence name in every locus file, so it must be identical across loci for concatenation.",
   "locusField": "Locus name",
@@ -155,7 +132,6 @@
   "previewLabel": "Preview",
   "optionsKicker": "Options",
   "duplicates": "Duplicates and names",
-  "duplicatesInfo": "What to do when the same sample has the same locus more than once (e.g. inverted-repeat copies in plastomes).",
   "dupLongest": "Keep longest",
   "dupMostComplete": "Keep fewest N/gaps",
   "dupFirst": "Keep first",
@@ -166,14 +142,6 @@
   "selectNone": "None",
   "sharedOnly": "Shared Only",
   "missingTitle": "Missing markers",
-  "missingIn": "missing in {n} sample(s)",
-  "@missingIn": {
-    "placeholders": {
-      "n": {
-        "type": "String"
-      }
-    }
-  },
   "duplicatesTitle": "Duplicate markers",
   "duplicatedIn": "duplicated in {n} sample(s)",
   "@duplicatedIn": {
@@ -188,43 +156,237 @@
   "unassignedTitle": "Records without sample or locus",
   "missingSample": "no sample",
   "missingLocus": "no locus",
-  "useLoci": "Use {n} markers",
-  "@useLoci": {
+  "exportLoci": "Export FASTA per locus…",
+  "heatmapTitle": "Gene Presence Heatmap",
+  "markerCoverageLegend": "Samples with the marker",
+  "foldShow": "Show",
+  "foldHide": "Hide",
+  "missingSummary": "{n} selected marker(s) missing in some samples",
+  "@missingSummary": {
     "placeholders": {
       "n": {
         "type": "String"
       }
     }
   },
-  "exportLoci": "Export FASTA per locus…",
-  "heatmapTitle": "Gene Presence Heatmap",
-  "heatmapAbsent": "Absent",
-  "heatmapPresent": "Present",
-  "matrixSummary": "{loci} markers × {samples} samples · {occupancy}% filled. Click a marker name to include or exclude it.",
-  "@matrixSummary": {
+  "dupFastaSummary": "{loci} marker(s) with more than one sequence per sample ({groups} case(s))",
+  "@dupFastaSummary": {
     "placeholders": {
       "loci": {
         "type": "String"
       },
-      "samples": {
-        "type": "String"
-      },
-      "occupancy": {
+      "groups": {
         "type": "String"
       }
     }
   },
+  "markerMinSamples": "Minimum",
+  "markerMinSamplesInfo": "Minimum of samples per marker. Drag the circle on the scale, use − / + or type the number: markers in fewer samples are turned off and locked (their switch is disabled); they come back when you lower the minimum.",
+  "markerMinSamplesOff": "{count} marker(s) in fewer than {min} samples turned off",
+  "@markerMinSamplesOff": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "missRemoveSample": "Remove sample",
+  "missRemoveSampleInfo": "Takes every piece of data of this sample out of the project (its GenBank record, or all its FASTA sequences, of every marker).",
+  "missRemoveSampleTitle": "Remove this sample?",
+  "missRemoveSampleBody": "Every piece of data of {name} leaves the project: its GenBank record, or all its FASTA sequences (every marker). Load it again to bring it back.",
+  "@missRemoveSampleBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missCoverageMarkerTip": "Samples that have this marker, out of all samples",
+  "missCoverageSampleTip": "Selected markers this sample has, out of the selected markers",
+  "dupSuggestion": "Suggested: the {length} bp copy.",
+  "@dupSuggestion": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "dupWhyIdentical": "The copies are identical: any one gives the same sequence (the longest is used).",
+  "dupWhyContained": "One copy lies inside the other (a fragment): the longest holds it all.",
+  "dupWhyDifferent": "The copies differ: the one closest in length to this gene in the other genomes is the likely real copy; check the annotation if in doubt.",
+  "dupWhyDifferentNoRef": "The copies differ and no other genome has this gene alone to compare with: the longest is used; check the annotation.",
+  "dupUseSuggestion": "Use suggestion",
+  "dupSuggestedTag": "suggested",
+  "dupApplySuggestions": "Apply suggestions ({count})",
+  "@dupApplySuggestions": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "dupAllSuggested": "all as suggested",
+  "dupApplyAll": "Apply all suggestions",
+  "dupPendingSuggestions": "{count} choice(s) differ from the suggestion. Apply them all at once or review each row below.",
+  "@dupPendingSuggestions": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "dupAllFollowSuggestion": "Every choice follows the suggestion; change any row below if you prefer another copy.",
+  "missStatMarkers": "Incomplete markers",
+  "missStatSamples": "Samples with gaps",
+  "missStatFixable": "Fixable in SPLACE",
+  "dupStatGenes": "Duplicated genes",
+  "dupStatGenomes": "Genomes affected",
+  "dupStatPending": "Different from the suggestion",
+  "dupHowToChoose": "How to choose between copies",
+  "dupBarTip": "Bar: length of each copy. Shaded band: length range of {gene} in the genomes with a single copy; line: their average. A copy inside the band is the expected size.",
+  "@dupBarTip": {
+    "placeholders": {
+      "gene": {}
+    }
+  },
+  "dupStatUndecided": "Awaiting your choice",
+  "dupBlockedNote": "{n} genome(s) still need a copy chosen. Alignment and the following steps stay locked until every duplicated gene has one.",
+  "@dupBlockedNote": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "dupChooseOne": "Choose a copy.",
+  "dupGuideAlign": "The alignment below each genome compares its copies with each other: red marks where their bases differ, dark blue where only one copy has sequence (the other is shorter or has a gap). Few differences: the copies are equivalent. Many: they are different genes (paralogue, pseudogene or wrong annotation); the identity to the reference genomes, on the right, shows which copy is the real one.",
+  "dupAligning": "Aligning the copies with MAFFT…",
+  "dupAlignFailed": "Could not align the copies: {error}",
+  "@dupAlignFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "dupAlignTitle": "Copies aligned with MAFFT (with {n} reference genome(s) with a single copy)",
+  "@dupAlignTitle": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "dupAlignTitleNoRef": "Copies aligned with MAFFT (no genome with a single copy to compare)",
+  "dupAlignSame": "same as reference",
+  "dupAlignDiffers": "differs",
+  "dupAlignGap": "gap",
+  "dupAlignReference": "reference",
+  "dupAlignCopy": "Copy {n} · {length} bp",
+  "@dupAlignCopy": {
+    "placeholders": {
+      "n": {},
+      "length": {}
+    }
+  },
+  "dupAlignStats": "{identity}% identical · covers {cover}%",
+  "@dupAlignStats": {
+    "placeholders": {
+      "identity": {},
+      "cover": {}
+    }
+  },
+  "dupCopyName": "{gene} · copy {n}",
+  "@dupCopyName": {
+    "placeholders": {
+      "gene": {},
+      "n": {}
+    }
+  },
+  "missDeselectMarker": "Deselect marker",
+  "missDeselectMarkerInfo": "Leaves {gene} out of the analysis; every sample stays.",
+  "@missDeselectMarkerInfo": {
+    "placeholders": {
+      "gene": {}
+    }
+  },
+  "missGuideTitle": "What to do with a gap",
+  "missGuideKeep": "Keep it",
+  "missGuideKeepInfo": "A few gaps are normal: with “Allow missing sequences” in step 6 the sample gets ‘?’ for that marker.",
+  "missGuideMarkerInfo": "When the marker is missing in many samples: the matrix loses that marker and keeps every sample.",
+  "missGuideSampleInfo": "When one sample lacks most markers: it adds little and takes all its data out of the project.",
+  "markerMinSamplesHint": "− / + : one sample less / more (or drag the circle)",
+  "markerBelowMinimumTip": "In fewer samples than the minimum ({min}): locked off. Lower the minimum to use it.",
+  "@markerBelowMinimumTip": {
+    "placeholders": {
+      "min": {}
+    }
+  },
+  "dupStatGenesDone": "Genes resolved",
+  "dupStatGenomesDone": "Genomes resolved",
+  "dupAlignLow": "low identity",
+  "dupAlignHigh": "identical to reference",
+  "dupAlignSameCopies": "same in the copies",
+  "dupAlignDiffCopies": "differs between the copies",
+  "dupAlignOnlyThis": "only in this copy",
+  "dupAlignReferences": "Reference genomes (one copy)",
+  "dupBetweenCopies": "Between the copies: {diff} different base(s) in {cols} position(s) compared ({pct}% identical); {only} position(s) in only one copy.",
+  "@dupBetweenCopies": {
+    "placeholders": {
+      "diff": {},
+      "cols": {},
+      "pct": {},
+      "only": {}
+    }
+  },
+  "dupReviewAgain": "Review again",
+  "dupReviewAgainInfo": "Unticks every chosen copy so you can choose them all again.",
+  "dupReviewAgainTitle": "Review the duplicated genes again?",
+  "dupReviewAgainBody": "The {n} copy choice(s) made are unticked and you choose each one again. Alignment and the following steps stay locked until then.",
+  "@dupReviewAgainBody": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "dupBasesShow": "Show the bases",
+  "dupBasesHide": "Hide the bases",
+  "dupDiffCount": "{n} difference(s)",
+  "@dupDiffCount": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "dupDiffNav": "difference {i} of {n}",
+  "@dupDiffNav": {
+    "placeholders": {
+      "i": {},
+      "n": {}
+    }
+  },
+  "dupDiffPrev": "Previous",
+  "dupDiffNext": "Next",
+  "dupDiffPrevInfo": "Go to the previous difference between the copies",
+  "dupDiffNextInfo": "Go to the next difference between the copies",
+  "dupNoDiff": "The copies have the same bases",
+  "dupAlignClickHint": "Click a track to see that position in the bases",
+  "dupBasePosition": "Position {pos}",
+  "@dupBasePosition": {
+    "placeholders": {
+      "pos": {}
+    }
+  },
+  "dupShowMore": "Show {n} more genome(s)",
+  "@dupShowMore": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "heatmapAbsent": "Absent",
+  "heatmapPresent": "Present",
   "panelMafft": "MAFFT Settings",
   "panelMafftBody": "Each marker is aligned separately; several markers run in parallel.",
   "mafftStrategy": "Alignment Method",
-  "directionLabel": "Sequence direction",
   "adjustDirection": "Fix reversed sequences",
   "panelTrimal": "Trimming (trimAl / ClipKIT)",
   "trimalMethod": "Trimming Mode",
-  "sequenceType": "Sequence Type",
   "codonAwareTrimming": "Keep the reading frame",
-  "codonAwareHint": "Removing single columns from protein-coding alignments shifts the reading frame and invalidates codon partitions and the saturation test.",
-  "panelRun": "Run Alignment",
   "panelRunBody": "Align all selected markers with MAFFT. Output is saved to {dir}.",
   "@panelRunBody": {
     "placeholders": {
@@ -233,8 +395,6 @@
       }
     }
   },
-  "runMafft": "Align (MAFFT)",
-  "runTrimal": "Trim (trimAl)",
   "useAsAlignment": "Input is already aligned",
   "colCoding": "Coding",
   "colFrame": "Reading frame",
@@ -251,38 +411,15 @@
   "recAminoAcids": "All three positions are saturated: at this divergence the nucleotides say little about the relationships. Align as amino acids (step 4b) or use slower markers.",
   "recUndetermined": "There are too few sites or sequence pairs to judge saturation. Keep all positions.",
   "applyPerLocus": "Use each gene's own result",
-  "concatenated": "Concatenated",
   "saturationHeatmapTitle": "Saturation by locus and codon position",
   "selectLocusHint": "Hover a cell to see its values; click a row to see its plots.",
   "verdictOk": "OK",
   "verdictModerate": "Moderate",
   "verdictSaturated": "Saturated",
   "verdictInsufficient": "Too little data",
-  "plotObservedVsCorrected": "Observed p vs {model} distance",
-  "@plotObservedVsCorrected": {
-    "placeholders": {
-      "model": {
-        "type": "String"
-      }
-    }
-  },
-  "plotTsTv": "Transitions and transversions vs {model} distance",
-  "@plotTsTv": {
-    "placeholders": {
-      "model": {
-        "type": "String"
-      }
-    }
-  },
-  "transitions": "Transitions",
-  "transversions": "Transversions",
   "metricSites": "Sites",
   "metricPairs": "Pairs",
   "metricMeanP": "Mean p",
-  "metricSlope": "Slope",
-  "metricTsTv": "Ts/Tv",
-  "metricIss": "Iss",
-  "metricUndefined": "Uncorrectable",
   "metricVerdict": "Verdict",
   "frameLabel": "codons start at base {frame}",
   "@frameLabel": {
@@ -344,19 +481,9 @@
   "excludedLabel": "Excluded",
   "outputFiles": "Output files",
   "openFolder": "Open folder",
-  "partitionPreview": "RAxML-NG partitions",
   "step8Intro": "Maximum-likelihood tree estimation from the concatenated supermatrix with IQ-TREE3 or RAxML-NG.",
   "outgroup": "Outgroup",
-  "outgroupInfo": "Selected species are written to the NEXUS file and used to root IQ-TREE and RAxML-NG trees.",
   "outgroupHint": "Search species…",
-  "engineN": "Engine {n}",
-  "@engineN": {
-    "placeholders": {
-      "n": {
-        "type": "String"
-      }
-    }
-  },
   "iqtreeInfo": "ModelFinder chooses the models (and can merge partitions); ultrafast bootstrap and SH-aLRT give support values.",
   "raxmlInfo": "RAxML-NG 2 chooses the models itself (MOOSE), adapts the search to how hard the alignment is and offers fast support measures. Like IQ-TREE it is a maximum-likelihood program (not Bayesian).",
   "model": "Substitution Model",
@@ -421,7 +548,7 @@
   "search": "Search",
   "accTitle": "Paste accession numbers",
   "accInfo": "Paste one or more known accessions and fetch those exact GenBank records from NCBI.",
-  "accBody": "Enter accession numbers separated by commas, spaces or line breaks.",
+  "accBody": "Paste or type accession numbers: commas, spaces and any other separator become line breaks, one accession per line.",
   "accExampleTooltip": "Load example accessions from Balcázar et al. (2026)",
   "accFetchTooltip": "Fetch GenBank records from NCBI for the entered accession numbers",
   "fetch": "Fetch",
@@ -441,23 +568,12 @@
   "clearFasta": "Clear FASTA files",
   "close": "Close",
   "apiKeyTitle": "NCBI API key",
-  "apiKeyHelper": "Used by Option 1 and Option 2 for NCBI requests. Without an API key, SPLACE runs at about 3 requests per second. With a saved valid key, SPLACE uses up to 10 requests per second.",
   "apiKeySave": "Save key",
   "apiKeyClear": "Clear key",
-  "apiKeyGetLink": "Get an API key from your NCBI account settings",
-  "apiKeySaved": "API key saved. Option 1 and Option 2 now use up to 10 requests per second.",
   "apiKeyInvalid": "The API key looks invalid. Check it before saving.",
-  "apiKeyNone": "No API key saved. Option 1 and Option 2 are using up to 3 requests per second.",
   "apiClearTitle": "Remove saved API key?",
   "apiClearBody": "Option 1 and Option 2 will go back to the default NCBI request rate.",
   "reviewTitle": "Review genomes before importing",
-  "reviewSubtitle": "Choose which genomes should be imported. All switches start enabled.",
-  "reviewDetailTaxon": "Taxonomic query",
-  "reviewDetailGenomeType": "Genome type",
-  "reviewDetailSearchTypes": "Search types",
-  "reviewDetailRefseq": "RefSeq",
-  "reviewRefseqOn": "Used",
-  "reviewRefseqOff": "Not used",
   "reviewSelectAll": "Enable all",
   "reviewSelectNone": "Disable all",
   "reviewDisableUnverified": "Disable UNVERIFIED",
@@ -467,7 +583,6 @@
   "reviewColAccession": "Accession",
   "reviewColDescription": "Genome description",
   "reviewColScope": "Classification",
-  "reviewImport": "Import selected genomes",
   "reviewTotal": "Total",
   "reviewSelected": "Selected",
   "reviewComplete": "Complete",
@@ -475,15 +590,6 @@
   "reviewMixed": "Mixed title",
   "reviewUnknown": "Unclassified",
   "reviewUnverified": "UNVERIFIED",
-  "reviewUnverifiedCount": "UNVERIFIED genomes found: {count}",
-  "@reviewUnverifiedCount": {
-    "placeholders": {
-      "count": {
-        "type": "String"
-      }
-    }
-  },
-  "reviewUnverifiedAdvice": "We recommend removing UNVERIFIED genomes before importing.",
   "reviewCancelled": "Genome selection cancelled.",
   "reviewSearch": "Filter by accession, species or description",
   "reviewShowing": "Showing {shown}/{total} genomes matching the search.",
@@ -502,10 +608,7 @@
   "clearAll": "Clear all",
   "clearTitle": "Clear all records?",
   "clearBody": "This action cannot be undone. All loaded records and selections will be removed.",
-  "recordsReview": "Review and correct the species names below using the edit button.",
-  "recordsReviewMethod": "Review and correct the species names below using the edit button, then fetch the taxonomy with the method of [[dataFishing]].",
-  "recordsFetchPrefix": "Then click",
-  "recordsFetchSuffix": "to retrieve classification ranks from GBIF via",
+  "recordsReviewMethod": "Review and correct the species names below using the edit button, then fetch the taxonomy with the [[dataFishing]] tool.",
   "internetRequired": "Internet required",
   "fetchTaxonomy": "Fetch Taxonomy",
   "skipTaxonomy": "Skip taxonomy and proceed",
@@ -554,7 +657,6 @@
   "remove": "Remove",
   "editTitle": "Edit Record",
   "editHint": "Review the current record and update species and taxonomy fields below.",
-  "editGbif": "Fetch Taxonomy from GBIF",
   "save": "Save",
   "autoLabel": "(auto)",
   "fileSize": "Size",
@@ -566,8 +668,6 @@
   "speciesBinomial": "Use genus and epithet (e.g. Rhinella marina)",
   "speciesGenusUpper": "The genus must start with an uppercase letter",
   "familySuffix": "Family names end in -idae or -aceae",
-  "gbifNoMatch": "No GBIF match for this name.",
-  "gbifMatched": "GBIF match found.",
   "step3Fasta": "Sample and Locus Fields",
   "featureTypesIntro": "Select the gene categories you want to include in your analysis. Toggle each category to activate or deactivate it.",
   "standardizedPrefix": "Gene names have been standardized using",
@@ -575,149 +675,7 @@
   "featureRrnaInfo": "Ribosomal RNA genes (12S, 16S, etc.)",
   "featureTrnaInfo": "Transfer RNA genes",
   "featureTypesHint": "Turn on at least one category to list the markers below.",
-  "unknownGenesButton": "{n} unknown names",
-  "@unknownGenesButton": {
-    "placeholders": {
-      "n": {
-        "type": "String"
-      }
-    }
-  },
-  "unknownTitle": "Gene Names Not Found in SynGenes (Rabelo et al. 2024)",
-  "unknownSubtitle": "Select the correct standardized name for each gene found in your files.",
-  "unknownCount": "{count} gene(s) could not be automatically standardized.",
-  "@unknownCount": {
-    "placeholders": {
-      "count": {
-        "type": "String"
-      }
-    }
-  },
-  "unknownHowto": "Select the standardized name from the dropdown in the Correct Name column. Choose (skip) to exclude the gene from analysis.",
   "unknownSkip": "(skip)",
-  "geneSuggested": "Suggested: {name}",
-  "@geneSuggested": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "geneFromProduct": "from /product “{value}”",
-  "@geneFromProduct": {
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
-  "geneFromGene": "from /gene “{value}”",
-  "@geneFromGene": {
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
-  "geneFromSequence": "sequence {percent}% similar to {name} in {n} other genomes",
-  "@geneFromSequence": {
-    "placeholders": {
-      "percent": {
-        "type": "String"
-      },
-      "name": {
-        "type": "String"
-      },
-      "n": {
-        "type": "String"
-      }
-    }
-  },
-  "geneSequenceAgrees": "the sequence agrees ({percent}%)",
-  "@geneSequenceAgrees": {
-    "placeholders": {
-      "percent": {
-        "type": "String"
-      }
-    }
-  },
-  "geneSequenceDisagrees": "but the sequence looks like {name} ({percent}%)",
-  "@geneSequenceDisagrees": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "percent": {
-        "type": "String"
-      }
-    }
-  },
-  "geneNoSuggestion": "No match in SynGenes or in the other genomes; check the annotation.",
-  "geneQualifierMismatch": "/gene “{gene}” and /product “{product}” differ",
-  "@geneQualifierMismatch": {
-    "placeholders": {
-      "gene": {
-        "type": "String"
-      },
-      "product": {
-        "type": "String"
-      }
-    }
-  },
-  "conflictsBanner": "{n} feature(s) have /gene and /product naming different genes.",
-  "@conflictsBanner": {
-    "placeholders": {
-      "n": {
-        "type": "String"
-      }
-    }
-  },
-  "conflictsReview": "Review",
-  "conflictsTitle": "/gene and /product disagree",
-  "conflictsSubtitle": "SPLACE uses the /product name. Each sequence is compared with the same marker in the other genomes to show which qualifier is right.",
-  "conflictUsed": "Used: {name}",
-  "@conflictUsed": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "conflictSeqGene": "Sequence matches {name} ({percent}%): /gene looks right",
-  "@conflictSeqGene": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "percent": {
-        "type": "String"
-      }
-    }
-  },
-  "conflictSeqUsed": "Sequence matches {name} ({percent}%): the name used looks right",
-  "@conflictSeqUsed": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "percent": {
-        "type": "String"
-      }
-    }
-  },
-  "conflictSeqOther": "Sequence matches {name} ({percent}%), neither qualifier",
-  "@conflictSeqOther": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "percent": {
-        "type": "String"
-      }
-    }
-  },
-  "conflictSeqNone": "Sequence inconclusive",
-  "conflictUseGene": "Use {name}",
   "speciesIdRunning": "Identifying species",
   "speciesIdGenesUsed": "GenBank BLAST and BOLD · {genes}",
   "@speciesIdGenesUsed": {
@@ -733,7 +691,6 @@
   "speciesIdSetupTitle": "Identify species with GenBank and BOLD",
   "speciesIdSetupSubtitle": "Compare the genes of each genome with GenBank (BLAST) and BOLD to check the species names before fetching the taxonomy.",
   "speciesIdGenesLabel": "Genes to compare",
-  "speciesIdGenesHint": "Choose one or more genes. Every gene is searched in GenBank with BLAST; BOLD accepts COI only.",
   "speciesIdInGenomes": "in {n} genomes",
   "@speciesIdInGenomes": {
     "placeholders": {
@@ -742,10 +699,6 @@
       }
     }
   },
-  "speciesIdSources": "Databases",
-  "speciesIdGenbankBody": "BLAST (megablast) against core_nt, for every selected gene.",
-  "speciesIdBoldBody": "BOLD ID engine, public species library, COI only.",
-  "speciesIdBoldOff": "Select COI to also search BOLD.",
   "speciesIdRun": "Identify",
   "speciesIdResultsTitle": "Species identification",
   "speciesIdResultsSubtitle": "GenBank BLAST and BOLD · {genes}. Choose the name to keep for each genome.",
@@ -768,27 +721,9 @@
       }
     }
   },
-  "speciesIdColGenome": "Genome",
-  "speciesIdColCandidates": "Species found (choose one)",
   "speciesIdMismatch": "Possible misidentification",
   "speciesIdMatch": "Confirmed",
   "speciesIdNoHits": "No match in GenBank or BOLD",
-  "speciesIdKeepCurrent": "Keep {name}",
-  "@speciesIdKeepCurrent": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "speciesIdHits": "{n} hits",
-  "@speciesIdHits": {
-    "placeholders": {
-      "n": {
-        "type": "String"
-      }
-    }
-  },
   "speciesIdApply": "Apply {n} change(s)",
   "@speciesIdApply": {
     "placeholders": {
@@ -798,7 +733,6 @@
     }
   },
   "speciesIdNote": "Hits on the genome itself (or on the GenBank record its RefSeq NC_ copy came from) appear as “this record” and do not count as evidence.",
-  "geneReviewButton": "Review gene names",
   "geneReviewButtonN": "Review gene names ({n})",
   "@geneReviewButtonN": {
     "placeholders": {
@@ -826,17 +760,7 @@
       }
     }
   },
-  "geneReviewConflictHelp": "Both qualifiers were normalized with SynGenes. Choose which name this feature gets; only this genome changes.",
   "geneReviewNothing": "All gene names were standardized and every /gene agrees with its /product.",
-  "conflictPickGene": "/gene → {name}",
-  "@conflictPickGene": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "conflictPickProduct": "/product → {name}",
   "grHowTitle": "How to read this review",
   "grHowSynGenes": "SynGenes recognizes a tag when it is a standard gene name or one of its known synonyms.",
   "grHowSequence": "Similarity is the share of the sequence (protein for CDS, DNA for rRNA) also found in the same gene of the other genomes in this dataset: above 50% is strong, 35–50% moderate, below 35% weak.",
@@ -928,14 +852,6 @@
       }
     }
   },
-  "grSimilarityTo": "Similarity to {name} in the other genomes",
-  "@grSimilarityTo": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "grSupported": "Supported by the sequence",
   "grNotSupported": "Not supported by the sequence",
   "grConflictGeneRight": "The sequence is {gp}% similar to {gene} and {pp}% to {product} in the other genomes, so the /gene tag ({gene}) is probably right and the /product tag is wrong.",
@@ -973,7 +889,6 @@
     }
   },
   "grConflictUnclear": "The sequence does not clearly favour either gene. Check the annotation of this genome before choosing.",
-  "grConflictIntro": "The /gene and /product tags of this feature name different genes. Click the name to use; only this genome changes.",
   "siHowTitle": "How to read the identification",
   "siHowBody": "The genes of each genome were compared with GenBank (BLAST) and BOLD. Identity is the share of identical bases with the closest sequence found.",
   "siLegendSame": "≥ 98%: same species",
@@ -1077,7 +992,6 @@
     }
   },
   "whenToUse": "When to use",
-  "trimCodonHandling": "Protein-coding genes",
   "trimCodonHandlingInfo": "Codon positions are used later for the partitions and the saturation test (step 5), so coding genes should keep whole codons. trimAl does it with -backtrans (it trims the translated alignment and writes back the codons; -ignorestopcodon because it checks stops with the standard code) and ClipKIT with --codon. Excluding a codon position from the supermatrix is decided in step 6b, not here.",
   "alignRunning": "Aligning with MAFFT",
   "trimRunning": "Trimming alignments",
@@ -1113,20 +1027,6 @@
     }
   },
   "colReason": "Why",
-  "@conflictPickProduct": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "@conflictUseGene": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "unknownSkipAll": "Skip All",
   "unknownApply": "Apply Corrections",
   "more": "more",
@@ -1135,8 +1035,7 @@
   "tooltipNone": "Clear every selected marker",
   "tooltipShared": "Select only genes present in all genomes (no missing data)",
   "tooltipDefault": "Select the default gene set for phylogenetic analysis",
-  "duplicateChoiceHelp": "The supermatrix uses one copy per genome: click the copy to use. The longest starts selected; “closest” marks the copy whose length is nearest the genomes with a single copy, usually the right one when the copies differ.",
-  "defaultLabel": "default",
+  "duplicateChoiceHelp": "The supermatrix uses one copy per genome, and SPLACE does not pick it for you: click the copy to use in each genome (click it again to untick). SPLACE suggests one (from the length of the gene in the genomes with a single copy and the relation between the copies); “Apply suggestions” accepts them. Identical copies give the same result: any of them will do.",
   "dupReference": "{gene} in {n} genomes with a single copy: average {avg} bp (from {min} to {max} bp). Pick the copy closest to it.",
   "@dupReference": {
     "placeholders": {
@@ -1187,7 +1086,7 @@
   "lengthHeatmapTitle": "Marker Length Heatmap",
   "lengthHeatmapBody": "Each selected marker is scaled independently by its own minimum and maximum length.",
   "panelHeader": "Configure FASTA Header",
-  "panelHeaderBody": "Sequence identifier of the alignment files. The default (accession_family_genus_species) is used unless you change it in the Header Builder.",
+  "panelHeaderBody": "Sequence identifier of the alignment files. The default (family_genus_species_accession) is used unless you change it in the Header Builder.",
   "openHeaderBuilder": "Open Header Builder",
   "headerBuilderTitle": "FASTA Header Builder",
   "headerBuilderSubtitle": "Choose, order and separate the fields of every sequence name.",
@@ -1198,16 +1097,6 @@
   "headerConfirm": "Confirm header",
   "headerConfirmed": "Header confirmed",
   "headerUnique": "Every header is unique.",
-  "headerDuplicates": "{n} header(s) are shared by more than one record; numeric suffixes (_2, _3…) will be added. Add Accession to make them unique.",
-  "@headerDuplicates": {
-    "placeholders": {
-      "n": {
-        "type": "String"
-      }
-    }
-  },
-  "moveLeft": "Move earlier",
-  "moveRight": "Move later",
   "panelSeqType": "Sequence Type",
   "seqTypeBody": "Choose how to align sequences. Codon-aware mode aligns protein translations via MAFFT then back-translates to DNA, preserving reading frame.",
   "seqNtTitle": "Nucleotide",
@@ -1216,11 +1105,8 @@
   "seqAaBody": "Translate (codon_start, transl_table), then align proteins",
   "seqCodonTitle": "Codon-aware",
   "seqCodonBody": "Protein-guided codon alignment (CDS only)",
-  "recNtTitle": "Nucleotide, direct DNA alignment",
   "recNtBody": "Best for rRNAs, tRNAs, non-coding regions and exploratory datasets. The FASTA goes directly to MAFFT.",
-  "recAaTitle": "Amino Acid, protein alignment",
   "recAaBody": "Best when coding genes are divergent. DNA is translated first, MAFFT aligns proteins and the result is analysed as protein.",
-  "recCodonTitle": "Codon-aware, CDS phylogenetics",
   "recCodonBody": "Recommended for CDS matrices with DNA output and codons preserved: validates CDS length, removes terminal stops, aligns proteins and back-translates.",
   "geneticCodeInfo": "Used for translation, frame detection and the saturation test. GenBank /transl_table qualifiers take precedence.",
   "translationInfo": "Sequences are translated before alignment. MAFFT runs in --amino mode.",
@@ -1333,14 +1219,7 @@
   "trimConsistency": "Consistency",
   "trimWindow": "Window Size",
   "trimExtra": "Additional Parameters",
-  "trimCodonNote": "For codon-aware runs MAFFT aligned proteins: the trimmer trims the protein alignment, SPLACE back-translates it to codon-preserving DNA and validates the frame.",
-  "codonTrimBackend": "Codon trimming backend",
-  "codonTrimAuto": "Auto: trimAl, then ClipKIT if needed",
-  "codonTrimTrimal": "trimAl, protein alignment with back-translation",
-  "codonTrimClipkit": "ClipKIT (Python required)",
   "clipkitMode": "ClipKIT mode",
-  "codonTrimmingTitle": "Codon trimming",
-  "codonTrimmingBody": "Removes poorly aligned codon blocks before concatenation and before any codon-position filtering.",
   "trimSkippedTag": "Trimming skipped",
   "trimming": "Trimming",
   "resultsTitle": "Alignment Results",
@@ -1396,14 +1275,6 @@
   "howToCite": "How to Cite",
   "howToCiteHint": "If you use these results, cite SPLACE and the tools it ran",
   "copy": "Copy",
-  "metaGenomes": "{n} genomes",
-  "@metaGenomes": {
-    "placeholders": {
-      "n": {
-        "type": "String"
-      }
-    }
-  },
   "metaFastaFiles": "{n} FASTA files",
   "@metaFastaFiles": {
     "placeholders": {
@@ -1461,17 +1332,6 @@
       }
     }
   },
-  "reviewSelectedCount": "{selected} of {total} genomes enabled",
-  "@reviewSelectedCount": {
-    "placeholders": {
-      "selected": {
-        "type": "String"
-      },
-      "total": {
-        "type": "String"
-      }
-    }
-  },
   "progressSearchTitle": "Searching NCBI by taxonomic name",
   "progressSearchingFor": "Searching for {name}",
   "@progressSearchingFor": {
@@ -1504,13 +1364,10 @@
       }
     }
   },
-  "progressRateLabel": "Request rate",
   "progressRateWithKey": "Up to 10 requests/s",
   "progressRateDefault": "Up to 3 requests/s",
   "progressApiEnabled": "Saved and active",
   "progressApiDisabled": "Not provided",
-  "progressCurrentLabel": "Current item",
-  "progressCurrentSpecies": "Current species",
   "progressStatusIdle": "Waiting to start",
   "progressFooter": "SPLACE is contacting NCBI and updating the progress continuously.",
   "progressTaxonomyTitle": "Fetching taxonomy from {source}",
@@ -1572,7 +1429,6 @@
   "sourceSalveBody": "Brazilian fauna only. ICMBio's national assessment: taxonomy, extinction-risk category and the species sheet, from the SALVE public API.",
   "badgeOnline": "online",
   "salveHint": "**Only species of the Brazilian fauna.** SALVE holds ICMBio's national extinction-risk assessments; species from elsewhere have no sheet and are listed as not found (use GBIF or NCBI for them). Every section of each sheet is read online: ranks, category in the IUCN colours and criteria, common names, distribution (endemism, biomes, states, watersheds), natural history (habitats, diet, reproduction, migration), population (trend, generation time), threats, uses, official lists, assessment history, conservation actions, protected areas, research, assessors, citation and DOI.",
-  "poweredByDataFishing": "Method of",
   "metaSatKeep": "keep all positions",
   "metaSatExclude": "remove position {positions}",
   "@metaSatExclude": {
@@ -1583,8 +1439,6 @@
     }
   },
   "metaSatAmino": "use amino acids",
-  "apiKeyActive": "Active",
-  "apiKeyInactive": "Not set",
   "apiKeyWithout": "Without a key",
   "apiKeyWith": "With a key",
   "apiKeyUsedFor": "Used by the NCBI search, accession downloads and NCBI Taxonomy.",
@@ -1617,17 +1471,6 @@
       }
     }
   },
-  "apiKeyEstimateGain": "{factor}× faster with a key · {saved} less",
-  "@apiKeyEstimateGain": {
-    "placeholders": {
-      "factor": {
-        "type": "String"
-      },
-      "saved": {
-        "type": "String"
-      }
-    }
-  },
   "apiKeyEstimateNote": "Download of mitochondrial genomes not yet in the local cache, parsing included, from times measured with this app on Nov 8 2026 (Testudines, about 75 kB per record): 50, 200 and 700 genomes took 1.6, 4.4 and 10.1 s with a key and 5.5, 16.9 and 64.6 s without one. The search and the list of results add a few seconds; records already in the cache load in a moment. The actual time depends on your connection and on NCBI's load.",
   "apiKeyCurrent": "Current",
   "reviewFound": "{n} genomes found · {query}",
@@ -1641,17 +1484,6 @@
       }
     }
   },
-  "reviewColOrganism": "Organism",
-  "reviewColStatus": "Status",
-  "reviewUnverifiedNote": "{n} genomes are flagged UNVERIFIED by NCBI. We recommend leaving them out.",
-  "@reviewUnverifiedNote": {
-    "placeholders": {
-      "n": {
-        "type": "String"
-      }
-    }
-  },
-  "reviewDeselectUnverified": "Deselect UNVERIFIED",
   "reviewSelectMenu": "Select",
   "reviewImportN": "Import {n}",
   "@reviewImportN": {
@@ -2409,24 +2241,10 @@
       }
     }
   },
-  "plotObservedVsCorrectedBody": "Each point is a pair of sequences. Points on the dashed line: every substitution is visible; points levelling off below it: multiple hits hide substitutions (saturation).",
-  "plotTsTvBody": "Transitions (red) usually saturate first: when they stop growing while transversions (blue) keep rising, the subset is saturated.",
-  "plotPositions": "p of each codon position × {model} distance",
-  "@plotPositions": {
-    "placeholders": {
-      "model": {
-        "type": "String"
-      }
-    }
-  },
   "plotPositionsBody": "Same pairs, one colour per codon position, against the distance of the whole gene. A position whose points flatten while the others keep rising is saturated (usually the 3rd).",
   "allPositions": "all positions",
-  "compositionTitle": "Composition and variability",
-  "compositionInfo": "Chi-square test of base-frequency homogeneity across taxa (contingency test, as in PAUP*), and the number of taxa whose own composition differs from the subset (df = 3, p < 0.05, as IQ-TREE reports). Saturated positions often drift in composition (e.g. GC3), which can also bias the tree.",
   "metricVariable": "Variable",
   "metricInformative": "Parsimony-informative",
-  "metricTaxaFailing": "Taxa failing",
-  "uncorrectablePairs": "pairs beyond correction",
   "heatmapIntensity": "The shade inside each colour follows the slope and the uncorrectable pairs.",
   "treeRootLabel": "Root",
   "treeShapeLabel": "Shape",
@@ -2493,14 +2311,6 @@
       }
     }
   },
-  "reasonUndefined": "{pct}% of the sequence pairs differ so much that the distance cannot be corrected.",
-  "@reasonUndefined": {
-    "placeholders": {
-      "pct": {
-        "type": "String"
-      }
-    }
-  },
   "reasonLowDivergence": "The sequences differ very little (mean p = {p}), so saturation is not a concern.",
   "@reasonLowDivergence": {
     "placeholders": {
@@ -2539,26 +2349,7 @@
       }
     }
   },
-  "reasonIss": "Iss {iss} (0.8 or more): the sites look close to random.",
-  "@reasonIss": {
-    "placeholders": {
-      "iss": {
-        "type": "String"
-      }
-    }
-  },
   "recTitle": "What to do with the codon positions",
-  "recBasedOn": "Based on the concatenated matrix ({taxa} taxa, {length} bp). Each position is tested on its own.",
-  "@recBasedOn": {
-    "placeholders": {
-      "taxa": {
-        "type": "String"
-      },
-      "length": {
-        "type": "String"
-      }
-    }
-  },
   "recWhatToDo": "Suggestion",
   "recExcludeOne": "Remove the {positions} codon position from the matrix (step 6b) and keep the other two, partitioned by codon position.",
   "@recExcludeOne": {
@@ -2670,7 +2461,6 @@
   "treeTipDots": "Points on the tips",
   "treeSupportMin": "Show support from",
   "treeSupportMinInfo": "Only nodes with support at or above this value get a number or a point (for example, points only on nodes with UFBoot ≥ 95).",
-  "treeSupportAll": "All",
   "treeLongBranches": "Long branches",
   "treeLongBranchesInfo": "A shortened branch is drawn shorter than it is and marked with //, so the rest of the tree has room. Branches over 5× the median length and over 30% of the tree height count as long. You can also select any branch and shorten it. The real length stays in the info bar and in the exported Newick.",
   "treeShortenLong": "Shorten long branches ({n})",
@@ -2737,7 +2527,6 @@
   "treeSupportPosition": "Support position",
   "treeAboveBranch": "Above the branch",
   "treeBelowBranch": "Below the branch",
-  "treeSupportColor": "Colour",
   "treeFontFamily": "Font",
   "treeLabelColor": "Label colour",
   "treeLabelPosition": "Label position",
@@ -2850,9 +2639,6 @@
   "treeBranchSquare": "Right angles",
   "treeBranchRounded": "Rounded corners",
   "treeBranchSlanted": "Slanted",
-  "treeZoom": "Zoom (screen only)",
-  "treeZoomFit": "Fit the window",
-  "treeZoomInfo": "Enlarges or reduces the view of the figure on this screen. The exported figure keeps the width set in Figure and export, whatever the monitor.",
   "treeTipDotsLabel": "Tips",
   "treeLabelCustom": "Custom",
   "treeMarkOutgroup": "Grey box behind",
@@ -3005,7 +2791,6 @@
   },
   "treeCompareIntro": "The tree being edited and the one chosen here are drawn face to face, one mirrored, with a line joining each tip to its pair. Styles (fonts, branches, support, colours) come from the other tabs.",
   "treeSelectParent": "Parent clade",
-  "treeLeft": "Left",
   "treeDetailMoose": "MOOSE is choosing the models ({n} partition(s))",
   "@treeDetailMoose": {
     "placeholders": {
@@ -3096,8 +2881,6 @@
     }
   },
   "satUnlocksStep7": "Run the test to continue: its suggestion (which codon positions to keep) is used to build the matrix in step 6, which opens afterwards.",
-  "satAllGenes": "All genes together",
-  "satAllGenesInfo": "\"All genes together\" joins the coding genes only for this test (the matrix itself is built in step 6). It is the row that decides the suggestion of which codon positions to remove from the whole matrix; each gene's row allows a choice per gene.",
   "exampleLabel": "Example",
   "exampleNt": "The same alignment in the three modes. Here the gap of species B falls inside codons 3 and 4 and shifts the reading frame.",
   "exampleAa": "The same genes translated: one letter per codon, so fewer and more conserved sites.",
@@ -3522,19 +3305,9 @@
       }
     }
   },
-  "reviewOnePerSpecies": "One per species and marker",
-  "reviewOnePerSpeciesInfo": "Keeps, for each marker, the longest record of each species (verified records first). It is the selection the review starts with.",
+  "reviewOnePerSpecies": "One specimen per species",
+  "reviewOnePerSpeciesInfo": "Checks, for each species, the specimen with most markers and its record of each marker. A marker it lacks comes from a record without identifier or, failing that, from the next most complete specimen, as a separate row: link them by hand after importing if they should be one.",
   "reviewColMarkers": "Markers",
-  "onePerTaxon": "One sample per species (individual markers)",
-  "onePerTaxonBody": "Joins records of the same species (a COI from one voucher, a CYTB from another) into one row of the matrix: the header is family_species and, for each marker, the longest sequence of the species is kept. Species without a marker get it as missing data (?).",
-  "onePerTaxonJoined": "{n} species have several records: they are joined into one sample each.",
-  "@onePerTaxonJoined": {
-    "placeholders": {
-      "n": {
-        "type": "String"
-      }
-    }
-  },
   "satOptionalPartial": "Optional here: step 6 is already open. {markers} came from individual-marker records with partial sequences (fragments such as barcodes, marked < or > in GenBank), so the test is a guide, not a requirement.",
   "@satOptionalPartial": {
     "placeholders": {
@@ -3602,25 +3375,10 @@
       }
     }
   },
-  "rec7bPreview": "How \"{section}\" in step 6b will look:",
-  "@rec7bPreview": {
-    "placeholders": {
-      "section": {
-        "type": "String"
-      }
-    }
-  },
-  "frameExampleLabel": "Example · keep the reading frame",
-  "frameExampleCaption": "trimAl removes single columns. With this option, when trimAl removes a column (×), SPLACE removes the whole codon it belongs to (+): the gene keeps whole codons and the 1st, 2nd and 3rd positions stay in order (the coloured ruler).",
-  "frameStepOriginal": "Codons 1-2-3",
-  "frameStepColumn": "trimAl removes a column",
-  "frameStepCodon": "ClipKIT --codon takes the whole codon",
-  "frameStepResult": "Frame kept",
   "trimCasesLabel": "Example · trimming a coding gene, two ways",
   "trimCasesStepMark": "Columns marked",
   "trimCaseColumns": "Column by column (trimAl)",
-  "trimCaseCodons": "Keep the reading frame (ClipKIT --codon)",
-  "trimCaseSelected": "selected",
+  "trimCaseSelected": "your choice",
   "trimCaseFrameLost": "Frame lost: {n} columns out of codon position",
   "@trimCaseFrameLost": {
     "placeholders": {
@@ -3641,7 +3399,6 @@
     }
   },
   "trimCaseFrameKeptCols": "Frame kept: no column out of position",
-  "trimCasesCaption": "Same alignment, two tools. trimAl removes the columns it marks (×) one by one, so the codon positions (coloured ruler) fall out of order (!). ClipKIT with --codon removes the whole codon of every column it marks (+): the 1st, 2nd and 3rd positions stay in order for the partitions and the saturation test.",
   "subRecordsTable": "Records table",
   "subRecordsTableBody": "Every record with its taxonomy and gene counts; edit or remove records here.",
   "subFeatureTypes": "Annotations to use (CDS, rRNA, tRNA)",
@@ -3686,7 +3443,6 @@
       }
     }
   },
-  "codonLegendAa": "colour = amino acid",
   "codonLegendSyn": "synonymous change",
   "codonLegendNonSyn": "amino acid changes",
   "mtResizeNames": "Drag to widen the names; double-click to fit the longest one",
@@ -3698,8 +3454,6 @@
       }
     }
   },
-  "treeStrongFrom": "Strong support from",
-  "treeModerateFrom": "Moderate support from",
   "treeSupportClassesInfo": "Each class colours the points (and values) from its threshold up to the next one. Pick a preset — automatic for the kind of support, 2 to 5 classes, or cut at the tertiles of this tree's own values — or set the thresholds and colours yourself, adding or removing classes.",
   "treeLegendSupport": "Branch support",
   "treeLegendSupportShow": "In the legend",
@@ -3749,8 +3503,6 @@
       }
     }
   },
-  "clipkitCodonMode": "Coding markers: ClipKIT mode (--codon)",
-  "clipkitCodonInfo": "To keep the reading frame, the coding markers are trimmed by ClipKIT with its --codon option: when one position of a codon should go, ClipKIT removes the whole codon (Steenwyk et al. 2020). Non-coding markers are trimmed by trimAl with the method above.",
   "outgroupSuggesting": "Measuring the distances between the alignments' taxa to suggest an outgroup…",
   "outgroupSuggestNone": "Align the markers to get an outgroup suggested from the distances.",
   "outgroupSuggestTitle": "Suggested outgroup (alignment distances)",
@@ -3816,24 +3568,16 @@
   "satParamDistanceValue": "IQ-TREE, one per gene (fast search) with the model below; the branch lengths of each codon subset are estimated on that topology (-te)",
   "satParamSubsets": "Sites tested",
   "satParamSubsetsValue": "1st, 2nd and 3rd codon positions, 1st+2nd and all sites (non-coding markers: all sites)",
-  "satParamCode": "Genetic code",
   "satParamFrame": "Reading frame",
   "satParamFrameValue": "from the alignment (CDS start, or the frame with fewest internal stops)",
   "satParamsThresholds": "Thresholds and settings",
   "satParamSlopeModerate": "Saturation · moderate <",
   "satParamSlopeSaturated": "Saturation · saturated <",
   "satParamSlopeInfo": "PhyKIT's saturation value: slope of the p-distance on the patristic distance. 1 = no saturation; the closer to 0, the more saturated. The defaults (0.5 and 0.3) are heuristic: the 2nd codon positions usually sit near 1 and saturated 3rd positions well below 0.5.",
-  "satParamIss": "Iss · saturated from",
-  "satParamIssInfo": "Xia's index: mean site entropy over the entropy expected under full saturation. Near 1, the sites look random.",
-  "satParamUndefinedModerate": "No correction · moderate from",
-  "satParamUndefinedSaturated": "No correction · saturated from",
-  "satParamUndefinedInfo": "Pairs whose corrected distance cannot be computed (beyond what the model corrects): a strong sign of saturation.",
   "satParamLowDivergence": "Low divergence · p below",
   "satParamLowDivergenceInfo": "With a mean p-distance this low, saturation does not matter and the subset is called OK.",
   "satParamMinSites": "Minimum sites",
   "satParamMinPairs": "Minimum pairs",
-  "satParamReplicates": "Iss · replicates",
-  "satParamReplicatesInfo": "Random sites drawn to estimate the entropy expected under full saturation, for each number of sequences. More replicates, steadier Iss, longer run.",
   "satParamPlotPoints": "Plot points",
   "satParamPlotPointsInfo": "Pairs of sequences drawn in the plots (a sample when there are more); the statistics use every pair.",
   "satParamsReset": "Restore defaults",
@@ -4024,8 +3768,23 @@
   "delimModelGmyc": "GMYC (ultrametric tree by LSD2)",
   "delimLsd2Command": "Ultrametric tree (LSD2)",
   "exportGbButton": "Export corrected GenBank",
-  "exportGbChoose": "Save here",
-  "exportGbInfo": "Writes every record as a GenBank file (.gb) with the species name as identified or edited, the lineage of the taxonomy and the gene names standardized by SynGenes (the original name is kept in a /note). Useful for a newly assembled genome before submission. A copy goes to the project folder (00_genbank_corrected).",
+  "exportGbRunning": "Exporting corrected GenBank",
+  "exportGbRunningSub": "{done} of {total} record(s) → {file}",
+  "@exportGbRunningSub": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "exportGbChoose": "Save",
+  "exportGbInfo": "Writes every record as a GenBank file (.gb), all in one .zip file, with the species name as identified or edited, the lineage of the taxonomy and the gene names standardized by SynGenes (the original name is kept in a /note). Useful for a newly assembled genome before submission. A copy goes to the project folder (00_genbank_corrected).",
   "barcodingSwitch": "These sequences are DNA barcodes",
   "barcodingSwitchInfo": "One specimen per sequence (COI, 16S, ITS…): identify each one against GenBank and BOLD and export the BOLD submission spreadsheet.",
   "barcodingLocus": "Barcode marker",
@@ -4042,7 +3801,7 @@
   "barcodingSourcesGenbank": "GenBank BLAST (BOLD identifies COI only)",
   "barcodingIdentify": "Identify specimens",
   "barcodingTaxonomy": "Taxonomy (GBIF)",
-  "barcodingTaxonomyInfo": "Fills phylum, class, order and family of the names kept, from GBIF (dataFishing method), for the BOLD sheet.",
+  "barcodingTaxonomyInfo": "Fills phylum, class, order and family of the names kept, from GBIF (with the dataFishing tool), for the BOLD sheet.",
   "barcodingExport": "Export BOLD spreadsheet (.xlsx)",
   "barcodingExportInfo": "Writes the official BOLD5 single-page specimen template (sheet Submissions): sample id, taxonomy and identification filled; voucher and collection data left for you. A FASTA with the sample ids as headers is saved next to it for the sequence upload.",
   "barcodingExported": "BOLD spreadsheet saved with {n} specimens (and the sequences FASTA)",
@@ -4068,17 +3827,6 @@
   "tutorialFinish": "Start working",
   "tutorialShowAtStart": "Show this tutorial after Start App",
   "tutorialButton": "Tutorial",
-  "tutorialPageOf": "{n} of {total}",
-  "@tutorialPageOf": {
-    "placeholders": {
-      "n": {
-        "type": "String"
-      },
-      "total": {
-        "type": "String"
-      }
-    }
-  },
   "newProject": "New project",
   "newProjectTitle": "Start a new project?",
   "newProjectBody": "SPLACE starts again with no data, in a new project folder, so you can analyse another group. Settings, the NCBI key and the tools found are kept.",
@@ -4133,7 +3881,6 @@
       }
     }
   },
-  "examplesLabel": "Example data:",
   "examplesEmpty": "No example files yet: put them in {folder} and rebuild the app.",
   "@examplesEmpty": {
     "placeholders": {
@@ -4153,9 +3900,6 @@
       }
     }
   },
-  "exampleGenbank": "GenBank example",
-  "exampleLoci": "Loci example (FASTA)",
-  "exampleBarcoding": "Barcoding example (FASTA)",
   "reviewFiledAs": "filed as",
   "markerBold": "Also search BOLD Systems",
   "markerBoldInfo": "Public records of BOLD for {markers}. Each record shows where it came from: NCBI, BOLD, or NCBI + BOLD when BOLD mirrors a GenBank record (imported once, from GenBank). Any rank can be searched (species, genus, family…); synonyms BOLD knows are searched too.",
@@ -4261,6 +4005,8 @@
   "idpMinOverlapInfo": "Shortest alignment with your sequence that counts.",
   "idpMaxHits": "Max hits",
   "idpMaxHitsInfo": "How many hits BOLD returns per sequence.",
+  "idpSameSpecies": "Same species from (%)",
+  "idpSameSpeciesInfo": "A match at or above this identity, from GenBank or BOLD, is taken as the same species; below it, only as a relative. 98 % suits most animal barcodes; groups with deep divergence within species may need less (80–100 %).",
   "idpBoldMarkers": "This database identifies: {markers}.",
   "@idpBoldMarkers": {
     "placeholders": {
@@ -4340,7 +4086,7 @@
   "windowTitleUnsaved": "unsaved changes",
   "windowTitleSaved": "saved",
   "projectSavedTitle": "Project saved",
-  "exportGbDoneTitle": "{n} GenBank file(s) saved",
+  "exportGbDoneTitle": "{n} GenBank record(s) exported as .zip",
   "@exportGbDoneTitle": {
     "placeholders": {
       "n": {
@@ -4480,5 +4226,1031 @@
       }
     }
   },
-  "treeIdHits": "Alignments"
+  "treeIdHits": "Alignments",
+  "accLinesCount": "{n} accession number(s), one per line",
+  "@accLinesCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "accDuplicates": "{n} repeated (fetched once)",
+  "@accDuplicates": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "accInvalidLines": "Not accession numbers: {lines}. Fix or delete these lines to fetch.",
+  "@accInvalidLines": {
+    "placeholders": {
+      "lines": {
+        "type": "String"
+      }
+    }
+  },
+  "accLine": "line {n} “{value}”",
+  "@accLine": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "accLineInvalidTooltip": "Line {n}: “{value}” is not an NCBI accession number (e.g. NC_024026.1, KJ184305.1)",
+  "@accLineInvalidTooltip": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "loadedHere": "{n} record(s) from here",
+  "@loadedHere": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "loadedHereInfo": "Records in the project that came from this option. Options can be combined: each one shows what it brought.",
+  "loadedHereFasta": "{files} file(s) · {sequences} sequence(s) from here",
+  "@loadedHereFasta": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      },
+      "sequences": {
+        "type": "String"
+      }
+    }
+  },
+  "grRemove": "Remove",
+  "grUndoRemove": "Undo",
+  "grUndoRemoveInfo": "Keep this gene among the markers",
+  "grWillRemove": "Will be removed",
+  "grRemoveUnknownNote": "When you apply, {name} leaves the markers in {n} genome(s); the records stay in the project.",
+  "@grRemoveUnknownNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "grRemoveFeatureNote": "When you apply, this {name} of {accession} leaves the markers; the record stays in the project.",
+  "@grRemoveFeatureNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "accession": {
+        "type": "String"
+      }
+    }
+  },
+  "grRestore": "Restore",
+  "geneReviewRemovedSection": "Removed from the markers ({n})",
+  "@geneReviewRemovedSection": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "geneReviewWhichRemoved": "Removed: {names}",
+  "@geneReviewWhichRemoved": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "missRemoved": "Removed in the review",
+  "missRemovedInfo": "{gene} of this genome was removed in the gene name review; reopen the review to restore it.",
+  "@missRemovedInfo": {
+    "placeholders": {
+      "gene": {
+        "type": "String"
+      }
+    }
+  },
+  "colSpecimen": "Specimen",
+  "specimenVoucher": "voucher",
+  "specimenSampleCode": "sample code",
+  "specimenHaplotype": "haplotype",
+  "specimenByVoucher": "by voucher",
+  "specimenBySampleCode": "by sample code",
+  "specimenByHaplotype": "by haplotype (check)",
+  "specimenByHand": "by hand",
+  "specimenNoId": "no identifier",
+  "specimenNoIdLong": "no voucher, sample code or haplotype",
+  "specimenSingle": "one record",
+  "specimenSeveral": "Records of this marker in the specimen: {accessions}. The longest one is used.",
+  "@specimenSeveral": {
+    "placeholders": {
+      "accessions": {
+        "type": "String"
+      }
+    }
+  },
+  "specimenNRecords": "{n} records",
+  "@specimenNRecords": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "specimenOtherMarkers": "Other markers",
+  "specimenTitle": "Link markers by specimen",
+  "specimenSubtitle": "Each row is one specimen: its markers make one row of the matrix, and records of different specimens are never mixed.",
+  "specimenFooter": "{records} records → {specimens} specimens when applied",
+  "@specimenFooter": {
+    "placeholders": {
+      "records": {
+        "type": "String"
+      },
+      "specimens": {
+        "type": "String"
+      }
+    }
+  },
+  "specimenApply": "Use one row per specimen",
+  "specimenHowTitle": "How records are linked",
+  "specimenHow": "Checked rows are linked: records of a species with the same voucher, sample code (isolate) or haplotype come checked (spaces and punctuation are ignored: FMNH:282717 = FMNH 282717); uncheck a row to keep its records apart. What needs a decision comes first: suggestions (rows indented under the specimen whose markers they complement, never two records of one marker), links made by haplotype only and records without identifier. Check them one by one, or use the box in the header to check every row shown. Link to… joins any row to another specimen of its species.",
+  "specimenCount": "{n} specimens",
+  "@specimenCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "specimenComplete": "{n} with all {markers} markers",
+  "@specimenComplete": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "markers": {
+        "type": "String"
+      }
+    }
+  },
+  "specimenUnidentified": "{n} record(s) without identifier",
+  "@specimenUnidentified": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "specimenSearch": "Filter by species, specimen or accession",
+  "specimenToCheck": "To check ({n})",
+  "@specimenToCheck": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "specimenToCheckInfo": "Shows only what needs a decision: suggestions, links made by haplotype only and records without identifier.",
+  "specimenReset": "Automatic",
+  "specimenResetInfo": "Undoes every change made here and the links made by hand before: back to the links the identifiers give.",
+  "reviewSpecimens": "{n} specimens selected · {complete} with all {markers} markers",
+  "@reviewSpecimens": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "complete": {
+        "type": "String"
+      },
+      "markers": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewSpecimensInfo": "Records of one species that share voucher, sample code or haplotype are one specimen. After importing, records without identifier can be linked by hand.",
+  "specimenPanelOff": "These records are individual markers: link them by specimen so that each row of the matrix is one specimen. {specimens} specimens have several records (same voucher, sample code or haplotype); {unidentified} records have no identifier. Step 2 opens once they are linked.",
+  "@specimenPanelOff": {
+    "placeholders": {
+      "specimens": {
+        "type": "String"
+      },
+      "unidentified": {
+        "type": "String"
+      }
+    }
+  },
+  "specimenPanelOn": "Samples are specimens: {specimens} specimens; {unidentified} records without identifier.",
+  "@specimenPanelOn": {
+    "placeholders": {
+      "specimens": {
+        "type": "String"
+      },
+      "unidentified": {
+        "type": "String"
+      }
+    }
+  },
+  "specimenPanelButton": "Link by specimen",
+  "specimenPanelReview": "Review specimens",
+  "colLinkedBy": "Linked by",
+  "specimenBySpecies": "by species",
+  "specimenLinkTo": "Link to…",
+  "specimenLinkToHeader": "Link by hand",
+  "specimenLinkToInfo": "Join this row to another specimen of the same species (★ = suggested).",
+  "specimenSuggestedWith": "suggested: with {label}",
+  "@specimenSuggestedWith": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "specimenSuggestions": "{n} suggestion(s) to check",
+  "@specimenSuggestions": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "specimenCheckAll": "Check or uncheck every row shown",
+  "specimenCheckLinked": "Checked: these records are one specimen. Uncheck to keep them apart.",
+  "specimenCheckSuggestion": "Check to join this row to the specimen above (their markers complement each other; none repeats).",
+  "specimenBlocked": "The specimen above is unchecked (its records will be kept apart): check it first.",
+  "specimenNothingToLink": "One record: nothing to link. Use Link to… to join it to another specimen.",
+  "reviewOnlyGrouped": "Check shared",
+  "reviewOnlyGroupedInfo": "Checks only the shared specimens: those whose records of different markers share a voucher, sample code or haplotype. It is the selection the review starts with.",
+  "reviewColLocality": "Locality",
+  "reviewSpeciesNoGroup": "{n} species without a shared specimen",
+  "@reviewSpeciesNoGroup": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewSpeciesNoGroupInfo": "None of their records shares a voucher, sample code or haplotype with a record of another marker, so they start unchecked. One specimen per species checks the most complete records of each species.",
+  "reviewNoGroups": "No specimen has records of different markers with the same voucher, sample code or haplotype, so the review starts with one specimen per species.",
+  "searchStepSummaries": "Record details (NCBI)",
+  "searchStepSpecimens": "Specimens",
+  "searchStepQuerying": "querying NCBI…",
+  "searchStepFound": "{n} record(s) found",
+  "@searchStepFound": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "searchStepReading": "{read}/{total} records read",
+  "@searchStepReading": {
+    "placeholders": {
+      "read": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "searchStepSummariesDone": "{records} records · {species} species",
+  "@searchStepSummariesDone": {
+    "placeholders": {
+      "records": {
+        "type": "String"
+      },
+      "species": {
+        "type": "String"
+      }
+    }
+  },
+  "searchStepBoldRunning": "searching public records…",
+  "searchStepBoldDone": "{only} only in BOLD · {shared} also in GenBank",
+  "@searchStepBoldDone": {
+    "placeholders": {
+      "only": {
+        "type": "String"
+      },
+      "shared": {
+        "type": "String"
+      }
+    }
+  },
+  "searchStepBoldFailed": "could not be searched",
+  "searchStepSpecimensDone": "{shared} shared across markers · {species} species",
+  "@searchStepSpecimensDone": {
+    "placeholders": {
+      "shared": {
+        "type": "String"
+      },
+      "species": {
+        "type": "String"
+      }
+    }
+  },
+  "searchStepNothing": "nothing found",
+  "reviewViewSpecimens": "Specimens ({n})",
+  "@reviewViewSpecimens": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewViewSpecies": "By species ({n})",
+  "@reviewViewSpecies": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewSharedOnly": "Shared only ({n})",
+  "@reviewSharedOnly": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewSharedOnlyInfo": "Shows only the specimens whose records of different markers share a voucher, sample code or haplotype.",
+  "reviewSpeciesTap": "Click a species to see its specimens.",
+  "reviewColSpecimens": "Specimens",
+  "reviewColShared": "Shared",
+  "reviewColComplete": "All markers",
+  "reviewColChecked": "Checked",
+  "searchStepFoundOf": "{found} of {total} records (search limit)",
+  "@searchStepFoundOf": {
+    "placeholders": {
+      "found": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewTruncated": "The search was cut at its limit: {markers}. Records beyond it are missing; search a lower rank (a family, a genus) to get them all.",
+  "@reviewTruncated": {
+    "placeholders": {
+      "markers": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewTruncatedMarker": "{marker} {kept} of {total}",
+  "@reviewTruncatedMarker": {
+    "placeholders": {
+      "marker": {
+        "type": "String"
+      },
+      "kept": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsCache": "GenBank cache",
+  "cacheMeasuring": "Measuring…",
+  "cacheUsage": "{files} record(s) · {size}",
+  "@cacheUsage": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "cacheClear": "Clear",
+  "cacheClearInfo": "Deletes the GenBank records kept from earlier downloads (they are reused for 7 days, then deleted). Records are downloaded again when needed.",
+  "reviewTitleRecords": "Review records before importing",
+  "reviewFoundRecords": "{n} records found · {query}",
+  "@reviewFoundRecords": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "specimenLinkToSearch": "Specimen, voucher or marker",
+  "uiFetched": "Fetched {fetched}/{requested} records",
+  "@uiFetched": {
+    "placeholders": {
+      "fetched": {
+        "type": "String"
+      },
+      "requested": {
+        "type": "String"
+      }
+    }
+  },
+  "uiAlreadyLoaded": "{n} already loaded",
+  "@uiAlreadyLoaded": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "uiLoadedFiles": "Loaded {records} record(s) from {files} file(s)",
+  "@uiLoadedFiles": {
+    "placeholders": {
+      "records": {
+        "type": "String"
+      },
+      "files": {
+        "type": "String"
+      }
+    }
+  },
+  "uiLoadedFasta": "Loaded {files} file(s), {sequences} sequence(s)",
+  "@uiLoadedFasta": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      },
+      "sequences": {
+        "type": "String"
+      }
+    }
+  },
+  "uiNoGenomes": "No records found for {taxon}",
+  "@uiNoGenomes": {
+    "placeholders": {
+      "taxon": {
+        "type": "String"
+      }
+    }
+  },
+  "uiFoundGenomes": "Found {n} genome(s) ({complete} complete); review before importing",
+  "@uiFoundGenomes": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "complete": {
+        "type": "String"
+      }
+    }
+  },
+  "uiNoMarkers": "No records of {genes} found for {taxon}",
+  "@uiNoMarkers": {
+    "placeholders": {
+      "genes": {
+        "type": "String"
+      },
+      "taxon": {
+        "type": "String"
+      }
+    }
+  },
+  "uiFoundMarkers": "Found {n} record(s): {counts}",
+  "@uiFoundMarkers": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "counts": {
+        "type": "String"
+      }
+    }
+  },
+  "uiBoldFound": "BOLD: {only} only in BOLD, {shared} also in GenBank",
+  "@uiBoldFound": {
+    "placeholders": {
+      "only": {
+        "type": "String"
+      },
+      "shared": {
+        "type": "String"
+      }
+    }
+  },
+  "uiBoldFailed": "BOLD could not be searched",
+  "uiTaxonomyDone": "Taxonomy fetched: {ok}/{total} species",
+  "@uiTaxonomyDone": {
+    "placeholders": {
+      "ok": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "uiTaxonomyMissing": "{n} not found",
+  "@uiTaxonomyMissing": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "uiSalveBrazil": "SALVE only assesses species of the Brazilian fauna",
+  "uiUniqueNames": "{names} unique names for {records} records",
+  "@uiUniqueNames": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "records": {
+        "type": "String"
+      }
+    }
+  },
+  "uiSpeciesIdDone": "{disagree} of {total} record(s) may be misidentified",
+  "@uiSpeciesIdDone": {
+    "placeholders": {
+      "disagree": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "uiBarcodesDone": "{named} of {total} barcode(s) matched a species at ≥ {identity} %",
+  "@uiBarcodesDone": {
+    "placeholders": {
+      "named": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "identity": {
+        "type": "String"
+      }
+    }
+  },
+  "uiAlignedDone": "Aligned {ok} of {total} marker(s)",
+  "@uiAlignedDone": {
+    "placeholders": {
+      "ok": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "uiTrimmedDone": "Trimmed {ok} of {total} marker(s)",
+  "@uiTrimmedDone": {
+    "placeholders": {
+      "ok": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "uiFromCache": "{n} from the cache",
+  "@uiFromCache": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "uiSaturationWhole": "All sites of {loci} loci: {saturated} saturated",
+  "@uiSaturationWhole": {
+    "placeholders": {
+      "loci": {
+        "type": "String"
+      },
+      "saturated": {
+        "type": "String"
+      }
+    }
+  },
+  "uiRecommendation": "Recommendation: {what}",
+  "@uiRecommendation": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "uiMatrixDone": "{taxa} taxa × {sites} sites · {partitions} partition(s)",
+  "@uiMatrixDone": {
+    "placeholders": {
+      "taxa": {
+        "type": "String"
+      },
+      "sites": {
+        "type": "String"
+      },
+      "partitions": {
+        "type": "String"
+      }
+    }
+  },
+  "uiTreeDone": "ML tree done",
+  "uiBootstraps": "{n} bootstrap replicates",
+  "@uiBootstraps": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "uiBothDone": "Both trees done",
+  "uiOneFailed": "One analysis failed",
+  "uiDelimDone": "{n} delimitation(s)",
+  "@uiDelimDone": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "uiFailedN": "{n} failed",
+  "@uiFailedN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "uiNotCoding": "not protein-coding (skipped in {mode} mode)",
+  "@uiNotCoding": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "uiModeCodon": "codon-aware",
+  "uiModeAmino": "amino-acid",
+  "uiCheckingFrame": "checking frame and orientation",
+  "uiCdsValidation": "CDS validation",
+  "uiBackTranslation": "back-translation",
+  "uiReadingTrimmed": "reading the trimmed alignment",
+  "uiSpeciesN": "{n} species",
+  "@uiSpeciesN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "uiSeqLen": "{n} seq · {length} {unit}",
+  "@uiSeqLen": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "length": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "uiReused": "{n} result(s) reused from the cache",
+  "@uiReused": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "uiNothingTrimmed": "no column removed (nothing to trim for this method)",
+  "uiColumnsRemoved": "{n} column(s) removed",
+  "@uiColumnsRemoved": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "exitTitle": "Close SPLACE?",
+  "exitUnsaved": "This project has unsaved changes.",
+  "exitBusy": "A step is running ({task}); closing stops it.",
+  "@exitBusy": {
+    "placeholders": {
+      "task": {
+        "type": "String"
+      }
+    }
+  },
+  "exitSave": "Save and close",
+  "exitDiscard": "Close without saving",
+  "exitClose": "Close",
+  "recoverTitle": "Recover the unsaved project?",
+  "recoverBody": "SPLACE was closed with unsaved changes ({time}, {items} records and files). Recover it, or discard these changes?",
+  "@recoverBody": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "recoverOpen": "Recover",
+  "recoverDiscard": "Discard",
+  "unsavedWillBeLost": "Its unsaved changes will be lost.",
+  "runElapsed": "{what} · elapsed {elapsed}",
+  "@runElapsed": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "elapsed": {
+        "type": "String"
+      }
+    }
+  },
+  "mrbayesInfo": "Bayesian inference by Markov chain Monte Carlo (MrBayes 3.2; Ronquist et al. 2012). Several independent runs, each with heated chains, sample trees and parameters; the majority-rule consensus of the trees kept after the burn-in is the result, with posterior probabilities as branch support. The runs agree when the average standard deviation of split frequencies (ASDSF) is below 0.01, the PSRF of the parameters is close to 1 and their ESS is above 200.",
+  "mrbayesModelsHeading": "Substitution models",
+  "mrbayesModelFinder": "ModelFinder, among the models MrBayes has",
+  "mrbayesModelFinderBody": "IQ-TREE chooses the scheme and the model of each partition with --mset mrbayes (JC, F81, K80, HKY, SYM, GTR with +I and +G), as PartitionFinder does for MrBayes.",
+  "mrbayesFixed": "One model for every partition",
+  "mrbayesFixedBody": "The same model in each partition, with its parameters estimated separately (unlinked).",
+  "mrbayesGenerations": "Generations",
+  "mrbayesRuns": "Independent runs",
+  "mrbayesRunsInfo": "Two or more runs are needed to check convergence (ASDSF, PSRF).",
+  "mrbayesChains": "Chains per run",
+  "mrbayesSampleFreq": "Sample every (generations)",
+  "mrbayesBurnin": "Burn-in",
+  "mrbayesStopRule": "Stop when the runs agree",
+  "mrbayesStopRuleBody": "MrBayes stops before the last generation once the ASDSF falls below {value}.",
+  "@mrbayesStopRuleBody": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "runMrbayes": "Run MrBayes",
+  "mrbayesRunning": "Bayesian inference (MrBayes)",
+  "uiMrbayesDone": "Bayesian tree done",
+  "datingTitle": "Molecular dating",
+  "datingInfo": "Divergence times of a tree from step 7 with calibrated nodes. MCMCtree (PAML; Yang 2007) estimates them by Bayesian MCMC on the fixed topology, with soft bounds and a strict or relaxed clock; with the approximate likelihood (dos Reis & Yang 2011) BASEML first computes the gradient and Hessian of the branch lengths. r8s (Sanderson 2003) uses the branch lengths of the tree, by penalized likelihood (rates change among branches, the smoothing chosen by cross-validation) or a strict clock (Langley–Fitch). The tree is rooted on the outgroup. Ages are in millions of years (Ma).",
+  "datingTree": "Tree to date",
+  "datingNeedsTree": "Infer a tree first (7a, 7b or 7d).",
+  "datingMcmctreeBody": "Bayesian dating on the topology, with the 95% HPD interval of each age.",
+  "datingR8sBody": "Penalized likelihood or a strict clock on the branch lengths of the tree.",
+  "datingCalibrations": "Calibrations",
+  "datingCalibrationsInfo": "Each calibrated node is the most recent common ancestor of two tips. Give a minimum and/or a maximum age (Ma), from fossils or another dated study; the same value in both fixes the age. MCMCtree uses them as soft bounds (2.5% tails) and needs a maximum for the root; r8s needs a fixed age or a maximum on at least one node.",
+  "datingNoCalibrations": "No calibration yet.",
+  "datingAddCalibration": "Add calibration",
+  "datingAddRoot": "Calibrate the root",
+  "datingNode": "Node",
+  "datingTipA": "Tip A",
+  "datingTipB": "Tip B",
+  "datingMin": "Minimum (Ma)",
+  "datingMax": "Maximum (Ma)",
+  "datingClock": "Clock model",
+  "datingClockStrict": "Strict clock",
+  "datingClockIndependent": "Independent rates (log-normal)",
+  "datingClockCorrelated": "Correlated rates",
+  "datingRootMax": "Maximum root age (Ma)",
+  "datingRootMaxInfo": "Used when no calibration bounds the root (MCMCtree's RootAge).",
+  "datingTimeUnit": "Time unit (Ma)",
+  "datingTimeUnitInfo": "MCMCtree works in this unit (100: one unit is 100 million years) so the root age is near 1, as its default priors expect. The rate prior is centred on the mean root-to-tip distance of the tree divided by the root age.",
+  "datingSamples": "Samples",
+  "datingApproximate": "Approximate likelihood",
+  "datingApproximateBody": "BASEML computes the gradient and Hessian of the branch lengths, then the MCMC uses them (usedata 3, then 2): much faster than the exact likelihood, with nearly the same ages.",
+  "datingR8sMethod": "Method",
+  "datingR8sPl": "Penalized likelihood (PL)",
+  "datingR8sLf": "Strict clock (Langley–Fitch)",
+  "datingCrossValidate": "Smoothing by cross-validation",
+  "datingCrossValidateBody": "r8s tries smoothing values from 0.1 to 316 and keeps the one with the smallest prediction error when each tip is left out.",
+  "datingSmoothing": "Smoothing",
+  "runDating": "Date the tree",
+  "datingRunning": "Molecular dating",
+  "datingNeedsMcmctree": "MCMCtree needs at least one calibration and a maximum for the root (a root calibration or the maximum root age).",
+  "datingNeedsR8s": "r8s needs at least one calibration with a fixed age or a maximum.",
+  "datingRootAge": "root {age} Ma",
+  "@datingRootAge": {
+    "placeholders": {
+      "age": {
+        "type": "String"
+      }
+    }
+  },
+  "datingHpd": "95% HPD {low}–{high} Ma",
+  "@datingHpd": {
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "uiDatingDone": "{program}: root {age} Ma",
+  "@uiDatingDone": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      },
+      "age": {
+        "type": "String"
+      }
+    }
+  },
+  "treeKindDated": "dated tree ({program}, Ma)",
+  "@treeKindDated": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "treeStageMcmc": "MCMC",
+  "treeStageSummaries": "Summaries",
+  "treeDetailGeneration": "MCMC: generation {done} of {total}",
+  "@treeDetailGeneration": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "treeDetailMcmcStart": "Starting the chains",
+  "treeDetailSummaries": "Summarizing the samples (sump, sumt)",
+  "uiNoGenBankRecords": "No GenBank records found in the selected files",
+  "reviewTitleAccessions": "Review records before downloading",
+  "reviewFoundAccessions": "NCBI found {n} of {total} accession(s); choose which to download",
+  "@reviewFoundAccessions": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewTitleFiles": "Review records before adding",
+  "reviewFoundFiles": "{n} record(s) in {files} GenBank file(s); choose which to add",
+  "@reviewFoundFiles": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "files": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewColLength": "Length",
+  "orgModeLoci": "Loci (sample and marker in the header)",
+  "orgModeBarcodes": "DNA barcodes (one specimen per sequence)",
+  "orgModeInfo": "Loci: each header holds the sample and the marker, and a sample can have several markers. DNA barcodes: each sequence is one specimen to identify, all of one marker; the header is only its name.",
+  "orgBarcodesTitle": "DNA barcodes",
+  "orgBarcodesIntro": "Each sequence is one specimen; its header is only its name (the first word) and nothing else is read from it. Give the marker of the barcodes and check the length of the sequences.",
+  "orgBarcodesSummary": "{n} specimen(s) · {marker}",
+  "@orgBarcodesSummary": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "marker": {
+        "type": "String"
+      }
+    }
+  },
+  "orgBarcodesApply": "Use {n} barcode(s)",
+  "@orgBarcodesApply": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "orgBarcodesMarker": "Marker",
+  "orgBarcodesMarkerInfo": "The marker of every sequence (COI for animals, matK or rbcL for plants, ITS for fungi); it decides whether BOLD is searched in the identification.",
+  "orgBarcodesSequences": "Sequences",
+  "orgBarcodesMean": "Mean length",
+  "orgBarcodesMedian": "Median",
+  "orgBarcodesRange": "Shortest–longest",
+  "orgBarcodesFiles": "Files",
+  "orgBarcodesRepeated": "{n} name(s) appear in more than one sequence: only the longest of each is kept.",
+  "@orgBarcodesRepeated": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "orgBarcodesShort": "{n} sequence(s) are shorter than half the mean ({min} bp) and may be partial.",
+  "@orgBarcodesShort": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "orgBarcodesSearch": "Search the headers",
+  "orgBarcodesColN": "#",
+  "orgBarcodesColHeader": "Header",
+  "orgBarcodesColFile": "File",
+  "orgBarcodesColLength": "Length",
+  "orgBarcodesColVsMean": "vs. mean",
+  "exampleBarcodingFish": "Barcoding (fishes)",
+  "exampleBarcodingPlants": "Barcoding (plants)",
+  "orgMinLength": "Minimum length",
+  "orgMinLengthInfo": "Sequences shorter than this, in bases (gaps not counted), are left out when you confirm. Empty or 0 keeps every sequence.",
+  "orgMinLengthNone": "No minimum: every sequence is kept.",
+  "orgBelowMin": "{n} sequence(s) shorter than {min} bp will be left out.",
+  "@orgBelowMin": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "orgMeanLine": "mean {n} bp",
+  "@orgMeanLine": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "orgMinLine": "min. {n} bp",
+  "@orgMinLine": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "orgBarcodesSelected": "{n} of {total} selected · {marker}",
+  "@orgBarcodesSelected": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "marker": {
+        "type": "String"
+      }
+    }
+  },
+  "orgBarcodesAllInfo": "Turns every sequence on or off.",
+  "orgBarcodesSearchInfo": "Shows only the sequences whose header or file contains this text. It only filters the list: what is on or off does not change.",
+  "orgDelimitersOtherInfo": "Other characters that separate the parts of the headers, typed together (for example #+). The buttons beside it add or remove the common ones.",
+  "orgFindSampleInfo": "Shows only the samples whose name contains this text. To rename a sample, click its name in the list.",
+  "orgDuplicatesInfo": "When a sample has more than one sequence of the same marker, which one is kept.",
+  "reviewSearchInfo": "Shows only the records whose accession, species or description contain this text. It only filters the table: the selection does not change.",
+  "specimenSearchInfo": "Shows only the specimens whose name, species, voucher or accession contain this text. It only filters the table.",
+  "orgKept": "Kept",
+  "orgMinLineOut": "min. {min} bp · {n} left out",
+  "@orgMinLineOut": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "taxRefseqMarkersOff": "RefSeq holds reference genomes and transcripts, not the individual marker sequences (COI, 12S…): it is off in this mode.",
+  "trimCaseCompare": "for comparison",
+  "trimExampleChoice": "The example shows your choice:",
+  "trimCaseDefault": "default",
+  "trimExampleDefault": "Nothing chosen yet: the example shows the default,"
 }

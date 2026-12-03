@@ -110,8 +110,8 @@ void main() {
     expect(c.unsaved.value, isFalse);
     final saved = _read(file);
     expect(saved.params['format'], 'splace-project');
-    expect(saved.params['4_alignment']['mafft']['strategy'], '--localpair');
-    expect(saved.params['7_inference'].single['command'], contains('iqtree3'));
+    expect(((saved.params['4_alignment'] as Map)['mafft'] as Map)['strategy'], '--localpair');
+    expect(((saved.params['7_inference'] as List).single as Map)['command'], contains('iqtree3'));
 
     final d = ProjectController(autoDetectTools: false);
     addTearDown(d.dispose);

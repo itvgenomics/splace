@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
@@ -23,7 +24,6 @@ import 'sections/fields_section.dart';
 import 'sections/inference_section.dart';
 import 'sections/tree_section.dart';
 import 'sections/load_section.dart';
-import 'sections/markers_section.dart';
 import 'sections/records_section.dart';
 import 'sections/saturation_section.dart';
 import 'theme.dart';
@@ -84,7 +84,7 @@ class _SplaceShellState extends State<SplaceShell> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final c = ProjectScope.read(context);
       if (c.logs.isEmpty) c.log(context.l10n.logWelcome);
-      if (c.autoDetectTools) c.detectTools();
+      if (c.autoDetectTools) unawaited(c.detectTools());
     });
   }
 
@@ -158,6 +158,9 @@ class _SplaceShellState extends State<SplaceShell> {
     final l10n = context.l10n;
     final gb = c.records.isNotEmpty;
     final fa = c.inputs.isNotEmpty;
+    // Individual markers waiting for the specimen dialog: nothing after
+    // step 1 until they are linked.
+    final pending = c.specimensPending;
     final loaded = gb || fa;
     final recordsDone = (!gb || c.taxonomyResolved) && (!fa || c.organized != null);
     final typesVisible = (gb && c.taxonomyResolved) || fa;
@@ -180,8 +183,10 @@ class _SplaceShellState extends State<SplaceShell> {
     bool ranWith(String engine) => c.treeRuns.any((r) => r.status == StepStatus.done && r.engine == engine);
     // Repeated FASTA names: every step that uses them waits for 5a.
     final namesBlocked = gb && c.headerBlocked;
+    // Duplicated genes without a chosen copy: nothing after step 3.
+    final dupBlocked = gb && c.duplicatesBlocked;
     return [
-      _Step(1, l10n.step1, loaded, false,
+      _Step(1, l10n.step1, loaded && !pending, false,
           meta: loaded ? [if (gb) l10n.metaRecords('${c.records.length}'), if (fa) l10n.metaFastaFiles('${c.inputs.length}')].join(' · ') : null,
           subs: [
             _Sub('1a', l10n.taxTitle, used.contains(1)),
@@ -189,7 +194,7 @@ class _SplaceShellState extends State<SplaceShell> {
             _Sub('1c', l10n.gbFilesTitle, used.contains(3)),
             _Sub('1d', l10n.filesTitle, used.contains(4)),
           ]),
-      _Step(2, l10n.step2, loaded && recordsDone, !loaded, meta: loaded ? l10n.metaSamples('${c.totalSamples}') : null, subs: [
+      _Step(2, l10n.step2, loaded && recordsDone, !loaded || pending, meta: loaded ? l10n.metaSamples('${c.totalSamples}') : null, subs: [
         if (gb) ...[
           _Sub('2a', l10n.siCardTitle, c.speciesIds.isNotEmpty),
           _Sub('2b', l10n.taxonomyCardTitle, c.taxonomyResolved),
@@ -198,7 +203,7 @@ class _SplaceShellState extends State<SplaceShell> {
         if (fa) _Sub(fastaHeadersSub(c), l10n.fastaHeadersHeading, c.organized != null),
       ]),
       // Features (or FASTA fields) and markers: one step.
-      _Step(3, gb ? l10n.stepMarkers : l10n.stepMarkersFasta, selected > 0, !typesVisible,
+      _Step(3, gb ? l10n.stepMarkers : l10n.stepMarkersFasta, selected > 0, !typesVisible || pending,
           meta: markersVisible
               ? l10n.metaSelected('$selected', '${c.markers.length}')
               : (gb && c.featureTypes.isNotEmpty ? c.featureTypes.map((t) => featureTypeLabels[t] ?? t).join(' · ') : null),
@@ -209,15 +214,16 @@ class _SplaceShellState extends State<SplaceShell> {
             if (selected > 0) _Sub(step3Sub(c, 'presence'), l10n.heatmapTitle, selected > 0),
             if (selected > 0) _Sub(step3Sub(c, 'length'), l10n.lengthHeatmapTitle, selected > 0),
           ]),
-      _Step(4, l10n.step5, allAligned, selected == 0,
+      _Step(4, l10n.step5, allAligned, selected == 0 || pending || dupBlocked,
           meta: c.loci.isEmpty ? null : l10n.metaAligned('$aligned', '${c.loci.length}') + (trimmed > 0 ? ' · ${l10n.metaTrimmed('$trimmed')}' : ''),
           subs: [
             if (gb) _Sub('4a', l10n.panelHeader, (c.headerConfirmed || anyAligned) && !c.headerBlocked),
             if (c.alignPanelVisible('4b')) _Sub('4b', l10n.panelSeqType, anyAligned),
             if (c.alignPanelVisible('4c')) _Sub('4c', l10n.panelMafft, anyAligned),
             if (c.alignPanelVisible('4d')) _Sub('4d', l10n.panelTrimal, trimmed > 0 || c.trimSkipped),
+            if (anyAligned && !c.headerBlocked) _Sub('4e', l10n.resultsTitle, anyAligned),
           ]),
-      _Step(5, l10n.step6, saturationRan, !anyAligned || namesBlocked,
+      _Step(5, l10n.step6, saturationRan, !anyAligned || namesBlocked || dupBlocked || pending,
           subs: [
             _Sub('5a', l10n.subRunSaturation, saturationRan),
             if (saturationRan) _Sub('5b', l10n.saturationHeatmapTitle, true),
@@ -231,22 +237,24 @@ class _SplaceShellState extends State<SplaceShell> {
                   RecommendationKind.useAminoAcids => l10n.metaSatAmino,
                   RecommendationKind.undetermined => l10n.verdictInsufficient,
                 }),
-      _Step(6, l10n.step7, m != null, namesBlocked || (m == null && (!anyAligned || (saturationApplies && !saturationRan))),
+      _Step(6, l10n.step7, m != null, pending || namesBlocked || dupBlocked || (m == null && (!anyAligned || (saturationApplies && !saturationRan))),
           meta: m == null ? null : l10n.metaMatrix('${m.taxa.length}', '${m.length}'),
           subs: [
             _Sub('6a', l10n.concatBlockSource, m != null),
             _Sub('6b', l10n.concatBlockPartitions, m != null),
             _Sub('6c', l10n.concatBlockOutgroup, c.concat.outgroups.isNotEmpty),
-            _Sub('6d', l10n.subBuildMatrix, m != null),
+            if (c.concat.outgroups.isNotEmpty || m != null) _Sub('6d', l10n.subBuildMatrix, m != null),
           ]),
-      _Step(7, l10n.step8, trees > 0, m == null || namesBlocked, meta: c.treeRuns.isEmpty ? null : l10n.metaTrees('$trees'), subs: [
+      _Step(7, l10n.step8, trees > 0, m == null || namesBlocked || dupBlocked || pending, meta: c.treeRuns.isEmpty ? null : l10n.metaTrees('$trees'), subs: [
         _Sub('7a', 'IQ-TREE', ranWith('IQ-TREE')),
         _Sub('7b', 'RAxML-NG', ranWith('RAxML-NG')),
         _Sub('7c', l10n.bothTitle, ranWith('IQ-TREE') && ranWith('RAxML-NG')),
-        _Sub('7d', l10n.runs, trees > 0),
-        if (c.delimitableRuns.isNotEmpty || c.delimitableAlignments.isNotEmpty) _Sub('7e', l10n.delimTitle, c.delimitationsDone.isNotEmpty),
+        _Sub('7d', 'MrBayes', ranWith('MrBayes')),
+        if (c.treeRuns.isNotEmpty) _Sub('7e', l10n.runs, trees > 0),
+        if (c.treeRuns.isNotEmpty && (c.delimitableRuns.isNotEmpty || c.delimitableAlignments.isNotEmpty)) _Sub('7f', l10n.delimTitle, c.delimitationsDone.isNotEmpty),
+        if (c.datableRuns.isNotEmpty) _Sub('7g', l10n.datingTitle, c.datingRuns.any((d) => d.status == StepStatus.done)),
       ]),
-      _Step(8, l10n.step9, trees > 0, trees == 0 || namesBlocked, meta: trees == 0 ? null : l10n.metaViewable('${c.viewableTrees.length}'), subs: [
+      _Step(8, l10n.step9, trees > 0, trees == 0 || namesBlocked || dupBlocked || pending, meta: trees == 0 ? null : l10n.metaViewable('${c.viewableTrees.length}'), subs: [
         _Sub('8a', l10n.subTree, trees > 0),
         if (c.treeRuns.isNotEmpty) _Sub('8b', l10n.zipTitle, c.zipSaved),
         _Sub('8c', l10n.howToCite, trees > 0),
@@ -260,7 +268,7 @@ class _SplaceShellState extends State<SplaceShell> {
   /// New FASTA files (from any button or a drop): ask which part of the
   /// headers is the sample and which the marker.
   void _maybeOpenOrganizer(ProjectController c) {
-    if (_organizerOpen || !c.organizerReview || c.busy || c.inputs.isEmpty) return;
+    if (_organizerOpen || !c.organizerReview || c.busy || (c.inputs.isEmpty && c.pendingInputs.isEmpty)) return;
     _organizerOpen = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
@@ -366,14 +374,9 @@ class _SplaceShellState extends State<SplaceShell> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             section(1, LoadSection(active: _active == 1)),
             section(2, RecordsSection(active: _active == 2)),
-            // Step 3: the feature types (or FASTA fields), then the markers.
-            section(
-              3,
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                FieldsSection(active: _active == 3),
-                if (c.markers.isNotEmpty) MarkersSection(active: _active == 3),
-              ]),
-            ),
+            // Step 3: the feature types (or FASTA fields), then the markers,
+            // all in the card of the step.
+            section(3, FieldsSection(active: _active == 3)),
             section(4, AlignmentSection(active: _active == 4)),
             section(5, SaturationSection(active: _active == 5)),
             section(6, ConcatSection(active: _active == 6)),
@@ -612,7 +615,8 @@ class _Header extends StatelessWidget {
                   final ok = await confirmDialog(
                     context,
                     title: l10n.newProjectTitle,
-                    body: l10n.newProjectBody,
+                    // Unsaved changes are named: they are lost.
+                    body: c.unsaved.value ? '${l10n.newProjectBody}\n\n${l10n.unsavedWillBeLost}' : l10n.newProjectBody,
                     body2: l10n.newProjectKept(c.workDir),
                     confirm: l10n.newProjectConfirm,
                     danger: false,
@@ -969,9 +973,72 @@ class _SettingsPopover extends StatelessWidget {
               IconBtn(icon: FA.rotateLeft, tooltip: l10n.fontSizeReset, size: ChipButton.height, bordered: true, onPressed: () => c.setFontSize(16)),
             ]),
           ),
+          row(l10n.settingsCache, const _CacheRow()),
         ]),
       ),
     );
+  }
+}
+
+/// Size of the GenBank cache and a button that empties it.
+class _CacheRow extends StatefulWidget {
+  const _CacheRow();
+
+  @override
+  State<_CacheRow> createState() => _CacheRowState();
+}
+
+class _CacheRowState extends State<_CacheRow> {
+  ({int files, int bytes})? _usage;
+  bool _clearing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_measure());
+  }
+
+  Future<void> _measure() async {
+    try {
+      final u = await ProjectScope.read(context).genbankCacheUsage();
+      if (mounted) setState(() => _usage = u);
+    } catch (_) {
+      if (mounted) setState(() => _usage = (files: 0, bytes: 0));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = ProjectScope.read(context);
+    final t = context.tokens;
+    final l10n = context.l10n;
+    final u = _usage;
+    final size = u == null ? '…' : (u.bytes >= 1 << 20 ? '${(u.bytes / (1 << 20)).toStringAsFixed(1)} MB' : '${(u.bytes / 1024).ceil()} kB');
+    return Row(children: [
+      Expanded(
+        child: Text(u == null ? l10n.cacheMeasuring : l10n.cacheUsage('${u.files}', size),
+            maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: t.textMuted)),
+      ),
+      const SizedBox(width: 8),
+      SplaceTooltip(
+        message: l10n.cacheClearInfo,
+        child: ChipButton(
+          label: l10n.cacheClear,
+          icon: FA.trashCan,
+          onPressed: _clearing || c.busy || (u?.files ?? 0) == 0
+              ? null
+              : () async {
+                  setState(() => _clearing = true);
+                  try {
+                    await c.clearGenbankCache();
+                  } finally {
+                    if (mounted) setState(() => _clearing = false);
+                    await _measure();
+                  }
+                },
+        ),
+      ),
+    ]);
   }
 }
 

@@ -29,6 +29,11 @@ linter:
   # `// ignore_for_file: name_of_lint` syntax on the line or in the file
   # producing the lint.
   rules:
+    # A future that is neither awaited nor marked `unawaited` hides its
+    # errors; API answers are read with types, not `dynamic`.
+    - unawaited_futures
+    - discarded_futures
+    - avoid_dynamic_calls
     # avoid_print: false  # Uncomment to disable the `avoid_print` rule
     # prefer_single_quotes: true  # Uncomment to enable the `prefer_single_quotes` rule
 

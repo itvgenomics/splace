@@ -566,61 +566,70 @@ class _AlignmentViewerState extends State<AlignmentViewer> {
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: t.border), color: t.surface),
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        // Toolbar.
+        // Toolbar: what is shown (view, dots, genetic code) on the first
+        // line with the size on the right; what is found (stops, codons,
+        // trimmed columns) and the colours on the second.
         Container(
-          color: t.surface2,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: Wrap(spacing: 10, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            if (widget.translatable && !widget.protein)
-              Seg<int>(value: _view, options: [(0, l10n.viewDna), (1, l10n.viewTranslate), (2, l10n.viewCodons)], onChanged: _setView),
-            SplaceTooltip(
-              message: l10n.viewDotsInfo,
-              child: ChipButton(
-                label: l10n.viewDots,
-                icon: FA.ellipsis,
-                keepIcon: true,
-                style: _dots ? ChipButtonStyle.accent : ChipButtonStyle.neutral,
-                onPressed: () => setState(() => _dots = !_dots),
+          decoration: BoxDecoration(color: t.surface2, border: Border(bottom: BorderSide(color: t.border))),
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Expanded(
+                child: Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  if (widget.translatable && !widget.protein)
+                    Seg<int>(value: _view, options: [(0, l10n.viewDna), (1, l10n.viewTranslate), (2, l10n.viewCodons)], onChanged: _setView),
+                  SplaceTooltip(
+                    message: l10n.viewDotsInfo,
+                    child: ChipButton(
+                      label: l10n.viewDots,
+                      icon: FA.ellipsis,
+                      keepIcon: true,
+                      style: _dots ? ChipButtonStyle.accent : ChipButtonStyle.neutral,
+                      onPressed: () => setState(() => _dots = !_dots),
+                    ),
+                  ),
+                  if (_translated || _codonView) ...[
+                    Container(width: 1, height: 22, color: t.border),
+                    SmallSelect<int>(
+                      label: l10n.geneticCode,
+                      width: 250,
+                      value: _code,
+                      items: [for (final e in geneticCodeNames.entries) (e.key, e.value)],
+                      onChanged: (v) => setState(() {
+                        _code = v;
+                        _hover.value = null;
+                        widget.onAnchor?.call(_anchorNow());
+                      }),
+                    ),
+                    ChipButton(
+                      label: l10n.translationTable,
+                      icon: FA.tableCells,
+                      keepIcon: true,
+                      style: _table ? ChipButtonStyle.accent : ChipButtonStyle.neutral,
+                      onPressed: () => setState(() => _table = !_table),
+                    ),
+                    if (_translated && _stops > 0) ChipButton(label: l10n.nextStop, icon: FA.arrowRight, keepIcon: true, onPressed: _nextStop),
+                  ],
+                ]),
               ),
-            ),
-            Text('${seqs.length} × $cols ${aa ? 'aa' : 'bp'}', style: TextStyle(fontSize: 12, color: t.textMuted)),
-            if (_translated || _codonView) ...[
-              SizedBox(
-                width: 250,
-                child: DropdownButtonFormField<int>(
-                  icon: dropdownChevron,
-                  initialValue: _code,
-                  isExpanded: true,
-                  isDense: true,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 12.5, color: t.text),
-                  decoration: InputDecoration(isDense: true, labelText: l10n.geneticCode, contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8)),
-                  items: [for (final e in geneticCodeNames.entries) DropdownMenuItem(value: e.key, child: Text(e.value, overflow: TextOverflow.ellipsis))],
-                  onChanged: (v) => setState(() {
-                    _code = v!;
-                    _hover.value = null;
-                    widget.onAnchor?.call(_anchorNow());
-                  }),
-                ),
-              ),
+              const SizedBox(width: 12),
+              Text('${seqs.length} × $cols ${aa ? 'aa' : 'bp'}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: t.textMuted)),
+            ]),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
               if (_translated) TagChip(l10n.possibleStops('$_stops'), color: _stops > 0 ? SplaceTokens.danger : SplaceTokens.success),
-              if (_translated && _stops > 0) ChipButton(label: l10n.nextStop, onPressed: _nextStop),
-              ChipButton(
-                label: l10n.translationTable,
-                style: _table ? ChipButtonStyle.accent : ChipButtonStyle.neutral,
-                onPressed: () => setState(() => _table = !_table),
-              ),
-            ],
-            if (_codonView)
-              TagChip(
-                l10n.codonsVarying('${_codonKind.where((k) => k > 0).length}', '${_codonKind.length}', '${_codonKind.where((k) => k == 2).length}'),
-                color: t.textMuted,
-              ),
-            if (removedCount > 0)
-              SplaceTooltip(
-                message: l10n.removedColumnsInfo,
-                child: TagChip(l10n.removedColumns('$removedCount', '$cols'), color: t.textMuted),
-              ),
-            Row(mainAxisSize: MainAxisSize.min, children: _legend(aa, t, removedCount > 0)),
+              if (_codonView)
+                TagChip(
+                  l10n.codonsVarying('${_codonKind.where((k) => k > 0).length}', '${_codonKind.length}', '${_codonKind.where((k) => k == 2).length}'),
+                  color: t.textMuted,
+                ),
+              if (removedCount > 0)
+                SplaceTooltip(
+                  message: l10n.removedColumnsInfo,
+                  child: TagChip(l10n.removedColumns('$removedCount', '$cols'), color: t.textMuted),
+                ),
+              Row(mainAxisSize: MainAxisSize.min, children: _legend(aa, t, removedCount > 0)),
+            ]),
           ]),
         ),
         if ((_translated || _codonView) && _table) _CodeTable(code: _code, stops: _stopCodons),

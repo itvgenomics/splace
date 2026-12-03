@@ -1,0 +1,42 @@
+name: GUI Tests
+
+# Static analysis and the tests of the desktop app (GUI/): unit and widget
+# tests; the ones that need the network, the bundled tools or big data
+# sets are tagged and left out.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "GUI/**"
+      - ".github/workflows/test-gui.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "GUI/**"
+      - ".github/workflows/test-gui.yml"
+  workflow_dispatch:
+
+env:
+  FLUTTER_VERSION: "3.47.2"
+
+jobs:
+  test:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: GUI
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Dependencies and translations
+        run: |
+          flutter pub get
+          flutter gen-l10n
+      - name: Static analysis
+        run: flutter analyze lib test
+      - name: Tests
+        run: flutter test --exclude-tags network,integration,dataset,screenshots

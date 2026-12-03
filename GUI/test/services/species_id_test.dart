@@ -72,6 +72,25 @@ void main() {
     expect(r.candidates.first.species, 'Caranx hippos');
   });
 
+  test('the same-species identity is the user\'s choice', () {
+    final r = RecordIdentification('X3', 'Caranx latus')
+      ..addEvidence(IdSource.genbank, 'COI', 'Caranx hippos', 97.2)
+      ..addEvidence(IdSource.genbank, 'COI', 'Caranx latus', 93.0);
+    // At the default 98 % the closest match is only a relative.
+    expect(r.minIdentity, defaultSameSpeciesIdentity);
+    expect(r.disagrees, isFalse);
+    // A group with deeper divergence within species: 97 % is the same species.
+    r.minIdentity = 97;
+    expect(r.disagrees, isTrue);
+    expect(r.candidates.first.sourcesAt(97), 1);
+    // Saved with the options (the project), read back, out-of-range ignored.
+    const o = SpeciesIdOptions(sameSpeciesIdentity: 97.5);
+    expect(SpeciesIdOptions.fromJson(o.toJson()).sameSpeciesIdentity, 97.5);
+    expect(SpeciesIdOptions.fromJson({'sameSpeciesIdentity': 40}).sameSpeciesIdentity, defaultSameSpeciesIdentity);
+    expect(formatIdentity(98), '98');
+    expect(formatIdentity(97.5), '97.5');
+  });
+
   test('old GenBank cache keys are stale', () {
     expect(SpeciesIdentifier.staleCacheKey('genbank|NC_1.1|COI|1:abc'), isTrue);
     expect(SpeciesIdentifier.staleCacheKey(SpeciesIdentifier.cacheKey(IdSource.genbank, 'NC_1.1', 'COI', 'ACGT')), isFalse);

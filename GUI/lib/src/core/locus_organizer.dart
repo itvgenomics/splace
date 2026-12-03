@@ -77,7 +77,10 @@ Map<String, String> parseHeaderTags(String header) {
   return tags;
 }
 
-enum FieldSource { fileName, header, tag, regex }
+/// Where a field is read: the file name, the header (split on delimiters),
+/// a `key=value` tag, a regular expression, or a [constant] text the user
+/// gave ([FieldRule.pattern]; DNA barcodes, all of one marker).
+enum FieldSource { fileName, header, tag, regex, constant }
 
 /// Describes how to extract one field (sample or locus) from a record.
 ///
@@ -107,6 +110,9 @@ class FieldRule {
 
   const FieldRule.regex(String pattern, {bool onFileName = false})
       : this(source: FieldSource.regex, pattern: pattern, regexOnFileName: onFileName);
+
+  /// The same [value] for every record.
+  const FieldRule.constant(String value) : this(source: FieldSource.constant, pattern: value);
 
   final FieldSource source;
   final int start;
@@ -160,6 +166,9 @@ class FieldRule {
         if (m == null) return null;
         final v = m.groupCount >= 1 ? m.group(1) : m.group(0);
         return (v == null || v.isEmpty) ? null : v;
+      case FieldSource.constant:
+        final v = pattern.trim();
+        return v.isEmpty ? null : v;
     }
   }
 
@@ -183,6 +192,8 @@ class FieldRule {
         return 'header tag "$tag="';
       case FieldSource.regex:
         return 'regex /$pattern/ on ${regexOnFileName ? 'file name' : 'header'}';
+      case FieldSource.constant:
+        return '"$pattern" for every sequence';
     }
   }
 }

@@ -281,13 +281,13 @@ class _TrimExampleState extends State<TrimExample> with SingleTickerProviderStat
 
   void _play() {
     _rest?.cancel();
-    _anim.forward(from: 0).then((_) {
+    unawaited(_anim.forward(from: 0).then((_) {
       if (!mounted) return;
       // Rest on the trimmed alignment, then show it again.
       _rest = Timer(const Duration(milliseconds: 2600), () {
         if (mounted) _play();
       });
-    });
+    }));
   }
 
   @override
@@ -432,7 +432,13 @@ class _TrimExampleState extends State<TrimExample> with SingleTickerProviderStat
 /// outlined. Plays on its own.
 class TrimFrameExample extends StatefulWidget {
   const TrimFrameExample(
-      {super.key, required this.method, this.gapThreshold, this.codonMethod = 'smart-gap', this.codonTool = 'trimAl -backtrans', required this.keepFrame});
+      {super.key,
+      required this.method,
+      this.gapThreshold,
+      this.codonMethod = 'smart-gap',
+      this.codonTool = 'trimAl -backtrans',
+      required this.keepFrame,
+      this.chosen = true});
   final String method;
   final double? gapThreshold;
 
@@ -442,6 +448,10 @@ class TrimFrameExample extends StatefulWidget {
 
   /// "Keep the reading frame" is on.
   final bool keepFrame;
+
+  /// The user chose it: the lane is "your choice". Otherwise it is only
+  /// the default, marked as such and not highlighted.
+  final bool chosen;
 
   /// The columns of every codon that has a removed column.
   static Set<int> wholeCodons(Set<int> removed) => {for (final c in removed) ...[c - c % 3, c - c % 3 + 1, c - c % 3 + 2]};
@@ -491,13 +501,13 @@ class _TrimFrameExampleState extends State<TrimFrameExample> with SingleTickerPr
 
   void _play() {
     _rest?.cancel();
-    _anim.forward(from: 0).then((_) {
+    unawaited(_anim.forward(from: 0).then((_) {
       if (!mounted) return;
       // Rest on the result, then show it again.
       _rest = Timer(const Duration(milliseconds: 3000), () {
         if (mounted) _play();
       });
-    });
+    }));
   }
 
   @override
@@ -569,7 +579,8 @@ class _TrimFrameExampleState extends State<TrimFrameExample> with SingleTickerPr
               final marked = frame ? clipMarks : trimalMarks;
               final removed = frame ? codons : marked;
               final shifted = TrimFrameExample.outOfPhase(removed, cols);
-              final selected = frame == widget.keepFrame;
+              final isDefault = frame == widget.keepFrame;
+              final selected = isDefault && widget.chosen;
 
               // One column: codon position, the × / + mark, bases, gaps.
               Widget column(int c) {
@@ -655,12 +666,14 @@ class _TrimFrameExampleState extends State<TrimFrameExample> with SingleTickerPr
                   : ok
                       ? l10n.trimCaseFrameKeptCols
                       : l10n.trimCaseFrameLost('${shifted.length}');
-              return Container(
+              // The user's choice stands out; the other is only for
+              // comparison (faded).
+              final lane = Container(
                 padding: const EdgeInsets.fromLTRB(9, 8, 9, 8),
                 decoration: BoxDecoration(
-                  color: t.surface,
+                  color: selected ? t.accentSoft : t.surface,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: selected ? t.accent : t.border, width: selected ? 1.5 : 1),
+                  border: Border.all(color: selected ? t.accent : t.border, width: selected ? 2 : 1),
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   Row(children: [
@@ -672,14 +685,16 @@ class _TrimFrameExampleState extends State<TrimFrameExample> with SingleTickerPr
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: selected ? t.accentText : t.text)),
                     ),
-                    if (selected) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                        decoration: BoxDecoration(color: t.accentSoft, borderRadius: BorderRadius.circular(8)),
-                        child: Text(l10n.trimCaseSelected, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: t.accentText)),
-                      ),
-                    ],
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(color: selected ? t.accent : t.surface2, borderRadius: BorderRadius.circular(8)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        if (selected) ...[const Icon(FA.check, size: 8, color: Colors.white), const SizedBox(width: 4)],
+                        Text(selected ? l10n.trimCaseSelected : (isDefault ? l10n.trimCaseDefault : l10n.trimCaseCompare),
+                            style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: selected ? Colors.white : t.textMuted)),
+                      ]),
+                    ),
                   ]),
                   const SizedBox(height: 6),
                   FittedBox(
@@ -714,6 +729,7 @@ class _TrimFrameExampleState extends State<TrimFrameExample> with SingleTickerPr
                   ),
                 ]),
               );
+              return selected || !widget.chosen ? lane : Opacity(opacity: 0.55, child: lane);
             }
 
             final a = laneView(frame: false), b = laneView(frame: true);

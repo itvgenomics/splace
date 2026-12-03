@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:splace/src/app.dart';
@@ -23,8 +25,8 @@ void main() {
     addTearDown(c.dispose);
     await tester.pumpWidget(SplaceApp(controller: c));
     await tester.pump();
-    confirmDialog(tester.element(find.byType(Scaffold).first),
-        title: 'Remove record?', body: 'Rhinella marina (MN1.1) — it leaves the analysis.', confirm: 'Remove', italic: ['Rhinella marina']);
+    unawaited(confirmDialog(tester.element(find.byType(Scaffold).first),
+        title: 'Remove record?', body: 'Rhinella marina (MN1.1) — it leaves the analysis.', confirm: 'Remove', italic: ['Rhinella marina']));
     await tester.pump(const Duration(milliseconds: 400));
     final dialog = find.byType(Dialog);
     expect(find.descendant(of: dialog, matching: find.widgetWithText(OutlinedButton, 'Cancel')), findsOneWidget);

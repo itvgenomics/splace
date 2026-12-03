@@ -8,7 +8,7 @@
 #   bash tool/package/appimage.sh
 #
 # Needs the Flutter SDK for Linux and: clang cmake ninja-build pkg-config
-# libgtk-3-dev python3-venv gcc make curl. SKIP_BUILD=1 packs the last
+# libgtk-3-dev python3-venv gcc make curl desktop-file-utils. SKIP_BUILD=1 packs the last
 # release build again; NO_PYTHON_TOOLS=1 leaves ClipKIT and PhyKIT out (the
 # app then installs them with pip). MAFFT_VERSION picks the MAFFT release.
 set -euo pipefail
@@ -92,6 +92,15 @@ tool="$work/cache/appimagetool-$appimagetool_version-x86_64.AppImage"
 if [ ! -x "$tool" ]; then
   curl -fsSL "https://github.com/AppImage/appimagetool/releases/download/$appimagetool_version/appimagetool-x86_64.AppImage" -o "$tool"
   chmod 755 "$tool"
+fi
+# appimagetool needs desktop-file-validate; without it (and without sudo) the
+# Ubuntu package is unpacked into the cache.
+if ! command -v desktop-file-validate >/dev/null; then
+  dfu="$work/cache/dfu"
+  if [ ! -x "$dfu/usr/bin/desktop-file-validate" ]; then
+    (cd "$work/cache" && apt-get download desktop-file-utils && dpkg -x desktop-file-utils_*.deb "$dfu")
+  fi
+  PATH="$dfu/usr/bin:$PATH"
 fi
 mkdir -p dist
 out="dist/SPLACE-$version-x86_64.AppImage"

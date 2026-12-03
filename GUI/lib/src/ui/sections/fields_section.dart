@@ -6,6 +6,7 @@ import '../common.dart';
 import '../fa.dart';
 import '../theme.dart';
 import '../widgets/kit.dart';
+import 'markers_section.dart';
 import 'feature_types_panel.dart';
 import 'organizer_dialog.dart';
 
@@ -27,23 +28,23 @@ class FieldsSection extends StatelessWidget {
       description: gb ? l10n.featureTypesIntro : l10n.step3Intro,
       active: active,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // Every lettered part in its card, inside the card of the step.
         if (gb)
           SubAnchor(
             id: step3Sub(c, 'features'),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              SubHeading(id: step3Sub(c, 'features'), title: l10n.subFeatureTypes),
-              const FeatureTypesPanel(),
-            ]),
+            child: SubPanel(badge: step3Sub(c, 'features'), title: l10n.subFeatureTypes, child: const FeatureTypesPanel()),
           ),
-        if (gb && fa) const SizedBox(height: 24),
         if (fa)
           SubAnchor(
             id: fastaFieldsSub(c),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              SubHeading(id: fastaFieldsSub(c), title: l10n.step3Fasta, body: gb ? l10n.step3Intro : null),
-              const _FastaFieldsPanel(),
-            ]),
+            child: SubPanel(
+              badge: fastaFieldsSub(c),
+              title: l10n.step3Fasta,
+              body: gb ? l10n.step3Intro : null,
+              child: const _FastaFieldsPanel(),
+            ),
           ),
+        if (c.markers.isNotEmpty) MarkersSection(active: active),
       ]),
     );
   }

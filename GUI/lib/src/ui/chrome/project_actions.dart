@@ -11,11 +11,11 @@ import '../widgets/toast.dart';
 const _projectType = XTypeGroup(label: 'SPLACE project', extensions: [projectExtension]);
 
 /// "Save project": to the file it was last saved to or opened from, or
-/// (first time, or [saveAs]) to a file the user picks.
-Future<void> saveProjectAction(BuildContext context, {bool saveAs = false}) async {
+/// (first time, or [saveAs]) to a file the user picks. True once saved.
+Future<bool> saveProjectAction(BuildContext context, {bool saveAs = false}) async {
   final c = ProjectScope.read(context);
   final l10n = context.l10n;
-  if (c.busy) return;
+  if (c.busy) return false;
   var target = saveAs ? null : c.projectFile;
   if (target == null) {
     final stamp = DateTime.now().toIso8601String().substring(0, 10);
@@ -23,11 +23,11 @@ Future<void> saveProjectAction(BuildContext context, {bool saveAs = false}) asyn
       suggestedName: c.projectFile == null ? 'splace_project_$stamp.$projectExtension' : p.basename(c.projectFile!),
       acceptedTypeGroups: const [_projectType],
     );
-    if (loc == null) return;
+    if (loc == null) return false;
     target = loc.path;
   }
   final ok = await c.saveProject(target, appVersion: appVersion);
-  if (!context.mounted) return;
+  if (!context.mounted) return ok;
   final file = c.projectFile ?? target;
   showSplaceToast(
     context,
@@ -37,6 +37,7 @@ Future<void> saveProjectAction(BuildContext context, {bool saveAs = false}) asyn
     error: !ok,
     action: ok ? (label: l10n.openFolder, onPressed: () => c.openFolder(p.dirname(file))) : null,
   );
+  return ok;
 }
 
 /// "Open project": asks first when this project has data (it is closed;
@@ -52,7 +53,8 @@ Future<void> openProjectAction(BuildContext context) async {
     final ok = await confirmDialog(
       context,
       title: l10n.openProjectTitle,
-      body: l10n.openProjectBody(p.basename(f.path)),
+      // Unsaved changes are named: they are lost.
+      body: c.unsaved.value ? '${l10n.openProjectBody(p.basename(f.path))}\n\n${l10n.unsavedWillBeLost}' : l10n.openProjectBody(p.basename(f.path)),
       body2: l10n.newProjectKept(c.workDir),
       confirm: l10n.openProject,
       danger: false,

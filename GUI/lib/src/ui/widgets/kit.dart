@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart' show FilteringTextInputFormatter, TextInputFormatter;
 
 import '../../services/ncbi.dart' show foldForSearch;
 import '../fa.dart';
@@ -102,36 +103,81 @@ class StepSection extends StatelessWidget {
   }
 }
 
-/// `#panel6a`-style sub panel inside a step ("5a", "5b"...).
+/// A lettered part of a step ("2c", "3a", "4b"…) in its card, like the
+/// species identification and taxonomy cards of step 2: badge and title,
+/// a muted description (`[[Tool]]` markers become citation pills), the
+/// buttons of the part on the right, then its content.
 class SubPanel extends StatelessWidget {
-  const SubPanel({super.key, required this.badge, required this.title, this.body, required this.child, this.optional = false});
-  final String badge;
+  const SubPanel({
+    super.key,
+    this.badge,
+    required this.title,
+    this.body,
+    this.count,
+    this.actions = const [],
+    required this.child,
+    this.optional = false,
+    this.trailing,
+  });
+  final String? badge;
   final String title;
   final String? body;
+  final int? count;
+  final List<Widget> actions;
   final bool optional;
   final Widget child;
+
+  /// A button at the right of the whole card, centred on its height (a
+  /// closed panel's "Show").
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final content = _content(context);
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: EdgeInsets.all(t.padCard),
-      decoration: BoxDecoration(color: t.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: t.border)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          StepBadge(badge, size: 28),
-          const SizedBox(width: 8),
-          Expanded(child: Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: t.text))),
-        ]),
-        if (body != null) ...[
-          const SizedBox(height: 10),
-          Text(body!, style: TextStyle(fontSize: 14, color: t.textMuted)),
-        ],
-        const SizedBox(height: 12),
-        child,
-      ]),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+      decoration: BoxDecoration(
+        color: t.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: t.border),
+        boxShadow: shadowSm,
+      ),
+      child: trailing == null
+          ? content
+          : Row(children: [
+              Expanded(child: content),
+              const SizedBox(width: 16),
+              trailing!,
+            ]),
     );
+  }
+
+  Widget _content(BuildContext context) {
+    final t = context.tokens;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              if (badge != null) ...[StepBadge(badge!, size: 24), const SizedBox(width: 8)],
+              Flexible(child: Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: t.accentText))),
+              if (count != null) ...[const SizedBox(width: 8), CountPill('$count')],
+            ]),
+            if (actions.isNotEmpty) Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: actions),
+          ],
+        ),
+        if (body != null) ...[
+          const SizedBox(height: 4),
+          Text.rich(TextSpan(style: TextStyle(fontSize: 13, color: t.textMuted, height: 1.6), children: citationSpans(body!, fontSize: 12))),
+        ],
+        const SizedBox(height: 14),
+        child,
+      ]);
   }
 }
 
@@ -978,7 +1024,7 @@ class TonePanel extends StatelessWidget {
 
 /// `.gene-chip` with switch, name, count and mean length.
 class MarkerChip extends StatelessWidget {
-  const MarkerChip({super.key, required this.name, required this.active, required this.onChanged, this.count, this.meta, this.enabled = true});
+  const MarkerChip({super.key, required this.name, required this.active, required this.onChanged, this.count, this.meta, this.enabled = true, this.coverage});
   final String name;
   final bool active;
   final bool enabled;
@@ -986,9 +1032,28 @@ class MarkerChip extends StatelessWidget {
   final String? count;
   final String? meta;
 
+  /// Share of the samples that have the marker (0–1): the card is coloured
+  /// like the presence heatmap, blue with every sample, turning red as
+  /// fewer have it. Null: the plain card.
+  final double? coverage;
+
+  /// The colour of a [coverage] (the presence heatmap's red and blue).
+  /// The app's progress scale (red, orange, sky, blue).
+  static Color coverageColor(double coverage) {
+    final v = coverage.clamp(0.0, 1.0);
+    final colors = splaceProgress.colors, stops = splaceProgress.stops!;
+    for (var i = 1; i < stops.length; i++) {
+      if (v <= stops[i]) return Color.lerp(colors[i - 1], colors[i], (v - stops[i - 1]) / (stops[i] - stops[i - 1]))!;
+    }
+    return colors.last;
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final tint = coverage == null ? null : coverageColor(coverage!);
+    final bg = tint == null ? (active ? t.accentSoft : t.surface) : Color.alphaBlend(tint.withValues(alpha: active ? 0.34 : 0.12), t.surface);
+    final border = tint == null ? (active ? t.accentSoftBorder : t.border) : active ? tint : tint.withValues(alpha: 0.5);
     return Opacity(
       opacity: enabled ? 1 : 0.5,
       child: GestureDetector(
@@ -999,9 +1064,9 @@ class MarkerChip extends StatelessWidget {
             duration: const Duration(milliseconds: 150),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: active ? t.accentSoft : t.surface,
+              color: bg,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: active ? t.accentSoftBorder : t.border),
+              border: Border.all(color: border, width: tint != null && active ? 2 : 1),
             ),
             child: Row(children: [
               SizedBox(
@@ -1012,11 +1077,12 @@ class MarkerChip extends StatelessWidget {
               Flexible(
                 child: Text(name,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: active ? t.accentText : t.text)),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: tint != null ? t.text : (active ? t.accentText : t.text))),
               ),
               if (count != null) ...[
                 const SizedBox(width: 6),
-                Text(count!, style: TextStyle(fontSize: 12, color: t.textMuted)),
+                Text(count!,
+                    style: TextStyle(fontSize: 12, fontWeight: tint != null ? FontWeight.w700 : null, color: tint == null ? t.textMuted : Color.lerp(tint, const Color(0xFF000000), 0.3))),
               ],
               if (meta != null) ...[
                 const SizedBox(width: 6),
@@ -1321,6 +1387,29 @@ class _RecordsTableState extends State<RecordsTable> {
 
   Widget _sized(Widget list) =>
       w.fill ? Expanded(child: list) : SizedBox(height: math.min(w.height, w.rowCount * w.rowHeight + 2), child: list);
+}
+
+/// Widths of texts in the font of the widget tree at [context] (table
+/// columns sized so names are never cut); each text is measured once.
+class TextMeasure {
+  TextMeasure(BuildContext context)
+      : _base = DefaultTextStyle.of(context).style,
+        _scaler = MediaQuery.textScalerOf(context);
+  final TextStyle _base;
+  final TextScaler _scaler;
+  final _cache = <(String, TextStyle), double>{};
+
+  double width(String text, TextStyle style) => _cache.putIfAbsent(
+      (text, style),
+      () => (TextPainter(text: TextSpan(text: text, style: _base.merge(style)), textDirection: TextDirection.ltr, textScaler: _scaler, maxLines: 1)
+            ..layout())
+          .width);
+
+  /// The widest of [texts]; the longest strings are enough to find it.
+  double widest(Iterable<String> texts, TextStyle style) {
+    final longest = texts.toSet().toList()..sort((a, b) => b.length - a.length);
+    return longest.take(30).fold<double>(0, (m, s) => math.max(m, width(s, style)));
+  }
 }
 
 /// Status line with a coloured icon (done / running / error / idle).
@@ -1812,5 +1901,154 @@ class MarkerChipLike extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// On/off in tables and dialogs: SPLACE uses switches, never checkboxes.
+/// [value] null means "some on" (a column header over mixed rows): it
+/// shows off, and a tap turns everything on.
+class SmallSwitch extends StatelessWidget {
+  const SmallSwitch({super.key, required this.value, required this.onChanged, this.tooltip});
+  final bool? value;
+  final ValueChanged<bool>? onChanged;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final on = value == true;
+    Widget w = SizedBox(
+      height: 22,
+      child: FittedBox(
+        child: Switch(
+          value: on,
+          onChanged: onChanged == null ? null : (_) => onChanged!(!on),
+          // Mixed: the track half-tinted.
+          trackColor: value == null ? WidgetStatePropertyAll(context.tokens.accentSoftBorder) : null,
+        ),
+      ),
+    );
+    if (tooltip != null) w = SplaceTooltip(message: tooltip!, child: w);
+    return w;
+  }
+}
+
+/// Text field of the dialogs: every one as tall as the buttons beside it
+/// ([ChipButton.height]), with an optional label on its left and an (i)
+/// saying what it does.
+class SmallInput extends StatelessWidget {
+  const SmallInput({
+    super.key,
+    this.controller,
+    this.label,
+    this.hint,
+    this.info,
+    this.icon,
+    this.suffixText,
+    this.onChanged,
+    this.onSubmitted,
+    this.mono = false,
+    this.numeric = false,
+    this.width,
+    this.inputFormatters,
+  });
+  final TextEditingController? controller;
+  final String? label;
+  final String? hint;
+  final String? info;
+  final IconData? icon;
+
+  /// Unit after the value (`bp`).
+  final String? suffixText;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final bool mono;
+  final bool numeric;
+
+  /// Width of the field (null: as wide as its parent allows).
+  final double? width;
+  final List<TextInputFormatter>? inputFormatters;
+
+  static const height = ChipButton.height;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    Widget field = SizedBox(
+      height: height,
+      width: width,
+      child: TextField(
+        controller: controller,
+        onChanged: onChanged,
+        onSubmitted: onSubmitted,
+        keyboardType: numeric ? TextInputType.number : null,
+        inputFormatters: inputFormatters ?? (numeric ? [FilteringTextInputFormatter.digitsOnly] : null),
+        textAlignVertical: TextAlignVertical.center,
+        // The border fills the whole height, like the buttons beside it.
+        expands: true,
+        maxLines: null,
+        style: TextStyle(fontSize: 13, fontFamily: mono ? monoFont : null, color: t.text),
+        decoration: InputDecoration(
+          isDense: true,
+          hintText: hint,
+          hintStyle: TextStyle(fontSize: 13, color: t.textFaint),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
+          prefixIcon: icon == null ? null : Icon(icon, size: 12, color: t.textFaint),
+          prefixIconConstraints: const BoxConstraints(minWidth: 32, minHeight: height),
+          suffixText: suffixText,
+          suffixStyle: TextStyle(fontSize: 12, color: t.textFaint),
+        ),
+      ),
+    );
+    if (width == null) field = Expanded(child: field);
+    return Row(mainAxisSize: width == null ? MainAxisSize.max : MainAxisSize.min, children: [
+      if (label != null) ...[
+        Text(label!, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: t.text)),
+        const SizedBox(width: 8),
+      ],
+      field,
+      if (info != null) ...[const SizedBox(width: 6), InfoDot(info!)],
+    ]);
+  }
+}
+
+/// A choice among a few values, as tall as [SmallInput] and the buttons.
+class SmallSelect<T> extends StatelessWidget {
+  const SmallSelect({super.key, required this.value, required this.items, required this.onChanged, this.label, this.info, this.width = 230});
+  final T value;
+  final List<(T, String)> items;
+  final ValueChanged<T> onChanged;
+  final String? label;
+  final String? info;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      if (label != null) ...[
+        Text(label!, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: t.text)),
+        const SizedBox(width: 8),
+      ],
+      Container(
+        height: SmallInput.height,
+        width: width,
+        padding: const EdgeInsets.only(left: 10, right: 6),
+        decoration: BoxDecoration(color: t.surface, borderRadius: BorderRadius.circular(8), border: Border.all(color: t.border)),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<T>(
+            value: value,
+            isExpanded: true,
+            isDense: true,
+            icon: Icon(FA.chevronDown, size: 11, color: t.textMuted),
+            style: TextStyle(fontSize: 13, color: t.text),
+            items: [for (final (v, text) in items) DropdownMenuItem(value: v, child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis))],
+            onChanged: (v) {
+              if (v != null) onChanged(v);
+            },
+          ),
+        ),
+      ),
+      if (info != null) ...[const SizedBox(width: 6), InfoDot(info!)],
+    ]);
   }
 }

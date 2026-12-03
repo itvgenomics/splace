@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-enum ExternalTool { mafft, trimal, iqtree, raxmlng, clipkit, phykit, mptp, asap, abgd, lsd2, gmyc }
+enum ExternalTool { mafft, trimal, iqtree, raxmlng, clipkit, phykit, mptp, asap, abgd, lsd2, gmyc, mrbayes, mcmctree, baseml, r8s }
 
 extension ExternalToolInfo on ExternalTool {
   String get label => switch (this) {
@@ -18,6 +18,10 @@ extension ExternalToolInfo on ExternalTool {
         ExternalTool.abgd => 'ABGD',
         ExternalTool.lsd2 => 'LSD2',
         ExternalTool.gmyc => 'GMYC',
+        ExternalTool.mrbayes => 'MrBayes',
+        ExternalTool.mcmctree => 'MCMCtree',
+        ExternalTool.baseml => 'BASEML',
+        ExternalTool.r8s => 'r8s',
       };
 
   /// Python package of the tools run as `python -m <module>`.
@@ -40,13 +44,25 @@ extension ExternalToolInfo on ExternalTool {
         ExternalTool.abgd => ['abgd'],
         ExternalTool.lsd2 => ['lsd2'],
         ExternalTool.gmyc => ['gmyc'],
+        ExternalTool.mrbayes => ['mb', 'mb3', 'mrbayes'],
+        ExternalTool.mcmctree => ['mcmctree'],
+        ExternalTool.baseml => ['baseml'],
+        ExternalTool.r8s => ['r8s'],
       };
 
-  List<String> get versionArgs => ['--version'];
+  /// MrBayes reads `-v` (any other argument is taken as a file); PAML has
+  /// no version option (MCMCtree and BASEML are not asked).
+  List<String> get versionArgs => switch (this) {
+        ExternalTool.mrbayes => ['-v'],
+        // `-v` alone would leave r8s waiting for commands; `-b` ends it.
+        ExternalTool.r8s => ['-b', '-v'],
+        _ => ['--version'],
+      };
 
   /// ASAP and ABGD print no version (their usage has numbers that would be
   /// read as one).
-  bool get reportsVersion => this != ExternalTool.asap && this != ExternalTool.abgd && this != ExternalTool.lsd2;
+  bool get reportsVersion =>
+      this != ExternalTool.asap && this != ExternalTool.abgd && this != ExternalTool.lsd2 && this != ExternalTool.mcmctree && this != ExternalTool.baseml;
 
   /// Python script run when no packaged program is found (GMYC: the pGMYC
   /// command line in tool/gmyc), with the Python modules it needs.
@@ -67,10 +83,16 @@ extension ExternalToolInfo on ExternalTool {
         ExternalTool.asap || ExternalTool.abgd => 'SPLACE ships it in tools/ (built by GUI/tool/delimitation/build.sh from the iTaxoTools sources)',
         ExternalTool.lsd2 => 'SPLACE ships it in tools/ (official binaries at github.com/tothuhien/lsd2)',
         ExternalTool.gmyc => 'packaged in tools/gmyc, or Python 3 with: pip install ete3 scipy',
+        ExternalTool.mrbayes => 'SPLACE ships mb in tools/ (also conda install -c bioconda mrbayes; github.com/NBISweden/MrBayes)',
+        ExternalTool.mcmctree || ExternalTool.baseml => 'SPLACE ships PAML in tools/ (also conda install -c bioconda paml; github.com/abacus-gene/paml)',
+        ExternalTool.r8s => 'SPLACE ships r8s in tools/ (built by GUI/tool/dating/build.sh from sourceforge.net/projects/r8s)',
       };
 
   /// Optional tools do not produce warnings when missing.
-  bool get optional => this == ExternalTool.clipkit || this == ExternalTool.phykit || this == ExternalTool.mptp || this == ExternalTool.asap || this == ExternalTool.abgd || this == ExternalTool.lsd2 || this == ExternalTool.gmyc;
+  bool get optional => const {
+        ExternalTool.clipkit, ExternalTool.phykit, ExternalTool.mptp, ExternalTool.asap, ExternalTool.abgd, ExternalTool.lsd2, ExternalTool.gmyc, //
+        ExternalTool.mrbayes, ExternalTool.mcmctree, ExternalTool.baseml, ExternalTool.r8s,
+      }.contains(this);
 }
 
 /// How a tool is executed.
@@ -89,6 +111,10 @@ class ResolvedTool {
   final List<String> prefixArgs;
 
   bool get _isBatch => Platform.isWindows && RegExp(r'\.(bat|cmd)$', caseSensitive: false).hasMatch(executable);
+
+  /// Run through `cmd /c` (a `.bat` or `.cmd` launcher), which expands
+  /// `%NAME%` in the arguments: see [cmdExpandedArgs].
+  bool get viaCmd => _isBatch && _msysBash == null;
 
   /// Executable + arguments ready for [Process.start]. Windows `.bat`
   /// launchers (bundled MAFFT) go through `cmd /c`; for WSL, Windows paths

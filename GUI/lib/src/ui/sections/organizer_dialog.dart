@@ -22,19 +22,36 @@ const markerColor = SplacePalette.red500;
 /// part of the headers is the sample (ID) and which the marker, with a
 /// live preview of the samples × markers matrix. Confirming writes one
 /// FASTA per marker holding every sample.
+///
+/// Files just read wait in [ProjectController.pendingInputs]: they are
+/// shown with the ones already confirmed and join them only on "Use";
+/// "Cancel" drops them.
 Future<void> showOrganizerDialog(BuildContext context) async {
   final c = ProjectScope.read(context);
-  if (c.inputs.isEmpty) return;
-  final config = await showDialog<OrganizerConfig>(
+  if (c.inputs.isEmpty && c.pendingInputs.isEmpty) return;
+  final choice = await showDialog<_Choice>(
     context: context,
     barrierDismissible: false,
     builder: (_) => ProjectScope(controller: c, child: _OrganizerDialog(controller: c)),
   );
-  if (config == null) {
+  if (choice == null) {
     c.dismissOrganizerReview();
     return;
   }
-  await c.applyOrganizer(config);
+  await c.applyOrganizer(choice.config, exclude: choice.exclude);
+}
+
+/// What the dialog confirms: the split, and the sequences left out (too
+/// short, or turned off), by position in every file shown.
+typedef _Choice = ({OrganizerConfig config, Set<int> exclude});
+
+/// Bases of a sequence (gaps, dots and spaces not counted).
+int _bases(String seq) {
+  var n = 0;
+  for (final u in seq.codeUnits) {
+    if (u != 45 && u != 46 && u != 63 && u != 32 && u != 10 && u != 13 && u != 9) n++;
+  }
+  return n;
 }
 
 // Top level, so the isolate closure captures only its arguments (never
@@ -56,14 +73,54 @@ class _OrganizerDialog extends StatefulWidget {
 }
 
 class _OrganizerDialogState extends State<_OrganizerDialog> {
-  late OrganizerConfig _cfg = widget.controller.organizer;
+  /// The files confirmed before and the ones just read, in that order.
+  late final List<FastaInput> _all = [...widget.controller.inputs, ...widget.controller.pendingInputs];
+  late OrganizerConfig _cfg = widget.controller.organizerStart;
   late final _delims = TextEditingController(text: _headerDelimiters);
 
   /// Headers only (no sequences): the preview is computed in an isolate
   /// on every change, so it must stay small even for large data sets.
   late final List<FastaInput> _light = [
-    for (final f in widget.controller.inputs) FastaInput(f.fileName, [for (final r in f.records) SeqRecord(r.header, '')]),
+    for (final f in _all) FastaInput(f.fileName, [for (final r in f.records) SeqRecord(r.header, '')]),
   ];
+
+  /// Length of every sequence (in [_all] order), gaps left out.
+  late final List<int> _lengths = [for (final f in _all) for (final r in f.records) _bases(r.sequence)];
+
+  /// Shorter sequences are left out (0: none).
+  int _minLength = 0;
+  final _min = TextEditingController();
+
+  /// Barcodes turned off by hand, and ones under the minimum turned on.
+  final Set<int> _off = {}, _forcedOn = {};
+
+  bool _isOn(int i) => _lengths[i] >= _minLength ? !_off.contains(i) : _forcedOn.contains(i);
+
+  void _setOn(int i, bool on) {
+    final set = _lengths[i] >= _minLength ? _off : _forcedOn;
+    final add = _lengths[i] >= _minLength ? !on : on;
+    add ? set.add(i) : set.remove(i);
+  }
+
+  void _setMinLength(String text) {
+    final v = int.tryParse(text.trim()) ?? 0;
+    if (v == _minLength) return;
+    _forcedOn.clear();
+    _minLength = v;
+    // Loci: the preview counts only the sequences kept.
+    _update(_cfg);
+  }
+
+  Set<int> get _shortOnes => {for (var i = 0; i < _lengths.length; i++) if (_lengths[i] < _minLength) i};
+
+  /// Headers of the sequences kept (the minimum length applied).
+  List<FastaInput> get _previewInputs {
+    if (_minLength <= 0) return _light;
+    var i = 0;
+    return [
+      for (final f in _light) FastaInput(f.fileName, [for (final r in f.records) if (_lengths[i++] >= _minLength) r]),
+    ];
+  }
   late final int _records = _light.fold(0, (a, f) => a + f.records.length);
 
   /// A few headers: one of each format first (`x-x`, `x_x`, `x|x|x`…,
@@ -122,6 +179,58 @@ class _OrganizerDialogState extends State<_OrganizerDialog> {
   /// Formats whose sequences are listed.
   final Set<String> _openFormats = {};
 
+  /// DNA barcodes: one specimen per sequence, named by its header (nothing
+  /// else is read from it), every sequence of one marker.
+  late bool _barcodes = widget.controller.barcodingMode;
+  late final _marker = TextEditingController(text: _guessMarker());
+  String _barcodeQuery = '';
+
+  /// Every sequence: its file, header, name (first word of the header) and
+  /// length in bases (gaps left out).
+  late final List<({int index, String file, String header, String name, int length})> _sequences = [
+    for (final (i, (f, r)) in [for (final f in _light) for (final r in f.records) (f, r)].indexed)
+        (index: i, file: f.fileName, header: r.header, name: r.header.trim().split(RegExp(r'\s+')).first, length: _lengths[i]),
+  ];
+
+  /// The marker of barcodes: the last one used, else the one the headers
+  /// or the file names name (`..._COI`, `passiflora_matk.fasta`), else COI.
+  String _guessMarker() {
+    final last = widget.controller.barcodeLocus;
+    if (last != null && last.trim().isNotEmpty) return last;
+    final counts = <String, int>{};
+    var seen = 0;
+    for (final f in _light) {
+      for (final r in f.records.take(200)) {
+        seen++;
+        final m = _cfg.locus.extract(f.fileName, r);
+        if (m != null && looksLikeLocus(m)) counts[_canonicalMarker(m)] = (counts[_canonicalMarker(m)] ?? 0) + 1;
+      }
+    }
+    final best = counts.entries.fold<MapEntry<String, int>?>(null, (a, e) => a == null || e.value > a.value ? e : a);
+    if (best != null && best.value * 2 >= seen) return best.key;
+    for (final f in _light) {
+      for (final tok in tokenize(fileStem(f.fileName), '_-. ')) {
+        if (looksLikeLocus(tok)) return _canonicalMarker(tok);
+      }
+    }
+    return 'COI';
+  }
+
+  static String _canonicalMarker(String m) =>
+      mitochondrialSynonyms[locusKey(m)] ??
+      const {'MATK': 'matK', 'RBCL': 'rbcL', 'RBCLA': 'rbcLa', 'ITS': 'ITS', 'ITS2': 'ITS2', 'PSBATRNH': 'psbA-trnH', 'TRNHPSBA': 'trnH-psbA'}[locusKey(m)] ??
+      m;
+
+  /// How barcodes are organized: the first word of the header is the
+  /// specimen, the marker typed is the marker of all.
+  OrganizerConfig get _barcodeConfig => _cfg.copyWith(
+        sample: const FieldRule.header(start: 0, end: 1, delimiters: ' \t'),
+        locus: FieldRule.constant(_marker.text.trim()),
+        formats: const {},
+        sampleAliases: const {},
+        duplicatePolicy: DuplicatePolicy.keepLongest,
+      );
+
   OrganizerResult? _preview;
   bool _computing = false;
   int _generation = 0;
@@ -140,6 +249,8 @@ class _OrganizerDialogState extends State<_OrganizerDialog> {
   void dispose() {
     _debounce?.cancel();
     _delims.dispose();
+    _marker.dispose();
+    _min.dispose();
     super.dispose();
   }
 
@@ -154,7 +265,8 @@ class _OrganizerDialogState extends State<_OrganizerDialog> {
       setState(() => _computing = true);
       // Headers only: tens of thousands take a few tens of ms; larger
       // sets are counted in an isolate so typing stays smooth.
-      final r = _records <= 30000 ? organizeLoci(_light, cfg) : await _previewInIsolate(_light, cfg);
+      final inputs = _previewInputs;
+      final r = _records <= 30000 ? organizeLoci(inputs, cfg) : await _previewInIsolate(inputs, cfg);
       if (!mounted || generation != _generation) return;
       setState(() {
         _preview = r;
@@ -283,8 +395,228 @@ class _OrganizerDialogState extends State<_OrganizerDialog> {
     aliases.removeWhere((k, v) => k == v);
   }
 
+  /// Loci or DNA barcodes: how the files are read.
+  Widget _modeSwitch(BuildContext context) {
+    final l10n = context.l10n;
+    return Row(children: [
+      Seg<bool>(
+        value: _barcodes,
+        options: [(false, l10n.orgModeLoci), (true, l10n.orgModeBarcodes)],
+        onChanged: (v) => setState(() => _barcodes = v),
+      ),
+      const SizedBox(width: 8),
+      InfoDot(l10n.orgModeInfo),
+    ]);
+  }
+
+  /// Minimum length: the same field in both modes.
+  Widget _minLengthField(BuildContext context) {
+    final l10n = context.l10n;
+    return SmallInput(
+      controller: _min,
+      label: l10n.orgMinLength,
+      hint: '0',
+      suffixText: 'bp',
+      numeric: true,
+      width: 110,
+      info: l10n.orgMinLengthInfo,
+      onChanged: _setMinLength,
+    );
+  }
+
+  /// The lengths of the sequences: the numbers on one line of text and how
+  /// they spread, with the mean and the minimum length (both modes).
+  Widget _lengthsPanel(BuildContext context) {
+    final l10n = context.l10n;
+    final t = context.tokens;
+    final lengths = [..._lengths]..sort();
+    final n = lengths.length;
+    if (n == 0) return const SizedBox();
+    final mean = lengths.fold<int>(0, (a, b) => a + b) / n;
+    final median = n.isOdd ? lengths[n ~/ 2] : ((lengths[n ~/ 2 - 1] + lengths[n ~/ 2]) / 2).round();
+    final files = _light.length;
+    final kept = _minLength <= 0 ? n : lengths.where((l) => l >= _minLength).length;
+    final facts = [
+      (l10n.orgBarcodesSequences, '$n'),
+      (l10n.orgBarcodesMean, '${mean.round()} bp'),
+      (l10n.orgBarcodesMedian, '$median bp'),
+      (l10n.orgBarcodesRange, '${lengths.first}–${lengths.last} bp'),
+      if (files > 1) (l10n.orgBarcodesFiles, '$files'),
+      if (_minLength > 0) (l10n.orgKept, '$kept / $n'),
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text.rich(
+        TextSpan(style: TextStyle(fontSize: 13, color: t.textMuted), children: [
+          for (final (i, (label, value)) in facts.indexed) ...[
+            if (i > 0) const TextSpan(text: '    '),
+            TextSpan(text: '$label  '),
+            TextSpan(text: value, style: TextStyle(fontWeight: FontWeight.w700, color: t.text)),
+          ],
+        ]),
+      ),
+      const SizedBox(height: 8),
+      _LengthHistogram(lengths: lengths, mean: mean, minLength: _minLength),
+    ]);
+  }
+
+  /// DNA barcodes: the header is only the specimen's name; the user gives
+  /// the marker, sees the length of every sequence against the mean and
+  /// turns off the ones not to import.
+  Widget _barcodeView(BuildContext context) {
+    final l10n = context.l10n;
+    final t = context.tokens;
+    final all = _sequences;
+    final lengths = [for (final s in all) s.length]..sort();
+    final n = lengths.length;
+    final mean = n == 0 ? 0.0 : lengths.fold<int>(0, (a, b) => a + b) / n;
+    final longest = n == 0 ? 1 : math.max(1, lengths.last);
+    final names = <String, int>{};
+    for (final s in all) {
+      names[s.name.toLowerCase()] = (names[s.name.toLowerCase()] ?? 0) + 1;
+    }
+    final repeated = names.values.where((v) => v > 1).length;
+    final q = _barcodeQuery.trim().toLowerCase();
+    final rows = q.isEmpty ? all : [for (final s in all) if ('${s.header} ${s.file}'.toLowerCase().contains(q)) s];
+    // Sequences under half the mean are probably partial.
+    bool short(int len) => len < mean * 0.5;
+    final shortCount = all.where((s) => short(s.length)).length;
+    final marker = _marker.text.trim();
+    final files = {for (final s in all) s.file}.length;
+    final on = all.where((s) => _isOn(s.index)).length;
+
+    void setAll(bool value) => setState(() {
+          for (final s in all) {
+            _setOn(s.index, value);
+          }
+        });
+
+    return SplaceDialog(
+      icon: FA.barcode,
+      title: l10n.orgBarcodesTitle,
+      subtitle: l10n.orgSubtitle('${_light.length}', '$_records'),
+      size: DialogSize.full,
+      scroll: false,
+      footerLeading: Text(
+        l10n.orgBarcodesSelected('$on', '$n', marker.isEmpty ? '—' : marker),
+        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: t.text),
+      ),
+      actions: [
+        DialogCancelButton(onPressed: () => Navigator.pop(context)),
+        FilledButton.icon(
+          onPressed: marker.isEmpty || on == 0
+              ? null
+              : () {
+                  final c = widget.controller;
+                  c.setBarcodeLocus(marker);
+                  c.setBarcodingMode(true);
+                  Navigator.pop<_Choice>(context, (config: _barcodeConfig, exclude: {for (final s in all) if (!_isOn(s.index)) s.index}));
+                },
+          icon: const Icon(FA.barcode, size: 14),
+          label: Text(l10n.orgBarcodesApply('$on')),
+        ),
+      ],
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _modeSwitch(context),
+        const SizedBox(height: 12),
+        Text(l10n.orgBarcodesIntro, style: TextStyle(fontSize: 13.5, color: t.textMuted, height: 1.5)),
+        const SizedBox(height: 14),
+        Wrap(spacing: 24, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          SmallInput(
+            controller: _marker,
+            label: l10n.orgBarcodesMarker,
+            width: 130,
+            info: l10n.orgBarcodesMarkerInfo,
+            onChanged: (_) => setState(() {}),
+          ),
+          _minLengthField(context),
+        ]),
+        const SizedBox(height: 14),
+        _lengthsPanel(context),
+        if (repeated > 0 || shortCount > 0) ...[
+          const SizedBox(height: 10),
+          TonePanel(
+            tone: PanelTone.warn,
+            child: Text(
+              [
+                if (repeated > 0) l10n.orgBarcodesRepeated('$repeated'),
+                if (shortCount > 0) l10n.orgBarcodesShort('$shortCount', '${(mean * 0.5).round()}'),
+              ].join(' '),
+              style: const TextStyle(fontSize: 13),
+            ),
+          ),
+        ],
+        const SizedBox(height: 14),
+        SmallInput(
+          hint: l10n.orgBarcodesSearch,
+          icon: FA.magnifyingGlass,
+          info: l10n.orgBarcodesSearchInfo,
+          onChanged: (v) => setState(() => _barcodeQuery = v),
+        ),
+        const SizedBox(height: 10),
+        Expanded(
+          child: rows.isEmpty
+              ? Center(child: Text(l10n.reviewNoMatch, style: TextStyle(color: t.textMuted)))
+              : RecordsTable(
+                  fill: true,
+                  columns: ['', l10n.orgBarcodesColN, l10n.orgBarcodesColHeader, if (files > 1) l10n.orgBarcodesColFile, l10n.orgBarcodesColLength, l10n.orgBarcodesColVsMean],
+                  flex: files > 1 ? const [1, 1, 8, 4, 7, 2] : const [1, 1, 10, 7, 2],
+                  headerCells: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: SmallSwitch(
+                        value: on == n ? true : (on == 0 ? false : null),
+                        tooltip: l10n.orgBarcodesAllInfo,
+                        onChanged: setAll,
+                      ),
+                    ),
+                    for (var i = 1; i < (files > 1 ? 6 : 5); i++) null,
+                  ],
+                  rowCount: rows.length,
+                  rowHeight: 36,
+                  rowColor: (i) => _isOn(rows[i].index) ? null : SplaceTokens.danger.withValues(alpha: 0.07),
+                  onRowTap: (i) => setState(() => _setOn(rows[i].index, !_isOn(rows[i].index))),
+                  cellBuilder: (context, i, col) {
+                    final s = rows[i];
+                    final c = files > 1 ? col : (col >= 3 ? col + 1 : col);
+                    final kept = _isOn(s.index);
+                    // Left out: red.
+
+                    Color ink(Color c) => kept ? c : SplaceTokens.danger;
+                    switch (c) {
+                      case 0:
+                        return Align(
+                          alignment: Alignment.centerLeft,
+                          child: SmallSwitch(value: kept, onChanged: (v) => setState(() => _setOn(s.index, v))),
+                        );
+                      case 1:
+                        return Text('${s.index + 1}', style: TextStyle(fontSize: 12, color: ink(t.textFaint)));
+                      case 2:
+                        return Text('>${s.header}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: monoFont, fontSize: 12.5, color: ink(t.text)));
+                      case 3:
+                        return Text(s.file, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: ink(t.textMuted)));
+                      case 4:
+                        final color = !kept ? SplaceTokens.danger : (short(s.length) ? SplaceBlue.c200 : t.accent);
+                        return Row(children: [
+                          SizedBox(
+                            width: 64,
+                            child: Text('${s.length} bp', style: TextStyle(fontFamily: monoFont, fontSize: 12.5, fontWeight: FontWeight.w700, color: color)),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(child: _LengthBar(fraction: s.length / longest, mean: mean / longest, color: color)),
+                        ]);
+                    }
+                    final d = (s.length - mean).round();
+                    return Text(d >= 0 ? '+$d' : '$d', style: TextStyle(fontFamily: monoFont, fontSize: 12, color: ink(t.textMuted)));
+                  },
+                ),
+        ),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_barcodes) return _barcodeView(context);
     final l10n = context.l10n;
     final t = context.tokens;
     final r = _preview;
@@ -315,14 +647,13 @@ class _OrganizerDialogState extends State<_OrganizerDialog> {
           style: delims.contains(ch) ? ChipButtonStyle.accent : ChipButtonStyle.neutral,
           onPressed: () => _toggleDelimiter(ch),
         ),
-      SizedBox(
+      SmallInput(
+        controller: _delims,
         width: 120,
-        child: TextField(
-          controller: _delims,
-          style: const TextStyle(fontFamily: monoFont, fontSize: 13),
-          decoration: InputDecoration(isDense: true, hintText: l10n.orgOther),
-          onChanged: _setDelimiters,
-        ),
+        mono: true,
+        hint: l10n.orgOther,
+        info: l10n.orgDelimitersOtherInfo,
+        onChanged: _setDelimiters,
       ),
     ]);
 
@@ -534,15 +865,17 @@ class _OrganizerDialogState extends State<_OrganizerDialog> {
       actions: [
         DialogCancelButton(onPressed: () => Navigator.pop(context)),
         FilledButton.icon(
-          onPressed: canApply ? () => Navigator.pop(context, _cfg) : null,
+          onPressed: canApply ? () => Navigator.pop<_Choice>(context, (config: _cfg, exclude: _shortOnes)) : null,
           icon: const Icon(FA.fileExport, size: 14),
           label: Text(l10n.orgApply('${r?.loci.length ?? 0}')),
         ),
       ],
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _modeSwitch(context),
+        const SizedBox(height: 12),
         Text(l10n.orgIntro, style: TextStyle(fontSize: 13.5, color: t.textMuted, height: 1.5)),
         const SizedBox(height: 16),
-        AutoGrid(minItemWidth: 380, spacing: 20, children: [
+        AutoGrid(minItemWidth: 320, spacing: 20, children: [
           section(l10n.orgSampleFrom,
               info: l10n.orgSampleFromInfo,
               child: Align(
@@ -558,7 +891,22 @@ class _OrganizerDialogState extends State<_OrganizerDialog> {
                 ),
               )),
           section(l10n.delimiters, info: l10n.orgDelimitersInfo, child: delimiterRow),
+          section(
+            l10n.orgMinLength,
+            info: l10n.orgMinLengthInfo,
+            child: Row(children: [
+              SmallInput(controller: _min, hint: '0', suffixText: 'bp', numeric: true, width: 110, onChanged: _setMinLength),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  _minLength <= 0 ? l10n.orgMinLengthNone : l10n.orgBelowMin('${_shortOnes.length}', '$_minLength'),
+                  style: TextStyle(fontSize: 12.5, color: t.textMuted),
+                ),
+              ),
+            ]),
+          ),
         ]),
+        Padding(padding: const EdgeInsets.only(bottom: 20), child: _lengthsPanel(context)),
         section(
           l10n.orgParts,
           info: l10n.orgPartsInfo,
@@ -697,17 +1045,17 @@ class _OrganizerDialogState extends State<_OrganizerDialog> {
           info: l10n.orgVariationsInfo,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             AutoGrid(minItemWidth: 320, children: [
-              CheckCard(
+              SwitchBox(
                 value: _cfg.ignoreCase,
                 onChanged: (v) => _update(_cfg.copyWith(ignoreCase: v)),
-                title: l10n.orgIgnoreCase,
-                subtitle: 'itv01054 = ITV01054',
+                label: l10n.orgIgnoreCase,
+                detail: 'itv01054 = ITV01054',
               ),
-              CheckCard(
+              SwitchBox(
                 value: _cfg.ignoreLeadingZeros,
                 onChanged: (v) => _update(_cfg.copyWith(ignoreLeadingZeros: v)),
-                title: l10n.orgLeadingZeros,
-                subtitle: 'ITV1054 = ITV01054 · L01 = L1',
+                label: l10n.orgLeadingZeros,
+                detail: 'ITV1054 = ITV01054 · L01 = L1',
               ),
             ]),
             if (mismatches.isNotEmpty) ...[
@@ -766,8 +1114,10 @@ class _OrganizerDialogState extends State<_OrganizerDialog> {
             l10n.orgSamples('${r?.samples.length ?? 0}'),
             info: l10n.orgSamplesInfo,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              TextField(
-                decoration: InputDecoration(isDense: true, prefixIcon: Icon(FA.magnifyingGlass, size: 13, color: t.textFaint), hintText: l10n.orgFindSample),
+              SmallInput(
+                icon: FA.magnifyingGlass,
+                hint: l10n.orgFindSample,
+                info: l10n.orgFindSampleInfo,
                 onChanged: (v) => setState(() => _sampleQuery = v),
               ),
               const SizedBox(height: 8),
@@ -809,25 +1159,21 @@ class _OrganizerDialogState extends State<_OrganizerDialog> {
             l10n.orgMarkers('${r?.loci.length ?? 0}'),
             info: l10n.orgMarkersInfo,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [
-                Expanded(child: Text(l10n.duplicates, style: TextStyle(fontSize: 13, color: t.text))),
-                SizedBox(
-                  width: 230,
-                  child: DropdownButtonFormField<DuplicatePolicy>(
-                    icon: dropdownChevron,
-                    initialValue: _cfg.duplicatePolicy,
-                    isExpanded: true,
-                    isDense: true,
-                    items: [
-                      DropdownMenuItem(value: DuplicatePolicy.keepLongest, child: Text(l10n.dupLongest)),
-                      DropdownMenuItem(value: DuplicatePolicy.keepMostComplete, child: Text(l10n.dupMostComplete)),
-                      DropdownMenuItem(value: DuplicatePolicy.keepFirst, child: Text(l10n.dupFirst)),
-                      DropdownMenuItem(value: DuplicatePolicy.keepAllRenamed, child: Text(l10n.dupAll)),
-                    ],
-                    onChanged: (v) => _update(_cfg.copyWith(duplicatePolicy: v)),
-                  ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: SmallSelect<DuplicatePolicy>(
+                  label: l10n.duplicates,
+                  info: l10n.orgDuplicatesInfo,
+                  value: _cfg.duplicatePolicy,
+                  items: [
+                    (DuplicatePolicy.keepLongest, l10n.dupLongest),
+                    (DuplicatePolicy.keepMostComplete, l10n.dupMostComplete),
+                    (DuplicatePolicy.keepFirst, l10n.dupFirst),
+                    (DuplicatePolicy.keepAllRenamed, l10n.dupAll),
+                  ],
+                  onChanged: (v) => _update(_cfg.copyWith(duplicatePolicy: v)),
                 ),
-              ]),
+              ),
               if (r != null && r.duplicates.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
@@ -992,4 +1338,179 @@ class _MarkerCoverage extends StatelessWidget {
       Text(l10n.orgCoverageSummary('$complete', '$half'), style: TextStyle(fontSize: 12, color: t.textMuted)),
     ]);
   }
+}
+
+/// Length of one sequence as a bar against the longest, with a vertical
+/// line at the mean (row after row the lines make one).
+class _LengthBar extends StatelessWidget {
+  const _LengthBar({required this.fraction, required this.mean, required this.color});
+  final double fraction;
+  final double mean;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return LayoutBuilder(builder: (context, box) {
+      final w = box.maxWidth;
+      return SizedBox(
+        height: 32,
+        child: Stack(alignment: Alignment.centerLeft, children: [
+          Container(height: 6, decoration: BoxDecoration(color: t.surface3, borderRadius: BorderRadius.circular(3))),
+          Container(
+            height: 6,
+            width: w * fraction.clamp(0, 1),
+            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
+          ),
+          Positioned(left: (w * mean.clamp(0, 1) - 0.75).clamp(0, w), top: 0, bottom: 0, child: Container(width: 1.5, color: t.text.withValues(alpha: 0.55))),
+        ]),
+      );
+    });
+  }
+}
+
+/// How the lengths are spread: a bar per range of lengths over an axis
+/// with round values, a line at the mean and, with a minimum length, the
+/// lengths left out shaded in grey.
+class _LengthHistogram extends StatelessWidget {
+  const _LengthHistogram({required this.lengths, required this.mean, required this.minLength});
+
+  /// Sorted.
+  final List<int> lengths;
+  final double mean;
+  final int minLength;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final l10n = context.l10n;
+    if (lengths.isEmpty) return const SizedBox();
+    final out = minLength <= 0 ? 0 : lengths.where((l) => l < minLength).length;
+    return SizedBox(
+      height: 118,
+      child: CustomPaint(
+        size: Size.infinite,
+        painter: _HistogramPainter(
+          lengths: lengths,
+          mean: mean,
+          minLength: minLength,
+          bar: t.accent,
+          off: SplaceTokens.danger,
+          shade: SplaceTokens.danger.withValues(alpha: 0.10),
+          line: SplaceBlue.c800,
+          minLine: SplaceTokens.danger,
+          faint: t.textFaint,
+          axis: t.border,
+          meanLabel: l10n.orgMeanLine('${mean.round()}'),
+          minLabel: l10n.orgMinLineOut('$minLength', '$out'),
+        ),
+      ),
+    );
+  }
+}
+
+class _HistogramPainter extends CustomPainter {
+  _HistogramPainter({
+    required this.lengths,
+    required this.mean,
+    required this.minLength,
+    required this.bar,
+    required this.off,
+    required this.shade,
+    required this.line,
+    required this.minLine,
+    required this.faint,
+    required this.axis,
+    required this.meanLabel,
+    required this.minLabel,
+  });
+  final List<int> lengths;
+  final double mean;
+  final int minLength;
+  final Color bar, off, shade, line, minLine, faint, axis;
+  final String meanLabel, minLabel;
+
+  TextPainter _text(String s, Color color, {FontWeight weight = FontWeight.w400}) =>
+      TextPainter(text: TextSpan(text: s, style: TextStyle(fontSize: 11, color: color, fontWeight: weight)), textDirection: TextDirection.ltr)..layout();
+
+  /// Round steps for about [count] ticks between [lo] and [hi].
+  static double _step(num lo, num hi, int count) {
+    final raw = math.max(1, hi - lo) / count;
+    final mag = math.pow(10, (math.log(raw) / math.ln10).floor()).toDouble();
+    for (final m in const [1, 2, 2.5, 5, 10]) {
+      if (raw <= m * mag) return math.max(1, m * mag);
+    }
+    return 10 * mag;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Two rows of labels on top (mean, minimum), the axis below.
+    const top = 32.0, bottom = 20.0;
+    final h = size.height - top - bottom;
+    final lo = lengths.first, hi = lengths.last;
+    final span = math.max(1, hi - lo);
+    final bins = math.max(1, math.min(60, hi - lo + 1));
+    final counts = List.filled(bins, 0);
+    for (final l in lengths) {
+      counts[math.min(bins - 1, ((l - lo) / span * bins).floor())]++;
+    }
+    final peak = counts.reduce(math.max);
+    final bw = size.width / bins;
+    double x(num len) => ((len - lo) / span).clamp(0, 1) * size.width;
+    final base = top + h;
+
+    // Lengths left out: a grey band.
+    final cut = minLength > lo ? x(minLength) : 0.0;
+    if (cut > 0) canvas.drawRect(Rect.fromLTWH(0, top, cut, h), Paint()..color = shade);
+
+    for (var b = 0; b < bins; b++) {
+      if (counts[b] == 0) continue;
+      final binEnd = lo + (b + 1) * span / bins;
+      final bh = math.max(2.0, h * counts[b] / peak);
+      final excluded = binEnd <= minLength;
+      canvas.drawRRect(
+        RRect.fromRectAndCorners(Rect.fromLTWH(b * bw + 0.5, base - bh, math.max(1, bw - 1), bh), topLeft: const Radius.circular(2), topRight: const Radius.circular(2)),
+        Paint()..color = excluded ? off.withValues(alpha: 0.6) : bar.withValues(alpha: 0.8),
+      );
+    }
+
+    // The axis, with round values.
+    canvas.drawLine(Offset(0, base + 0.5), Offset(size.width, base + 0.5), Paint()..color = axis);
+    final step = _step(lo, hi, math.max(2, (size.width / 110).floor()));
+    final first = (lo / step).ceil() * step;
+    double lastRight = -1;
+    for (var v = first; v <= hi + 0.001; v += step) {
+      final tx = x(v);
+      canvas.drawLine(Offset(tx, base), Offset(tx, base + 4), Paint()..color = axis);
+      final label = _text('${v.round()}', faint);
+      final left = (tx - label.width / 2).clamp(0.0, size.width - label.width);
+      if (left > lastRight + 6) {
+        label.paint(canvas, Offset(left, base + 6));
+        lastRight = left + label.width;
+      }
+    }
+    final unit = _text('bp', faint);
+    if (lastRight < size.width - unit.width - 4) unit.paint(canvas, Offset(size.width - unit.width, base + 6));
+
+    // The minimum: a line at the edge of the band, labelled on the second row.
+    if (cut > 0) {
+      canvas.drawLine(Offset(cut, top - 14), Offset(cut, base), Paint()
+        ..color = minLine
+        ..strokeWidth = 1.5);
+      final nl = _text(minLabel, minLine, weight: FontWeight.w600);
+      nl.paint(canvas, Offset((cut - nl.width - 6).clamp(0.0, size.width - nl.width), top - 15));
+    }
+    // The mean, labelled on the first row.
+    final mx = x(mean);
+    canvas.drawLine(Offset(mx, 12), Offset(mx, base), Paint()
+      ..color = line
+      ..strokeWidth = 1.5);
+    final ml = _text(meanLabel, line, weight: FontWeight.w700);
+    ml.paint(canvas, Offset((mx + 6).clamp(0.0, size.width - ml.width), 0));
+  }
+
+  @override
+  bool shouldRepaint(_HistogramPainter o) =>
+      o.lengths.length != lengths.length || o.minLength != minLength || o.mean != mean || o.bar != bar || o.line != line || o.minLabel != minLabel;
 }

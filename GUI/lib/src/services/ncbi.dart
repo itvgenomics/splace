@@ -7,16 +7,14 @@ import 'dart:math' as math;
 import 'package:path/path.dart' as p;
 
 import '../core/genbank.dart';
+import '../core/redact.dart';
+import '../core/specimens.dart';
 import '../core/taxonomy_sources.dart';
 import 'process_runner.dart' show CancelToken;
 import 'resource_monitor.dart';
 
 const ncbiExampleAccessions =
     'NC_024026.1, KJ184305.1, NC_024184.1, KJ556976.1, OP056886.1, PV818392.1, PX528615.1, NC_022707.1, KF356397.1, KJ642220.1, NC_057648.1, NC_082556.1, NC_023954.1';
-
-/// NCBI accession numbers: 1-6 letters (optional underscore), 4+ digits,
-/// optional version.
-final accessionPattern = RegExp(r'\b[A-Za-z]{1,6}_?\d{4,}(?:\.\d+)?\b');
 
 bool looksLikeNcbiApiKey(String? v) => v != null && RegExp(r'^[A-Za-z0-9_-]{20,}$').hasMatch(v.trim());
 
@@ -84,9 +82,17 @@ class GenomeCandidate {
   /// A record found only in BOLD, ready to import (no NCBI download).
   GbRecord? boldRecord;
 
+  /// Option 1c: the record read from a GenBank file, reviewed before it is
+  /// added (no download).
+  GbRecord? fileRecord;
+
   /// BOLD details shown in the review: process id, country, BIN and the
   /// GenBank accession of the same sequence.
   String? boldId, country, bin, genbank;
+
+  /// Voucher, sample code and haplotype (esummary `subtype`/`subname`, or
+  /// BOLD's sample id): what links records of one specimen.
+  SpecimenIds ids = const SpecimenIds();
 
   static GenomeClass _classify(String title) {
     final t = title.toLowerCase();
@@ -117,12 +123,53 @@ class GenomeCandidate {
       description: description,
       filedAs: inTitle.isNotEmpty && inTitle.toLowerCase() != species.toLowerCase() ? inTitle : null,
     )
-      ..length = s['slen'] is int ? s['slen'] as int : int.tryParse('${s['slen'] ?? ''}');
+      ..length = s['slen'] is int ? s['slen'] as int : int.tryParse('${s['slen'] ?? ''}')
+      ..ids = SpecimenIds.fromSummary(s['subtype'] as String?, s['subname'] as String?)
+      ..country = _summaryField(s, const ['geo_loc_name', 'country']);
+  }
+
+  /// A record of a GenBank file (option 1c), shown in the review as the
+  /// NCBI summaries are.
+  factory GenomeCandidate.fromRecord(GbRecord r) {
+    final accession = r.accession.trim().isEmpty ? (r.fileName ?? '?') : r.accession.trim();
+    final title = r.definition.trim().isEmpty ? '${r.organism} $accession' : r.definition.trim();
+    final inTitle = _speciesFromTitle(title);
+    final species = r.organism.trim().isNotEmpty ? r.organism.trim() : inTitle;
+    var description = _cleanDescription(title, accession, inTitle);
+    if (inTitle.isNotEmpty && species != inTitle && description.startsWith(inTitle)) {
+      description = '$species${description.substring(inTitle.length)}';
+    }
+    return GenomeCandidate(
+      id: accession,
+      accession: accession,
+      title: title,
+      species: species,
+      description: description,
+      filedAs: inTitle.isNotEmpty && inTitle.toLowerCase() != species.toLowerCase() ? inTitle : null,
+    )
+      ..length = r.sequence.isEmpty ? null : r.sequence.length
+      ..ids = SpecimenIds.fromRecord(r)
+      ..sources.clear()
+      ..sources.add(r.fileName ?? 'GenBank')
+      ..fileRecord = r;
+  }
+
+  /// A source qualifier from esummary `subtype`/`subname` ("Honduras:
+  /// Gracias a Dios" for country).
+  static String? _summaryField(Map<String, dynamic> s, List<String> keys) {
+    final names = '${s['subtype'] ?? ''}'.split('|');
+    final values = '${s['subname'] ?? ''}'.split('|');
+    for (final k in keys) {
+      final i = names.indexOf(k);
+      if (i >= 0 && i < values.length && values[i].trim().isNotEmpty) return values[i].trim();
+    }
+    return null;
   }
 
   bool matches(String query) {
     final q = _fold(query);
-    return q.isEmpty || _fold('$accession $id $species ${filedAs ?? ''} $description $title ${sources.join(' ')} ${country ?? ''} ${bin ?? ''}').contains(q);
+    return q.isEmpty ||
+        _fold('$accession $id $species ${filedAs ?? ''} $description $title ${sources.join(' ')} ${country ?? ''} ${bin ?? ''} ${ids.describe()}').contains(q);
   }
 }
 
@@ -167,14 +214,30 @@ String _cleanDescription(String title, String accession, String species) {
 /// with an on-disk GenBank cache (7 days) and the NCBI request rate
 /// (3 requests/s, 10 with an API key).
 class NcbiClient {
-  NcbiClient({required this.cacheDir, this.apiKey});
+  NcbiClient({
+    required this.cacheDir,
+    this.apiKey,
+    String? eutils,
+    this.requestTimeout = const Duration(minutes: 2),
+    this.retryBase = const Duration(milliseconds: 800),
+  }) : _eutils = eutils ?? 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils';
 
-  static const _eutils = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils';
+  /// Wait before the first new attempt; each next one waits one more.
+  final Duration retryBase;
+
+  final String _eutils;
   static const cacheTtl = Duration(days: 7);
 
   final String cacheDir;
   String? apiKey;
-  final _http = HttpClient()..userAgent = 'SPLACE/4 (https://github.com/itvgenomics/splace)';
+
+  /// Longest wait for each part of an answer (connection, headers, body):
+  /// a stalled connection is dropped and tried again instead of hanging.
+  final Duration requestTimeout;
+  final _http = HttpClient()
+    ..userAgent = 'SPLACE/4 (https://github.com/itvgenomics/splace)'
+    ..connectionTimeout = const Duration(seconds: 30)
+    ..idleTimeout = const Duration(seconds: 15);
   DateTime _last = DateTime.fromMillisecondsSinceEpoch(0);
 
   bool get hasKey => looksLikeNcbiApiKey(apiKey);
@@ -240,55 +303,119 @@ class NcbiClient {
   Uri _uri(String tool, Map<String, String> params) =>
       Uri.parse('$_eutils/$tool.fcgi').replace(queryParameters: {...params, if (hasKey) 'api_key': apiKey!.trim(), 'tool': 'splace'});
 
-  /// [post] sends the parameters in the body (long queries, such as the
-  /// marker searches with every SynGenes synonym, are too long for a URL).
-  Future<String> _get(Uri uri, {CancelToken? cancel, bool post = false}) async {
-    for (var attempt = 0;; attempt++) {
-      if (cancel?.isCancelled ?? false) throw const CancelledException();
-      await _throttle();
-      final HttpClientRequest req;
+  /// One HTTP request with a deadline for each part of the answer. A
+  /// cancelled [cancel] aborts it at once, even while it waits.
+  Future<({int status, String body})> _send(Uri uri, {bool post = false, CancelToken? cancel, Map<String, String> headers = const {}}) async {
+    if (cancel?.isCancelled ?? false) throw const CancelledException();
+    HttpClientRequest? req;
+    final stop = cancel?.onCancel(() => req?.abort(const CancelledException()));
+    try {
+      final r = await (post ? _http.postUrl(uri.replace(query: '')) : _http.getUrl(uri)).timeout(requestTimeout);
+      req = r;
+      if (cancel?.isCancelled ?? false) {
+        r.abort(const CancelledException());
+        throw const CancelledException();
+      }
+      headers.forEach(r.headers.set);
       if (post) {
-        req = await _http.postUrl(uri.replace(query: ''));
-        req.headers.contentType = ContentType('application', 'x-www-form-urlencoded', charset: 'utf-8');
-        req.write(uri.query);
-      } else {
-        req = await _http.getUrl(uri);
+        r.headers.contentType = ContentType('application', 'x-www-form-urlencoded', charset: 'utf-8');
+        r.write(uri.query);
       }
-      final res = await req.close();
-      final body = await res.transform(utf8.decoder).join();
+      final res = await r.close().timeout(requestTimeout);
+      final body = await res.transform(utf8.decoder).join().timeout(requestTimeout);
       NetMeter.add(received: body.length, sent: uri.toString().length);
-      if (res.statusCode == 200) return body;
-      // 429: too many requests; retry with backoff.
-      if ((res.statusCode == 429 || res.statusCode >= 500) && attempt < 4) {
-        retries.add(res.statusCode);
-        // Too many requests: hold the whole queue for a second, not only
-        // this request, so the others do not hit the limit too.
-        if (res.statusCode == 429) _last = DateTime.now().add(const Duration(seconds: 1));
-        await Future<void>.delayed(Duration(milliseconds: 600 * (attempt + 1)));
-        continue;
-      }
-      throw HttpException('HTTP ${res.statusCode}: ${body.length > 200 ? body.substring(0, 200) : body}', uri: uri);
+      return (status: res.statusCode, body: body);
+    } catch (e) {
+      if (cancel?.isCancelled ?? false) throw const CancelledException();
+      rethrow;
+    } finally {
+      stop?.call();
     }
   }
+
+  /// A dropped or stalled connection: worth trying again.
+  static bool transientError(Object e) =>
+      e is SocketException || e is TimeoutException || e is HandshakeException || e is TlsException || e is HttpException;
+
+  /// [request] again after a network error or HTTP 429/5xx, waiting a
+  /// little longer each time ([attempts] in all); the final error names
+  /// the request without its API key.
+  Future<String> _withRetries(Uri uri, Future<({int status, String body})> Function() request,
+      {CancelToken? cancel, int attempts = 5, String service = 'HTTP', bool throttled = false}) async {
+    for (var attempt = 0;; attempt++) {
+      if (cancel?.isCancelled ?? false) throw const CancelledException();
+      if (throttled) await _throttle();
+      final ({int status, String body}) res;
+      try {
+        res = await request();
+      } on CancelledException {
+        rethrow;
+      } catch (e) {
+        if (transientError(e) && attempt < attempts - 1) {
+          retries.add(0);
+          await Future<void>.delayed(retryBase * (attempt + 1));
+          continue;
+        }
+        // Without the API key: the message goes to the log, saved in projects.
+        throw HttpException('$service: ${e is TimeoutException ? 'no answer in ${requestTimeout.inSeconds} s' : e} (after ${attempt + 1} attempt(s))',
+            uri: redactUri(uri));
+      }
+      if (res.status == 200) return res.body;
+      // 429: too many requests; retry with backoff.
+      if ((res.status == 429 || res.status >= 500) && attempt < attempts - 1) {
+        retries.add(res.status);
+        // Too many requests: hold the whole queue for a second, not only
+        // this request, so the others do not hit the limit too.
+        if (throttled && res.status == 429) _last = DateTime.now().add(const Duration(seconds: 1));
+        await Future<void>.delayed(retryBase * (attempt + 1));
+        continue;
+      }
+      final body = res.body;
+      throw HttpException('$service ${res.status}: ${body.length > 200 ? body.substring(0, 200) : body}', uri: redactUri(uri));
+    }
+  }
+
+  /// [post] sends the parameters in the body (long queries, such as the
+  /// marker searches with every SynGenes synonym, are too long for a URL).
+  Future<String> _get(Uri uri, {CancelToken? cancel, bool post = false}) =>
+      _withRetries(uri, () => _send(uri, post: post, cancel: cancel), cancel: cancel, service: 'NCBI', throttled: true);
+
+  /// GBIF and SALVE answers (JSON), with the same deadlines and retries.
+  Future<String> _getJsonText(Uri uri, {CancelToken? cancel, required String service}) =>
+      _withRetries(uri, () => _send(uri, cancel: cancel, headers: const {HttpHeaders.acceptHeader: 'application/json'}),
+          cancel: cancel, service: service, attempts: 4);
 
   /// E-utilities JSON sometimes carries raw tabs/newlines inside strings
   /// (error messages), which strict JSON parsers reject.
   static Map<String, dynamic> _json(String body) =>
       jsonDecode(body.replaceAll(RegExp(r'[\x00-\x1F]'), ' ')) as Map<String, dynamic>;
 
-  /// Ids of the genomes matching [s], at most [retmax] (esearch returns up
-  /// to 10,000 per request; larger searches are paged).
-  Future<List<String>> searchGenomes(GenomeSearch s, {int retmax = 100000}) => searchTerm(s.term, retmax: retmax);
+  /// Ids of every genome matching [s] (esearch returns up to 10,000 per
+  /// request; larger searches are paged): no cap, a broad taxon (Chordata)
+  /// gets all its genomes.
+  Future<({List<String> ids, int count})> searchGenomes(GenomeSearch s,
+          {int retmax = 1 << 30, CancelToken? cancel, void Function(int done, int total)? onPage}) =>
+      searchTermCounted(s.term, retmax: retmax, cancel: cancel, onPage: onPage);
 
   /// Ids of the nucleotide records matching an Entrez [term].
-  Future<List<String>> searchTerm(String term, {int retmax = 100000, CancelToken? cancel}) async {
+  Future<List<String>> searchTerm(String term, {int retmax = 100000, CancelToken? cancel}) async =>
+      (await searchTermCounted(term, retmax: retmax, cancel: cancel)).ids;
+
+  /// The ids (at most [retmax]) and how many records match in all: more
+  /// than the ids when the search was cut at [retmax].
+  Future<({List<String> ids, int count})> searchTermCounted(String term,
+      {int retmax = 100000, CancelToken? cancel, void Function(int done, int total)? onPage}) async {
     final ids = <String>[];
+    var count = 0;
     while (ids.length < retmax) {
+      if (cancel?.isCancelled ?? false) break;
       final page = await _searchPage(term, retstart: ids.length, retmax: math.min(10000, retmax - ids.length), cancel: cancel);
       ids.addAll(page.ids);
+      count = math.max(count, page.count);
+      onPage?.call(ids.length, math.min(count, retmax));
       if (page.ids.isEmpty || ids.length >= page.count) break;
     }
-    return ids;
+    return (ids: ids, count: math.max(count, ids.length));
   }
 
   Future<({List<String> ids, int count})> _searchPage(String term, {required int retstart, required int retmax, CancelToken? cancel}) async {
@@ -310,13 +437,13 @@ class NcbiClient {
     }
   }
 
-  Future<List<GenomeCandidate>> summaries(List<String> ids, {void Function(int done, int total)? onProgress}) async {
+  Future<List<GenomeCandidate>> summaries(List<String> ids, {void Function(int done, int total)? onProgress, CancelToken? cancel}) async {
     final out = <GenomeCandidate>[];
     final chunks = (ids.length / 200).ceil();
     for (var i = 0; i < ids.length; i += 200) {
       onProgress?.call(i ~/ 200, chunks);
       final chunk = ids.sublist(i, (i + 200).clamp(0, ids.length));
-      final body = await _get(_uri('esummary', {'db': 'nucleotide', 'retmode': 'json', 'id': chunk.join(',')}));
+      final body = await _get(_uri('esummary', {'db': 'nucleotide', 'retmode': 'json', 'id': chunk.join(',')}), cancel: cancel);
       final result = (_json(body)['result'] as Map<String, dynamic>?) ?? const {};
       for (final id in chunk) {
         final s = result[id];
@@ -326,13 +453,78 @@ class NcbiClient {
     return out;
   }
 
+  /// Summaries of accession numbers (option 1b, reviewed before the
+  /// download): NCBI answers with its own ids, so the records are read from
+  /// the `uids` of each answer; accessions NCBI does not know are missing.
+  Future<List<GenomeCandidate>> accessionSummaries(List<String> accessions, {void Function(int done, int total)? onProgress, CancelToken? cancel}) async {
+    final out = <GenomeCandidate>[];
+    final seen = <String>{};
+    final chunks = (accessions.length / 200).ceil();
+    for (var i = 0; i < accessions.length; i += 200) {
+      onProgress?.call(i ~/ 200, chunks);
+      final chunk = accessions.sublist(i, (i + 200).clamp(0, accessions.length));
+      final body = await _get(_uri('esummary', {'db': 'nucleotide', 'retmode': 'json', 'id': chunk.join(',')}), cancel: cancel);
+      final result = (_json(body)['result'] as Map<String, dynamic>?) ?? const {};
+      for (final uid in ((result['uids'] as List?) ?? const []).map((e) => '$e')) {
+        final s = result[uid];
+        if (s is Map<String, dynamic> && s['error'] == null && seen.add(uid)) out.add(GenomeCandidate.fromSummary(uid, s));
+      }
+    }
+    onProgress?.call(chunks, chunks);
+    return out;
+  }
+
   File _cacheFile(String id) => File(p.join(cacheDir, '${id.replaceAll(RegExp(r'[^A-Za-z0-9_.-]'), '_')}.gb'));
 
-  String? _cached(String id) {
-    final f = _cacheFile(id);
-    if (!f.existsSync()) return null;
-    if (DateTime.now().difference(f.lastModifiedSync()) > cacheTtl) return null;
-    return f.readAsStringSync();
+  /// The cached text of each id still within [cacheTtl], read off the UI
+  /// isolate (hundreds of small files).
+  /// Cached records read and parsed per step.
+  static const _cacheChunk = 250;
+
+  Future<Map<String, String>> _cachedMany(List<String> ids) {
+    final files = {for (final id in ids) id: _cacheFile(id).path};
+    const ttl = cacheTtl;
+    return Isolate.run(() {
+      final now = DateTime.now();
+      return {
+        for (final e in files.entries)
+          if (File(e.value) case final f when f.existsSync() && now.difference(f.lastModifiedSync()) <= ttl) e.key: f.readAsStringSync(),
+      };
+    });
+  }
+
+  /// Files and bytes in the cache folder [dir].
+  static Future<({int files, int bytes})> cacheUsage(String dir) => Isolate.run(() {
+        final d = Directory(dir);
+        if (!d.existsSync()) return (files: 0, bytes: 0);
+        var files = 0, bytes = 0;
+        for (final f in d.listSync().whereType<File>()) {
+          files++;
+          bytes += f.lengthSync();
+        }
+        return (files: files, bytes: bytes);
+      });
+
+  /// Deletes the expired records of the cache folder [dir] (every record
+  /// with [all]); returns how many.
+  static Future<int> pruneCache(String dir, {bool all = false}) {
+    const ttl = cacheTtl;
+    return Isolate.run(() {
+      final d = Directory(dir);
+      if (!d.existsSync()) return 0;
+      final now = DateTime.now();
+      var n = 0;
+      for (final f in d.listSync().whereType<File>()) {
+        if (!all && (p.extension(f.path) != '.gb' || now.difference(f.lastModifiedSync()) <= ttl)) continue;
+        try {
+          f.deleteSync();
+          n++;
+        } on FileSystemException {
+          // In use or gone: the next clean-up gets it.
+        }
+      }
+      return n;
+    });
   }
 
   /// Downloads GenBank records (accessions or UIDs) in batches, reporting
@@ -348,24 +540,32 @@ class NcbiClient {
     final failed = <String>[];
     var done = 0;
     final pending = <String>[];
-    // Cached records are parsed together in one isolate.
-    final cachedTexts = <String>[];
-    for (final id in ids) {
-      final cached = _cached(id);
-      if (cached != null) {
-        cachedTexts.add(cached);
-      } else {
-        pending.add(id);
+    // Cached records are read and parsed a few hundred at a time (never
+    // thousands of files and one huge text at once), so the window keeps
+    // answering and the memory stays low.
+    var fromCache = 0;
+    for (var i = 0; i < ids.length; i += _cacheChunk) {
+      if (cancel?.isCancelled ?? false) return (records: records, failed: failed);
+      final chunk = ids.sublist(i, math.min(i + _cacheChunk, ids.length));
+      final cached = await _cachedMany(chunk);
+      final texts = <String>[];
+      for (final id in chunk) {
+        final text = cached[id];
+        if (text != null) {
+          texts.add(text);
+        } else {
+          pending.add(id);
+        }
       }
-    }
-    if (cachedTexts.isNotEmpty) {
-      final parsed = await _parseInIsolate(cachedTexts.join('\n'));
+      if (texts.isEmpty) continue;
+      final parsed = await _parseInIsolate(texts.join('\n'));
       records.addAll(parsed);
       parsed.forEach(onRecord ?? (_) {});
-      done += cachedTexts.length;
+      done += texts.length;
+      fromCache += texts.length;
       onProgress?.call(done, ids.length, parsed.isEmpty ? '' : parsed.last.accession);
-      log?.call('${cachedTexts.length} record(s) loaded from the local cache');
     }
+    if (fromCache > 0) log?.call('$fromCache record(s) loaded from the local cache');
     final batch = fetchBatch(withKey: hasKey);
     Directory(cacheDir).createSync(recursive: true);
     final chunks = [for (var i = 0; i < pending.length; i += batch) pending.sublist(i, (i + batch).clamp(0, pending.length))];
@@ -379,8 +579,8 @@ class NcbiClient {
         for (var k = 0; k < parsed.length; k++) {
           final raw = k < raws.length ? '${raws[k].trim()}\n//\n' : null;
           if (raw == null) continue;
-          _cacheFile(parsed[k].accession).writeAsStringSync(raw);
-          if (k < chunk.length && parsed.length == chunk.length) _cacheFile(chunk[k]).writeAsStringSync(raw);
+          await _cacheFile(parsed[k].accession).writeAsString(raw);
+          if (k < chunk.length && parsed.length == chunk.length) await _cacheFile(chunk[k]).writeAsString(raw);
         }
         records.addAll(parsed);
         if (parsed.length < chunk.length) {
@@ -418,8 +618,9 @@ class NcbiClient {
   /// `/db_xref="taxon:…"`).
   Future<String?> ncbiTaxId(String species) async {
     final body = await _get(_uri('esearch', {'db': 'taxonomy', 'retmode': 'json', 'term': '"${speciesKey(species)}"[Scientific Name]'}));
-    final ids = (_json(body)['esearchresult']?['idlist'] as List?) ?? const [];
-    return ids.isEmpty ? null : ids.first as String;
+    final result = _json(body)['esearchresult'];
+    final ids = result is Map ? (result['idlist'] as List?) ?? const [] : const [];
+    return ids.isEmpty ? null : '${ids.first}';
   }
 
   /// Ranks of NCBI Taxonomy ids (batches of 100).
@@ -436,21 +637,13 @@ class NcbiClient {
   /// The accepted name of [species] in GBIF and its synonyms (species rank
   /// or below), accepted first; empty when GBIF does not know the name.
   Future<List<String>> gbifSynonyms(String species) async {
-    Future<dynamic> get(Uri uri) async {
-      final req = await _http.getUrl(uri);
-      req.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      final res = await req.close();
-      final body = await res.transform(utf8.decoder).join();
-      NetMeter.add(received: body.length, sent: uri.toString().length);
-      if (res.statusCode != 200) throw HttpException('GBIF returned ${res.statusCode}', uri: uri);
-      return jsonDecode(body);
-    }
+    Future<Map<String, dynamic>> get(Uri uri) async => jsonObject(await _getJsonText(uri, service: 'GBIF'), 'GBIF');
 
-    final match = await get(Uri.parse('https://api.gbif.org/v1/species/match').replace(queryParameters: {'name': species})) as Map<String, dynamic>;
+    final match = await get(Uri.parse('https://api.gbif.org/v1/species/match').replace(queryParameters: {'name': species}));
     final key = match['acceptedUsageKey'] ?? match['speciesKey'] ?? match['usageKey'];
     if (key == null || match['matchType'] == 'NONE') return const [];
-    final syn = await get(Uri.parse('https://api.gbif.org/v1/species/$key/synonyms').replace(queryParameters: {'limit': '200'})) as Map<String, dynamic>;
-    return gbifSynonymNames(match, ((syn['results'] as List?) ?? const []).cast<Map<String, dynamic>>());
+    final syn = await get(Uri.parse('https://api.gbif.org/v1/species/$key/synonyms').replace(queryParameters: {'limit': '200'}));
+    return gbifSynonymNames(match, jsonObjects(syn['results']));
   }
 
   /// The accepted species of [name] in the GBIF backbone (the name itself
@@ -458,13 +651,7 @@ class NcbiClient {
   /// does not match it to a species with confidence.
   Future<String?> gbifAccepted(String name) async {
     final uri = Uri.parse('https://api.gbif.org/v1/species/match').replace(queryParameters: {'name': name});
-    final req = await _http.getUrl(uri);
-    req.headers.set(HttpHeaders.acceptHeader, 'application/json');
-    final res = await req.close();
-    final body = await res.transform(utf8.decoder).join();
-    NetMeter.add(received: body.length, sent: uri.toString().length);
-    if (res.statusCode != 200) throw HttpException('GBIF returned ${res.statusCode}', uri: uri);
-    final m = jsonDecode(body) as Map<String, dynamic>;
+    final m = jsonObject(await _getJsonText(uri, service: 'GBIF'), 'GBIF');
     final type = '${m['matchType'] ?? 'NONE'}';
     if (type == 'NONE' || type == 'HIGHERRANK' || ((m['confidence'] as num?) ?? 0) < 90) return null;
     if (!const {'SPECIES', 'SUBSPECIES', 'VARIETY', 'FORM'}.contains('${m['rank']}')) return null;
@@ -473,13 +660,7 @@ class NcbiClient {
 
   Future<TaxonInfo?> gbif(String species) async {
     final uri = Uri.parse('https://api.gbif.org/v1/species').replace(queryParameters: {'name': species});
-    final req = await _http.getUrl(uri);
-    req.headers.set(HttpHeaders.acceptHeader, 'application/json');
-    final res = await req.close();
-    final body = await res.transform(utf8.decoder).join();
-    NetMeter.add(received: body.length, sent: uri.toString().length);
-    if (res.statusCode != 200) throw HttpException('GBIF returned ${res.statusCode}', uri: uri);
-    final results = (jsonDecode(body)['results'] as List?)?.cast<Map<String, dynamic>>() ?? const [];
+    final results = jsonObjects(jsonObject(await _getJsonText(uri, service: 'GBIF'), 'GBIF')['results']);
     if (results.isEmpty) return null;
     final a = results.firstWhere((r) => r['taxonomicStatus'] == 'ACCEPTED', orElse: () => results.first);
     String s(String k) => (a[k] as String?) ?? '';
@@ -491,20 +672,7 @@ class NcbiClient {
 
   Future<dynamic> _salveJson(String endpoint, Map<String, String> params, {CancelToken? cancel}) async {
     final uri = Uri.parse('$_salveApi/$endpoint').replace(queryParameters: params);
-    for (var attempt = 0;; attempt++) {
-      if (cancel?.isCancelled ?? false) throw const CancelledException();
-      final req = await _http.getUrl(uri);
-      req.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      final res = await req.close();
-      final body = await res.transform(utf8.decoder).join();
-      NetMeter.add(received: body.length, sent: uri.toString().length);
-      if (res.statusCode == 200) return _json(body)['data'];
-      if ((res.statusCode == 429 || res.statusCode >= 500) && attempt < 3) {
-        await Future<void>.delayed(Duration(milliseconds: 800 * (attempt + 1)));
-        continue;
-      }
-      throw HttpException('SALVE returned ${res.statusCode}', uri: uri);
-    }
+    return _json(await _getJsonText(uri, cancel: cancel, service: 'SALVE'))['data'];
   }
 
   /// ICMBio SALVE public API (salve.icmbio.gov.br/salve-api/public): the
@@ -550,3 +718,23 @@ class CancelledException implements Exception {
   @override
   String toString() => 'cancelled';
 }
+
+/// [body] as a JSON object; a clear error naming [service] otherwise (an
+/// HTML error page, a changed API).
+Map<String, dynamic> jsonObject(String body, String service) {
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(body);
+  } on FormatException {
+    throw FormatException('$service answered something that is not JSON: ${body.length > 120 ? '${body.substring(0, 120)}…' : body}');
+  }
+  if (decoded is Map<String, dynamic>) return decoded;
+  throw FormatException('$service answered an unexpected JSON ${decoded.runtimeType}');
+}
+
+/// The objects of a JSON list (anything else is skipped).
+List<Map<String, dynamic>> jsonObjects(Object? list) => [
+      if (list is List)
+        for (final o in list)
+          if (o is Map<String, dynamic>) o,
+    ];

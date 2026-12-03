@@ -4,6 +4,7 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/accessions.dart';
 import '../../core/taxonomy_sources.dart' show isSpeciesName;
 import '../../core/bold.dart' show boldMarkerCodes, boldServes;
 import '../../core/marker_search.dart';
@@ -11,9 +12,12 @@ import '../../core/syngenes.dart';
 import '../../services/ncbi.dart';
 import '../chrome/api_key_dialog.dart';
 import '../chrome/genome_review_dialog.dart';
+import '../chrome/specimen_dialog.dart';
 import '../common.dart';
+import '../ui_text_l10n.dart';
 import '../fa.dart';
 import '../theme.dart';
+import '../widgets/accession_field.dart';
 import '../widgets/example_data.dart';
 import '../widgets/html_text.dart';
 import '../widgets/kit.dart';
@@ -34,7 +38,7 @@ class LoadSection extends StatefulWidget {
 
 class _LoadSectionState extends State<LoadSection> {
   final _taxon = TextEditingController();
-  final _accessions = TextEditingController();
+  final _accessions = AccessionEditingController();
   Organelle _organelle = Organelle.mitochondrion;
   bool _completeOnly = false;
   bool _refseqOnly = false;
@@ -57,7 +61,8 @@ class _LoadSectionState extends State<LoadSection> {
         genes: [for (final g in syngenesMarkers(_type)) if (_genes.contains(g)) g],
         organelle: _type,
         includeGenomes: _includeGenomes,
-        refseqOnly: _refseqOnly,
+        // RefSeq holds genomes, not individual marker sequences.
+        refseqOnly: false,
         synonyms: _synonymsInUse,
         bold: _bold,
       );
@@ -81,12 +86,13 @@ class _LoadSectionState extends State<LoadSection> {
   @override
   void initState() {
     super.initState();
-    listExampleAssets().then((e) {
+    // Missing examples only disable the example buttons.
+    unawaited(listExampleAssets().then((e) {
       if (mounted) setState(() => _examples = e);
-    });
-    loadExampleTooltips().then((t) {
+    }, onError: (Object e) => debugPrint('Example data not listed: $e')));
+    unawaited(loadExampleTooltips().then((t) {
       if (mounted) setState(() => _tips = t);
-    });
+    }, onError: (Object e) => debugPrint('Example tooltips not read: $e')));
   }
 
   /// Tooltips of the example buttons (assets/examples/tooltips.json, HTML).
@@ -142,12 +148,43 @@ class _LoadSectionState extends State<LoadSection> {
     final candidates = await c.searchMarkers(search);
     if (!mounted || candidates == null || candidates.isEmpty) return;
     final cancelled = context.l10n.reviewCancelled;
-    final selected = await showGenomeReviewDialog(context, _search, candidates, markers: search);
+    final selected = await showGenomeReviewDialog(context, _search, candidates, markers: search, truncated: c.lastMarkerSearch?.truncated ?? const {});
     if (selected == null || selected.isEmpty) {
       c.log(cancelled, source: 'NCBI');
       return;
     }
     await c.importMarkers(selected, search);
+    // Records of different markers: which ones are the same specimen.
+    if (mounted && c.specimenLinkingApplies) await showSpecimenDialog(context);
+  }
+
+  /// Option 1b: the accessions are looked up at NCBI and reviewed before
+  /// the download.
+  Future<void> _runAccessions(List<String> accessions) async {
+    final c = ProjectScope.read(context);
+    final found = await c.lookUpAccessions(accessions);
+    if (!mounted || found == null || found.isEmpty) return;
+    final l10n = context.l10n;
+    final selected = await showRecordsReviewDialog(
+      context,
+      found,
+      title: l10n.reviewTitleAccessions,
+      subtitle: l10n.reviewFoundAccessions('${found.length}', '${accessions.length}'),
+    );
+    if (selected == null || selected.isEmpty) {
+      c.log(l10n.reviewCancelled, source: 'NCBI');
+      return;
+    }
+    await c.importAccessions(selected);
+  }
+
+  /// Dropped files and folders: GenBank records are reviewed before they
+  /// are added (option 1c); FASTA files open Sample and marker.
+  Future<void> _addPaths(List<String> paths) async {
+    final c = ProjectScope.read(context);
+    final found = await c.sortPaths(paths);
+    if (found.genbank.isNotEmpty && mounted) await reviewGenBankFiles(context, found.genbank);
+    if (found.fasta.isNotEmpty) await c.addFiles(found.fasta);
   }
 
   Future<void> _runSearch() async {
@@ -172,11 +209,13 @@ class _LoadSectionState extends State<LoadSection> {
     final t = context.tokens;
     final sequences = c.inputs.fold<int>(0, (a, f) => a + f.records.length);
     final taxonOk = _taxon.text.trim().length >= 3 && (!_markerMode || _genes.isNotEmpty);
-    final accessionOk = accessionPattern.hasMatch(_accessions.text);
+    final acc = checkAccessions(_accessions.text);
 
+    // Option 1c: the records of the files are reviewed before they are
+    // added.
     Future<void> browseGb() async {
       final files = await openFiles(acceptedTypeGroups: [genbankTypes]);
-      if (files.isNotEmpty) await c.addGenBankFiles(files.map((f) => f.path).toList());
+      if (files.isNotEmpty && context.mounted) await reviewGenBankFiles(context, files.map((f) => f.path).toList());
     }
 
     Future<void> browseFa() async {
@@ -186,7 +225,13 @@ class _LoadSectionState extends State<LoadSection> {
 
     Future<void> folderGb() async {
       final dir = await getDirectoryPath();
-      if (dir != null) await c.addGenBankDirectory(dir);
+      if (dir == null || !context.mounted) return;
+      final found = await c.sortPaths([dir]);
+      if (found.genbank.isEmpty) {
+        c.log('No GenBank files (.gb, .gbk, .genbank) found in $dir', error: true);
+      } else if (context.mounted) {
+        await reviewGenBankFiles(context, found.genbank);
+      }
     }
 
     Future<void> folderFa() async {
@@ -199,6 +244,32 @@ class _LoadSectionState extends State<LoadSection> {
           child: ChipButton(label: l10n.example, icon: FA.wandMagicSparkles, style: ChipButtonStyle.soft, onPressed: onTap),
         );
     final lang = Localizations.localeOf(context).languageCode;
+
+    /// Beside each option's button: how many records of the project came
+    /// from it (options can be combined) and the result of its last run.
+    Widget optionStatus(String id, {String? loaded}) {
+      final status = c.loadStatus[id] == null ? null : uiText(l10n, c.loadStatus[id]!);
+      return Expanded(
+        child: Row(children: [
+          if (loaded != null) ...[
+            SplaceTooltip(message: l10n.loadedHereInfo, child: TagChip(loaded, icon: FA.circleCheck, color: SplaceTokens.success)),
+            const SizedBox(width: 10),
+          ],
+          if (status != null)
+            Expanded(
+              child: SplaceTooltip(
+                message: status,
+                child: Text(status, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: t.textMuted)),
+              ),
+            ),
+        ]),
+      );
+    }
+
+    String? loadedRecords(String id) {
+      final n = c.recordsLoadedBy(id);
+      return n > 0 ? l10n.loadedHere('$n') : null;
+    }
 
     /// An example button whose tooltip comes from tooltips.json ([key]),
     /// in HTML; [fallback] when the file has none.
@@ -218,7 +289,7 @@ class _LoadSectionState extends State<LoadSection> {
       return editableExample(
         key,
         label,
-        c.busy || files.isEmpty ? null : () => loadExample(c, k, files),
+        c.busy || files.isEmpty ? null : () => loadExample(c, k, files, reviewGenBank: (paths) => reviewGenBankFiles(context, paths)),
         files.isEmpty ? l10n.examplesEmpty(k.source) : l10n.examplesFiles('${files.length}', k.source),
       );
     }
@@ -233,7 +304,9 @@ class _LoadSectionState extends State<LoadSection> {
         setState(() {
           _taxon.text = 'Carangidae';
           _organelle = Organelle.mitochondrion;
-          _refseqOnly = true;
+          // RefSeq only for the genomes example: individual markers are
+          // mostly outside RefSeq.
+          _refseqOnly = !_markerMode;
           _completeOnly = true;
         });
       }, l10n.taxExampleTooltip),
@@ -322,7 +395,13 @@ class _LoadSectionState extends State<LoadSection> {
             flex: 3,
             child: Field(
               label: l10n.taxDatabase,
-              child: SwitchBox(label: l10n.taxRefseqOnly, value: _refseqOnly, onChanged: (v) => setState(() => _refseqOnly = v)),
+              info: _markerMode ? l10n.taxRefseqMarkersOff : null,
+              // Individual markers are not in RefSeq: off and locked.
+              child: SwitchBox(
+                label: l10n.taxRefseqOnly,
+                value: !_markerMode && _refseqOnly,
+                onChanged: _markerMode ? null : (v) => setState(() => _refseqOnly = v),
+              ),
             ),
           ),
         ]),
@@ -344,7 +423,7 @@ class _LoadSectionState extends State<LoadSection> {
                 value: _withSynonyms,
                 onChanged: (v) {
                   setState(() => _withSynonyms = v);
-                  if (v) _loadSynonyms();
+                  if (v) unawaited(_loadSynonyms());
                 },
               ),
               if (_withSynonyms) ...[
@@ -408,8 +487,7 @@ class _LoadSectionState extends State<LoadSection> {
         Row(children: [
           PrimaryButton(label: l10n.search, icon: FA.magnifyingGlass, onPressed: taxonOk && !c.busy ? _runSearch : null),
           const SizedBox(width: 12),
-          if (c.ncbiStatus != null)
-            Expanded(child: Text(c.ncbiStatus!, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: t.textMuted))),
+          optionStatus('1a', loaded: loadedRecords('1a')),
         ]),
       ]),
     );
@@ -419,28 +497,51 @@ class _LoadSectionState extends State<LoadSection> {
       title: l10n.accTitle,
       info: l10n.accInfo,
       text: l10n.accBody,
-      action: editableExample('1b', l10n.example, () => setState(() => _accessions.text = ncbiExampleAccessions), l10n.accExampleTooltip),
+      action: editableExample('1b', l10n.example, () => setState(() => _accessions.text = normalizeAccessions(ncbiExampleAccessions)), l10n.accExampleTooltip),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        TextField(
+        // One accession per line, numbered; whatever is pasted is split
+        // into lines and the lines that are not accessions block Fetch.
+        AccessionListField(
           controller: _accessions,
-          minLines: 4,
-          maxLines: 8,
-          style: const TextStyle(fontFamily: monoFont, fontSize: 13),
-          decoration: const InputDecoration(hintText: 'NC_024026.1, KJ184305.1, NC_024184.1, KJ556976.1…'),
+          hintText: 'NC_024026.1\nKJ184305.1\nNC_024184.1\n…',
+          invalidTooltip: (n, v) => l10n.accLineInvalidTooltip('$n', v),
           onChanged: (_) => setState(() {}),
         ),
+        if (acc.invalid.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Padding(padding: EdgeInsets.only(top: 2), child: Icon(FA.circleXmark, size: 13, color: SplaceTokens.danger)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                l10n.accInvalidLines([
+                  for (final n in acc.invalid.take(5)) l10n.accLine('$n', acc.lines[n - 1]),
+                  if (acc.invalid.length > 5) '+${acc.invalid.length - 5} ${l10n.more}',
+                ].join(', ')),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: SplaceTokens.danger),
+              ),
+            ),
+          ]),
+        ] else if (acc.count > 0) ...[
+          const SizedBox(height: 8),
+          Text(
+            [l10n.accLinesCount('${acc.count}'), if (acc.duplicates.isNotEmpty) l10n.accDuplicates('${acc.duplicates.length}')].join(' · '),
+            style: TextStyle(fontSize: 12.5, color: t.textMuted),
+          ),
+        ],
         const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: SplaceTooltip(
+        Row(children: [
+          SplaceTooltip(
             message: l10n.accFetchTooltip,
             child: PrimaryButton(
               label: l10n.fetch,
               icon: FA.download,
-              onPressed: accessionOk && !c.busy ? () => c.fetchAccessions(_accessions.text) : null,
+              onPressed: acc.ok && !c.busy ? () => _runAccessions(acc.unique) : null,
             ),
           ),
-        ),
+          const SizedBox(width: 12),
+          optionStatus('1b', loaded: loadedRecords('1b')),
+        ]),
       ]),
     );
 
@@ -456,15 +557,16 @@ class _LoadSectionState extends State<LoadSection> {
           onDragExited: (_) => setState(() => _dragGb = false),
           onDragDone: (d) {
             setState(() => _dragGb = false);
-            c.addPaths(d.files.map((f) => f.path).toList());
+            unawaited(_addPaths(d.files.map((f) => f.path).toList()));
           },
           child: DropZone(title: l10n.gbFilesDrop, subtitle: l10n.gbFilesBrowse, highlight: _dragGb, onTap: browseGb),
         ),
         const SizedBox(height: 10),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: ChipButton(label: l10n.addFolder, icon: FA.folderOpen, onPressed: c.busy ? null : folderGb),
-        ),
+        Row(children: [
+          ChipButton(label: l10n.addFolder, icon: FA.folderOpen, onPressed: c.busy ? null : folderGb),
+          const SizedBox(width: 12),
+          optionStatus('1c', loaded: loadedRecords('1c')),
+        ]),
       ]),
     );
 
@@ -473,10 +575,12 @@ class _LoadSectionState extends State<LoadSection> {
       title: l10n.filesTitle,
       info: l10n.filesInfo,
       text: l10n.filesBody,
-      // Two kinds of FASTA example: loci and DNA barcodes.
+      // FASTA examples: loci and DNA barcodes of fishes (COI) and plants
+      // (matK).
       action: Wrap(spacing: 8, runSpacing: 6, children: [
         dataExample(ExampleKind.loci, '1d_loci', l10n.exampleLociShort),
-        dataExample(ExampleKind.barcoding, '1d_barcoding', l10n.exampleBarcodingShort),
+        dataExample(ExampleKind.barcoding, '1d_barcoding', l10n.exampleBarcodingFish),
+        dataExample(ExampleKind.barcodingPlants, '1d_barcoding_plants', l10n.exampleBarcodingPlants),
       ]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         DropTarget(
@@ -484,15 +588,16 @@ class _LoadSectionState extends State<LoadSection> {
           onDragExited: (_) => setState(() => _dragFa = false),
           onDragDone: (d) {
             setState(() => _dragFa = false);
-            c.addPaths(d.files.map((f) => f.path).toList());
+            unawaited(_addPaths(d.files.map((f) => f.path).toList()));
           },
           child: DropZone(title: l10n.filesDrop, subtitle: l10n.filesBrowse, highlight: _dragFa, onTap: browseFa),
         ),
         const SizedBox(height: 10),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: ChipButton(label: l10n.addFolder, icon: FA.folderOpen, onPressed: c.busy ? null : folderFa),
-        ),
+        Row(children: [
+          ChipButton(label: l10n.addFolder, icon: FA.folderOpen, onPressed: c.busy ? null : folderFa),
+          const SizedBox(width: 12),
+          optionStatus('1d', loaded: c.inputs.isEmpty ? null : l10n.loadedHereFasta('${c.inputs.length}', '$sequences')),
+        ]),
       ]),
     );
 
@@ -555,6 +660,36 @@ class _LoadSectionState extends State<LoadSection> {
                 ChipButton(label: l10n.clearFasta, icon: FA.trashCan, style: ChipButtonStyle.danger, onPressed: c.busy ? null : c.clearInputs),
             ]),
           ),
+        ],
+        // Individual markers from separate records: one row per specimen.
+        if (c.specimenLinkingApplies) ...[
+          const SizedBox(height: 12),
+          () {
+            final unidentified = c.unidentifiedMarkerRecords;
+            final markerSpecimens = c.linkedSpecimens;
+            return TonePanel(
+              tone: c.specimensPending ? PanelTone.warn : PanelTone.success,
+              child: Row(children: [
+                Icon(FA.vial, size: 14, color: c.specimensPending ? SplaceTokens.warn : SplaceTokens.success),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    c.specimensPending
+                        ? l10n.specimenPanelOff('$markerSpecimens', '$unidentified')
+                        : l10n.specimenPanelOn('${c.specimens.length}', '$unidentified'),
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                ChipButton(
+                  label: c.specimensPending ? l10n.specimenPanelButton : l10n.specimenPanelReview,
+                  icon: FA.link,
+                  style: ChipButtonStyle.soft,
+                  onPressed: c.busy ? null : () => showSpecimenDialog(context),
+                ),
+              ]),
+            );
+          }(),
         ],
       ]),
     );

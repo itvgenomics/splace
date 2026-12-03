@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../common.dart';
@@ -126,7 +128,7 @@ class SplashOverlay extends StatelessWidget {
                   // away now; the tutorial opens over the app.
                   final nav = Navigator.of(context);
                   c.setSplashVisible(false);
-                  if (c.tutorialAtStart) showTutorial(nav.context);
+                  if (c.tutorialAtStart) unawaited(showTutorial(nav.context));
                 },
                 child: Text(l10n.splashStart),
               ),

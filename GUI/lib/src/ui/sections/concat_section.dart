@@ -230,8 +230,10 @@ class _ConcatSectionState extends State<ConcatSection> {
             ),
           ]),
         ),
+        // What will be built, right above the button: once the outgroup is
+        // chosen (or the matrix exists).
+        if (o.outgroups.isNotEmpty || m != null) ...[
         const SizedBox(height: 12),
-        // What will be built, right above the button.
         SubAnchor(
           id: '6d',
           child: Container(
@@ -263,6 +265,7 @@ class _ConcatSectionState extends State<ConcatSection> {
           ]),
         ),
         ),
+        ],
         if (m != null) ...[
           const SizedBox(height: 16),
           TonePanel(
@@ -366,7 +369,17 @@ class _HowItWorksState extends State<_HowItWorks> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final l10n = context.l10n;
-    if (_open) return _HowItWorksBody(loci: widget.loci, onClose: () => setState(() => _open = false));
+    // Open: a click anywhere on it closes it again.
+    if (_open) {
+      return MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() => _open = false),
+          child: _HowItWorksBody(loci: widget.loci, onClose: () => setState(() => _open = false)),
+        ),
+      );
+    }
     return Material(
       color: t.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: t.accentSoftBorder)),

@@ -3,6 +3,7 @@
 /// it stopped and its parameters read by whoever receives it.
 library;
 
+import 'bayes_dating.dart';
 import 'delimitation.dart';
 import 'fasta.dart';
 import 'genbank.dart';
@@ -114,7 +115,7 @@ FastaInput fastaInputFromJson(Json j) => FastaInput(j['fileName'] as String? ?? 
 
 Json headerToJson(HeaderTemplate h) => {'fields': h.fields, 'separator': h.separator};
 HeaderTemplate headerFromJson(Json j) => HeaderTemplate(
-      fields: j['fields'] == null ? const ['accession', 'family', 'genus', 'species'] : strings(j['fields']),
+      fields: j['fields'] == null ? const ['family', 'genus', 'species', 'accession'] : strings(j['fields']),
       separator: j['separator'] as String? ?? '_',
     );
 
@@ -381,3 +382,91 @@ Spartition spartitionFromJson(Json j) => Spartition(j['name'] as String? ?? '', 
 /// The GenBank records, in JSON (with the user's edits).
 List<Json> recordsToJson(List<GbRecord> records) => [for (final r in records) r.toJson()];
 List<GbRecord> recordsFromJson(Object? o) => [for (final r in (o as List?) ?? const []) GbRecord.fromJson(asJson(r))];
+
+Json mrbayesToJson(MrBayesOptions o) => {
+      'generations': o.generations,
+      'runs': o.runs,
+      'chains': o.chains,
+      'sampleFreq': o.sampleFreq,
+      'burnin': o.burnin,
+      'seed': o.seed,
+      'models': o.models.name,
+      'fixedModel': o.fixedModel,
+      'outgroup': o.outgroup,
+      'stopRule': o.stopRule,
+      'stopValue': o.stopValue,
+      'temperature': o.temperature,
+    };
+
+MrBayesOptions mrbayesFromJson(Json j) => MrBayesOptions(
+      generations: integer(j['generations']) ?? 1000000,
+      runs: integer(j['runs']) ?? 2,
+      chains: integer(j['chains']) ?? 4,
+      sampleFreq: integer(j['sampleFreq']) ?? 1000,
+      burnin: dbl(j['burnin']) ?? 0.25,
+      seed: integer(j['seed']) ?? 12345,
+      models: enumOf(MrBayesModels.values, j['models'], MrBayesModels.modelFinder),
+      fixedModel: j['fixedModel'] as String? ?? 'GTR+I+G',
+      outgroup: strings(j['outgroup']),
+      stopRule: j['stopRule'] == true,
+      stopValue: dbl(j['stopValue']) ?? 0.01,
+      temperature: dbl(j['temperature']) ?? 0.1,
+    );
+
+Json mcmctreeToJson(McmctreeOptions o) => {
+      'clock': o.clock.name,
+      'model': o.model,
+      'alpha': o.alpha,
+      'ncatG': o.ncatG,
+      'approximate': o.approximate,
+      'burnin': o.burnin,
+      'sampleFreq': o.sampleFreq,
+      'samples': o.samples,
+      'seed': o.seed,
+      'timeUnit': o.timeUnit,
+      'rootMaxAge': ?o.rootMaxAge,
+      'rateMean': ?o.rateMean,
+      'birth': o.birth,
+      'death': o.death,
+      'sampling': o.sampling,
+    };
+
+McmctreeOptions mcmctreeFromJson(Json j) => McmctreeOptions(
+      clock: enumOf(ClockModel.values, j['clock'], ClockModel.independent),
+      model: integer(j['model']) ?? 4,
+      alpha: dbl(j['alpha']) ?? 0.5,
+      ncatG: integer(j['ncatG']) ?? 5,
+      approximate: j['approximate'] != false,
+      burnin: integer(j['burnin']) ?? 20000,
+      sampleFreq: integer(j['sampleFreq']) ?? 100,
+      samples: integer(j['samples']) ?? 20000,
+      seed: integer(j['seed']) ?? 12345,
+      timeUnit: dbl(j['timeUnit']) ?? 100,
+      rootMaxAge: dbl(j['rootMaxAge']),
+      rateMean: dbl(j['rateMean']),
+      birth: dbl(j['birth']) ?? 1,
+      death: dbl(j['death']) ?? 1,
+      sampling: dbl(j['sampling']) ?? 0.1,
+    );
+
+Json r8sToJson(R8sOptions o) => {
+      'method': o.method.name,
+      'crossValidate': o.crossValidate,
+      'smoothing': o.smoothing,
+      'cvStart': o.cvStart,
+      'cvIncrement': o.cvIncrement,
+      'cvSteps': o.cvSteps,
+      'timeGuesses': o.timeGuesses,
+      'seed': o.seed,
+    };
+
+R8sOptions r8sFromJson(Json j) => R8sOptions(
+      method: enumOf(R8sMethod.values, j['method'], R8sMethod.pl),
+      crossValidate: j['crossValidate'] != false,
+      smoothing: dbl(j['smoothing']) ?? 1,
+      cvStart: dbl(j['cvStart']) ?? -1,
+      cvIncrement: dbl(j['cvIncrement']) ?? 0.5,
+      cvSteps: integer(j['cvSteps']) ?? 8,
+      timeGuesses: integer(j['timeGuesses']) ?? 3,
+      seed: integer(j['seed']) ?? 12345,
+    );

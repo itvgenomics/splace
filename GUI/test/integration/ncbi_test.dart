@@ -27,7 +27,7 @@ void main() {
 
   test('taxonomy search, review summaries and import', () async {
     const search = GenomeSearch(taxon: 'Bufonidae', completeOnly: true, refseqOnly: true);
-    final ids = await ncbi.searchGenomes(search, retmax: 4);
+    final ids = (await ncbi.searchGenomes(search, retmax: 4)).ids;
     expect(ids, isNotEmpty);
     final candidates = await ncbi.summaries(ids);
     expect(candidates.first.accession, startsWith('NC_'));

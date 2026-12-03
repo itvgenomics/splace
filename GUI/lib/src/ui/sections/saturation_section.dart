@@ -50,7 +50,13 @@ class _SaturationSectionState extends State<SaturationSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SubAnchor(id: '5a', child: SubHeading(id: '5a', title: l10n.subRunSaturation)),
+          // 5a and 5b in their cards, like the other steps.
+          SubAnchor(
+            id: '5a',
+            child: SubPanel(
+              badge: '5a',
+              title: l10n.subRunSaturation,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const _SaturationParams(),
           const SizedBox(height: 12),
           if (c.saturationStale) ...[
@@ -87,19 +93,26 @@ class _SaturationSectionState extends State<SaturationSection> {
               ),
             ],
           ],
-          if (reports.isNotEmpty) ...[
-            const SizedBox(height: 22),
+              ]),
+            ),
+          ),
+          if (reports.isNotEmpty)
             SubAnchor(
               id: '5b',
-              child: SubHeading(id: '5b', title: l10n.saturationHeatmapTitle, body: l10n.saturationHeatmapHelp),
+              child: SubPanel(
+                badge: '5b',
+                title: l10n.saturationHeatmapTitle,
+                body: l10n.saturationHeatmapHelp,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  _Heatmap(reports: reports, selected: selected?.name, onSelect: (n) => setState(() => _selected = n)),
+                  // The plots of the selected row.
+                  if (selected != null) ...[const SizedBox(height: 14), _detail(context, selected)],
+                ]),
+              ),
             ),
-            const SizedBox(height: 8),
-            _Heatmap(reports: reports, selected: selected?.name, onSelect: (n) => setState(() => _selected = n)),
-          ],
-          // Table, then the plots of the selected row, then the suggestion
-          // (which leads into step 7: concatenation and partitions).
-          if (selected != null) ...[const SizedBox(height: 14), _detail(context, selected)],
-          if (pooled != null) ...[const SizedBox(height: 18), SubAnchor(id: '5c', child: _Recommendation(controller: c, pooled: pooled))],
+          // The suggestion (which leads into step 6: concatenation and
+          // partitions).
+          if (pooled != null) SubAnchor(id: '5c', child: _Recommendation(controller: c, pooled: pooled)),
         ],
       ),
     );
@@ -796,10 +809,9 @@ class _SaturationParams extends StatelessWidget {
             TextSpan(style: const TextStyle(fontWeight: FontWeight.w600), children: citationSpans(value, fontSize: 12)),
           ])),
         );
-    return Container(
-      margin: const EdgeInsets.only(bottom: 4),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: t.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: t.border)),
+    // Part of the 5a card (no card of its own).
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Icon(FA.sliders, size: 14, color: t.accent),
@@ -838,54 +850,26 @@ class _SaturationParams extends StatelessWidget {
               step: 1, decimals: 0),
           number(l10n.satParamPlotPoints, c.satPlotPoints.toDouble(), 100, 50000, (v) => c.setSaturationParams(plotPoints: v.round()),
               step: 500, decimals: 0, info: l10n.satParamPlotPointsInfo),
+          // The same height (44) as the number fields beside them.
           label(l10n.satParamModel, l10n.satParamModelInfo, SizedBox(
-            height: 36,
+            height: 44,
             child: TextFormField(
               key: ValueKey('satModel-${c.satModel}'),
               initialValue: c.satModel,
+              expands: true,
+              maxLines: null,
+              textAlignVertical: TextAlignVertical.center,
               style: const TextStyle(fontFamily: monoFont, fontSize: 13),
-              decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10)),
+              decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 12)),
               onFieldSubmitted: (v) => c.setSaturationParams(model: v),
               onChanged: (v) => c.setSaturationParams(model: v),
             ),
           )),
-          // A check box of the same height and frame as the other fields.
+          // A switch, like every on/off of the app.
           label(
             l10n.satParamGaps,
             l10n.satParamGapsInfo,
-            InkWell(
-              borderRadius: BorderRadius.circular(8),
-              onTap: () => c.setSaturationParams(excludeGaps: !c.satExcludeGaps),
-              child: Container(
-                height: 36,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                decoration: BoxDecoration(
-                  color: c.satExcludeGaps ? t.accentSoft : t.surface,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: c.satExcludeGaps ? t.accentSoftBorder : t.border),
-                ),
-                child: Row(children: [
-                  Container(
-                    width: 16,
-                    height: 16,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: c.satExcludeGaps ? t.accent : Colors.transparent,
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: c.satExcludeGaps ? t.accent : t.textFaint, width: 1.5),
-                    ),
-                    child: c.satExcludeGaps ? const Icon(FA.check, size: 9, color: Colors.white) : null,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(l10n.satParamGapsSwitch,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 13, color: c.satExcludeGaps ? t.accentText : t.text)),
-                  ),
-                ]),
-              ),
-            ),
+            SwitchBox(label: l10n.satParamGapsSwitch, value: c.satExcludeGaps, onChanged: (v) => c.setSaturationParams(excludeGaps: v)),
           ),
         ]),
         if (c.toolsChecked && c.tools[ExternalTool.phykit] == null) ...[

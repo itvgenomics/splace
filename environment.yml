@@ -1,19 +1,48 @@
+# The conda environment of SPLACE's Python package (command line and library):
+#   conda env create -f environment.yml && conda activate splace_env
+#   splace-install-extras        # mPTP, LSD2, ASAP, ABGD and r8s (not in conda)
+#   splace tools                 # lists every program found, with its version
 name: splace_env
 channels:
   - conda-forge
   - bioconda
   - lprabelo
 dependencies:
-  - clipkit=2.12.0
   - python=3.12
-  - pytest=7.4.4
-  - biopython=1.85
-  - iqtree=3.0.1
-  - syngenes=1.0.6
-  - mafft=7.526
-  - trimal=1.5.0
-  - openpyxl=3.1.5
+  - pip
+  # Python libraries
+  - biopython>=1.85
   - pyyaml
   - requests
-  - seaborn
+  - pandas
+  - openpyxl
   - matplotlib
+  - seaborn
+  - scipy
+  - ete3                # GMYC (pGMYC of iTaxoTools, shipped with SPLACE)
+  - syngenes=1.0.6      # gene names (Rabelo et al. 2024)
+  # Alignment and trimming
+  - mafft=7.525
+  - trimal=1.5.0        # 1.5.0: 1.5.1 crashes with -backtrans and -colnumbering
+  - clipkit>=2.3
+  # Saturation (PhyKIT saturation, on IQ-TREE trees)
+  - phykit>=2.0
+  # Maximum-likelihood trees
+  - iqtree>=3.0
+  - raxml-ng>=2.0
+  # Bayesian inference
+  - mrbayes=3.2.10
+  # Molecular dating: MCMCtree and BASEML (PAML)
+  - paml=4.10.10
+  # Compilers for splace-install-extras (ASAP, ABGD and r8s are built from
+  # their sources; r8s has Fortran code)
+  - c-compiler
+  - fortran-compiler
+  - make
+  # Example notebooks (examples/notebooks)
+  - jupyterlab
+  - ipykernel
+  - nbconvert
+  # Tests
+  - pytest
+  - pytest-asyncio

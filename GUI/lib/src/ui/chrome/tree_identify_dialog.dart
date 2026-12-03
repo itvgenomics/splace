@@ -50,7 +50,7 @@ TipVerdict tipVerdict(RecordIdentification? r) {
   final best = r?.candidates.firstOrNull;
   if (r == null || best == null) return TipVerdict.none;
   if (r.isCurrent(best.species)) return TipVerdict.confirmed;
-  if (best.bestIdentity < sameSpeciesIdentity) return TipVerdict.noMatch;
+  if (best.bestIdentity < r.minIdentity) return TipVerdict.noMatch;
   if (!r.disagrees) return TipVerdict.ambiguous;
   String genus(String s) => binomialOf(s).split(' ').first.toLowerCase();
   return genus(best.species) == genus(r.currentName) ? TipVerdict.otherSpecies : TipVerdict.otherGenus;
@@ -162,7 +162,7 @@ class _TreeIdentifyDialogState extends State<_TreeIdentifyDialog> {
               ),
           ]),
         const SizedBox(height: 16),
-        Text(l10n.treeIdOptions(o.blastProgram, o.blastDatabase, '${(o.minCoverage * 100).round()}', sameSpeciesIdentity.toStringAsFixed(0)),
+        Text(l10n.treeIdOptions(o.blastProgram, o.blastDatabase, '${(o.minCoverage * 100).round()}', formatIdentity(o.sameSpeciesIdentity)),
             style: TextStyle(fontSize: 12.5, color: t.textFaint, height: 1.4)),
       ]);
     }
@@ -215,6 +215,7 @@ class _Results extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final t = context.tokens;
+    final c = ProjectScope.of(context);
     // Problems first, then the tips that agree, then those not sent.
     const order = [TipVerdict.otherGenus, TipVerdict.otherSpecies, TipVerdict.ambiguous, TipVerdict.noMatch, TipVerdict.confirmed, TipVerdict.none];
     final rows = [...tips]..sort((a, b) {
@@ -230,7 +231,7 @@ class _Results extends StatelessWidget {
           TipVerdict.otherSpecies => (l10n.treeIdOtherSpecies, SplaceTokens.warn, FA.triangleExclamation),
           TipVerdict.otherGenus => (l10n.treeIdOtherGenus, SplaceTokens.danger, FA.triangleExclamation),
           TipVerdict.ambiguous => (l10n.treeIdAmbiguous, SplaceTokens.warn, FA.circleInfo),
-          TipVerdict.noMatch => (l10n.treeIdNoMatch(sameSpeciesIdentity.toStringAsFixed(0)), t.textMuted, FA.circleInfo),
+          TipVerdict.noMatch => (l10n.treeIdNoMatch(formatIdentity(c.speciesIdOptions.sameSpeciesIdentity)), t.textMuted, FA.circleInfo),
           TipVerdict.none => (l10n.treeIdNone, t.textFaint, FA.minus),
         };
     String pct(double v) => '${v.toStringAsFixed(1)} %';

@@ -46,6 +46,7 @@ abstract final class FA {
   static const fileArrowDown = IconData(0xf56d, fontFamily: _s);
   static const fileExport = IconData(0xf56e, fontFamily: _s);
   static const arrowRight = IconData(0xf061, fontFamily: _s);
+  static const arrowLeft = IconData(0xf060, fontFamily: _s);
   static const play = IconData(0xf04b, fontFamily: _s);
   static const pause = IconData(0xf04c, fontFamily: _s);
   static const users = IconData(0xf0c0, fontFamily: _s);
@@ -122,4 +123,7 @@ abstract final class FA {
   static const arrowUpRightFromSquare = IconData(0xf08e, fontFamily: _s);
   static const bookOpen = IconData(0xf518, fontFamily: _s);
   static const quoteLeft = IconData(0xf10d, fontFamily: _s);
+  static const link = IconData(0xf0c1, fontFamily: _s);
+  static const linkSlash = IconData(0xf127, fontFamily: _s);
+  static const arrowTurnUp = IconData(0xf148, fontFamily: _s);
 }

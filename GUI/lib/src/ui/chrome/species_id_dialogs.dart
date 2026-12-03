@@ -74,6 +74,10 @@ class _SetupDialogState extends State<_SetupDialog> {
               Text(l10n.speciesIdGenesHintFor(o.boldGenes.join(', ')), style: TextStyle(fontSize: 13, color: t.textMuted)),
             ]),
           ),
+          // The verdict for both sources, on this line: the dialog never
+          // scrolls at 1280×720.
+          const SizedBox(width: 12),
+          const SameSpeciesField(),
           // Searches already answered are reused, so adding a gene only
           // sends the new ones (on the same line: the dialog never scrolls).
           if (cover.cached > 0) ...[
@@ -112,6 +116,7 @@ class _SetupDialogState extends State<_SetupDialog> {
           blastOn: _genes.isNotEmpty,
           boldNote: bold ? l10n.speciesIdBoldBodyFor(o.boldDatabase, o.boldGenes.join(', ')) : l10n.speciesIdBoldOffFor(o.boldGenes.join(', ')),
           boldOn: bold,
+          sameSpecies: false,
         ),
       ]),
     );
@@ -130,9 +135,12 @@ class _ResultsDialog extends StatefulWidget {
 
 String _id(double v) => v.toStringAsFixed(1);
 
-/// ≥ 98 % same species, 95–98 % close relative, below another species.
-Color _identityColor(BuildContext context, double v) =>
-    v >= 98 ? context.tokens.accent : (v >= 95 ? SplaceTokens.warn : context.tokens.textMuted);
+/// From the same-species identity (98 % by default) the same species, up to
+/// 3 % below a close relative, lower another species.
+Color _identityColor(BuildContext context, double v) {
+  final same = ProjectScope.read(context).speciesIdOptions.sameSpeciesIdentity;
+  return v >= same ? context.tokens.accent : (v >= same - 3 ? SplaceTokens.warn : context.tokens.textMuted);
+}
 
 class _ResultsDialogState extends State<_ResultsDialog> {
   final _choice = <String, String>{};

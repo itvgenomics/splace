@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -64,7 +65,7 @@ void main() {
     expect(find.textContaining('itvgenomics/splace'), findsOneWidget);
     await shot(tester, key, 'welcome');
     final ctx = tester.element(find.byType(SplashOverlay));
-    showTutorial(ctx, start: 1);
+    unawaited(showTutorial(ctx, start: 1));
     // Scenes (JSON) and screenshots load asynchronously.
     Future<void> settle() async {
       for (var i = 0; i < 3; i++) {

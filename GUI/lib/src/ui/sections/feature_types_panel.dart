@@ -35,6 +35,8 @@ class _FeatureTypesPanelState extends State<FeatureTypesPanel> {
     // The gene review itself runs in step 2, before the taxonomy; here it
     // can be reopened.
     final pending = cat.unknown.length + (c.geneReview?.conflicts.length ?? 0);
+    // Features removed in the review: it can be reopened to restore them.
+    final again = pending + c.removedGeneFeatures.length;
 
     String info(String type) => switch (type) {
           'CDS' => l10n.featureCdsInfo,
@@ -64,13 +66,13 @@ class _FeatureTypesPanelState extends State<FeatureTypesPanel> {
               onPressed: () => showGeneReviewDialog(context),
             )
           else ...[
-            TagChip(pending > 0 ? l10n.geneReviewDone : l10n.geneNamesAllKnown, icon: FA.circleCheck, color: SplaceTokens.success),
-            if (pending > 0) ...[
+            TagChip(again > 0 ? l10n.geneReviewDone : l10n.geneNamesAllKnown, icon: FA.circleCheck, color: SplaceTokens.success),
+            if (again > 0) ...[
               const SizedBox(width: 8),
               SplaceTooltip(
                 message: geneReviewWhich(context),
                 child: ChipButton(
-                  label: l10n.geneReviewAgain('$pending'),
+                  label: l10n.geneReviewAgain('$again'),
                   icon: FA.penToSquare,
                   style: ChipButtonStyle.soft,
                   onPressed: () => showGeneReviewDialog(context),
@@ -126,10 +128,12 @@ String geneReviewWhich(BuildContext context) {
   final l10n = context.l10n;
   final unknown = [for (final u in c.catalog?.unknown ?? const <UnknownGene>[]) u.name];
   final pairs = <String>{for (final x in c.geneReview?.conflicts ?? const <QualifierConflict>[]) '${x.geneName} × ${x.productName}'}.toList();
+  final removed = <String>{for (final f in c.removedGeneFeatures.values) f.name}.toList();
   return [
     l10n.geneReviewWhichTitle,
     if (unknown.isNotEmpty) l10n.geneReviewWhichUnknown(unknown.join(', ')),
     if (pairs.isNotEmpty) l10n.geneReviewWhichConflicts(pairs.join(', ')),
+    if (removed.isNotEmpty) l10n.geneReviewWhichRemoved(removed.join(', ')),
   ].join('\n');
 }
 
@@ -195,6 +199,11 @@ class _GeneReviewDialogState extends State<_GeneReviewDialog> {
   /// featureKey → chosen name for each conflict.
   final _conflictChoice = <String, String>{};
 
+  /// Unknown names and conflict features (by [featureKey]) to remove from
+  /// the markers when the review is applied.
+  final _removeNames = <String>{};
+  final _removeKeys = <String>{};
+
   /// Which tag the sequence supports: 1 /gene, -1 /product, 0 unclear.
   static int _favours(QualifierConflict k) {
     final g = k.geneScore ?? 0, p = k.productScore ?? 0;
@@ -205,16 +214,22 @@ class _GeneReviewDialogState extends State<_GeneReviewDialog> {
   @override
   void initState() {
     super.initState();
+    _seed();
+  }
+
+  /// Fills the choices of the cards that have none yet (all at first, the
+  /// restored ones later).
+  void _seed() {
     final c = ProjectScope.read(context);
     final review = c.geneReview;
     // Start from the suggestions; the user can still change or skip each.
     for (final s in review?.suggestions.values ?? const <GeneSuggestion>[]) {
-      if (s.suggested != null) _choice[s.name] = s.suggested!;
+      if (s.suggested != null) _choice.putIfAbsent(s.name, () => s.suggested!);
     }
     // Conflicts start on what the sequence supports, else the name in use.
     for (final k in review?.conflicts ?? const <QualifierConflict>[]) {
       final f = _favours(k);
-      _conflictChoice[featureKey(c.records[k.record], k.feature)] = f == 1 ? k.geneName : (f == -1 ? k.productName : k.used);
+      _conflictChoice.putIfAbsent(featureKey(c.records[k.record], k.feature), () => f == 1 ? k.geneName : (f == -1 ? k.productName : k.used));
     }
   }
 
@@ -275,24 +290,58 @@ class _GeneReviewDialogState extends State<_GeneReviewDialog> {
           ]),
         );
 
-    // Header, evidence (left) and decision (right, same height).
-    Widget reviewCard({required Widget header, required List<Widget> evidence, required Widget decision}) => Container(
+    // "Remove" / "Undo" at the foot of a card's decision.
+    Widget removeToggle({required bool removed, required String tooltip, required VoidCallback onTap}) => Align(
+          alignment: Alignment.centerLeft,
+          child: SplaceTooltip(
+            message: tooltip,
+            child: removed
+                ? ChipButton(label: l10n.grUndoRemove, icon: FA.rotateLeft, style: ChipButtonStyle.soft, onPressed: onTap)
+                : ChipButton(label: l10n.grRemove, icon: FA.trashCan, style: ChipButtonStyle.danger, onPressed: onTap),
+          ),
+        );
+
+    // The decision of a card marked for removal.
+    Widget removedDecision(String note, VoidCallback undo) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            const Icon(FA.trashCan, size: 13, color: SplaceTokens.danger),
+            const SizedBox(width: 8),
+            Expanded(child: Text(l10n.grWillRemove, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: SplaceTokens.danger))),
+          ]),
+          const SizedBox(height: 6),
+          Text(note, style: TextStyle(fontSize: 12.5, height: 1.45, color: t.textMuted)),
+          const SizedBox(height: 12),
+          removeToggle(removed: true, tooltip: l10n.grUndoRemoveInfo, onTap: undo),
+        ]);
+
+    // Header, evidence (left) and decision (right, same height); a card
+    // marked for removal is outlined in red and its evidence dimmed.
+    Widget reviewCard({required Widget header, required List<Widget> evidence, required Widget decision, bool removed = false}) => Container(
           margin: const EdgeInsets.only(bottom: 12),
-          decoration: card(),
+          decoration: removed ? card().copyWith(border: Border.all(color: SplaceTokens.danger, width: 1.5)) : card(),
           clipBehavior: Clip.antiAlias,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Container(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
               decoration: BoxDecoration(color: t.surface, border: Border(bottom: BorderSide(color: t.border))),
-              child: header,
+              child: Row(children: [
+                Expanded(child: header),
+                if (removed) ...[
+                  const SizedBox(width: 10),
+                  TagChip(l10n.grWillRemove, icon: FA.trashCan, color: SplaceTokens.danger),
+                ],
+              ]),
             ),
             IntrinsicHeight(
               child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Expanded(
                   flex: 6,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: evidence),
+                  child: Opacity(
+                    opacity: removed ? 0.45 : 1,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: evidence),
+                    ),
                   ),
                 ),
                 Container(width: 1, color: t.border),
@@ -321,7 +370,11 @@ class _GeneReviewDialogState extends State<_GeneReviewDialog> {
       final seqNote = s == null || s.source == SuggestionSource.sequence || m == null
           ? null
           : (m.gene == s.suggested ? l10n.grSeqAgrees(_pct(m.score)) : l10n.grSeqDisagrees(m.gene, _pct(m.score)));
+      final genomes = u.records.toSet().length;
+      final removed = _removeNames.contains(u.name);
+      void toggle() => setState(() => removed ? _removeNames.remove(u.name) : _removeNames.add(u.name));
       return reviewCard(
+        removed: removed,
         header: Row(children: [
           Text(u.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: t.text)),
           const SizedBox(width: 8),
@@ -329,9 +382,9 @@ class _GeneReviewDialogState extends State<_GeneReviewDialog> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              '${l10n.grInGenomes('${u.records.length}')} · ${[
-                for (final i in u.records.take(3)) '${c.records[i].organismName} (${c.records[i].accession})',
-                if (u.records.length > 3) '+${u.records.length - 3} ${l10n.more}',
+              '${l10n.grInGenomes('$genomes')} · ${[
+                for (final i in u.records.toSet().take(3)) '${c.records[i].organismName} (${c.records[i].accession})',
+                if (genomes > 3) '+${genomes - 3} ${l10n.more}',
               ].join(', ')}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -344,24 +397,28 @@ class _GeneReviewDialogState extends State<_GeneReviewDialog> {
           tagRow('/product', s?.products ?? const {}, s?.byProduct),
           sequenceRow(s?.ranking ?? const []),
         ],
-        decision: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Kicker(l10n.grUseName, size: 11),
-          const SizedBox(height: 6),
-          DropdownButtonFormField<String>(
-            icon: dropdownChevron,
-            initialValue: _choice[u.name] ?? '',
-            isExpanded: true,
-            menuMaxHeight: 360,
-            items: [for (final o in options) DropdownMenuItem(value: o, child: Text(o.isEmpty ? l10n.unknownSkip : o))],
-            onChanged: (v) => setState(() => _choice[u.name] = v ?? ''),
-          ),
-          const SizedBox(height: 10),
-          Text(why, style: TextStyle(fontSize: 12.5, color: whyColor, height: 1.45)),
-          if (seqNote != null) ...[
-            const SizedBox(height: 4),
-            Text(seqNote, style: TextStyle(fontSize: 12.5, height: 1.45, color: m!.gene == s!.suggested ? t.accentText : SplaceTokens.warn)),
-          ],
-        ]),
+        decision: removed
+            ? removedDecision(l10n.grRemoveUnknownNote(u.name, '$genomes'), toggle)
+            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Kicker(l10n.grUseName, size: 11),
+                const SizedBox(height: 6),
+                DropdownButtonFormField<String>(
+                  icon: dropdownChevron,
+                  initialValue: _choice[u.name] ?? '',
+                  isExpanded: true,
+                  menuMaxHeight: 360,
+                  items: [for (final o in options) DropdownMenuItem(value: o, child: Text(o.isEmpty ? l10n.unknownSkip : o))],
+                  onChanged: (v) => setState(() => _choice[u.name] = v ?? ''),
+                ),
+                const SizedBox(height: 10),
+                Text(why, style: TextStyle(fontSize: 12.5, color: whyColor, height: 1.45)),
+                if (seqNote != null) ...[
+                  const SizedBox(height: 4),
+                  Text(seqNote, style: TextStyle(fontSize: 12.5, height: 1.45, color: m!.gene == s!.suggested ? t.accentText : SplaceTokens.warn)),
+                ],
+                const SizedBox(height: 12),
+                removeToggle(removed: false, tooltip: l10n.grRemoveUnknownNote(u.name, '$genomes'), onTap: toggle),
+              ]),
       );
     }
 
@@ -370,6 +427,8 @@ class _GeneReviewDialogState extends State<_GeneReviewDialog> {
       final key = featureKey(r, k.feature);
       final fav = _favours(k);
       final chosen = _conflictChoice[key] ?? k.used;
+      final removed = _removeKeys.contains(key);
+      void toggle() => setState(() => removed ? _removeKeys.remove(key) : _removeKeys.add(key));
       final explanation = switch (fav) {
         1 => l10n.grConflictGeneRight(_pct(k.geneScore!), k.geneName, _pct(k.productScore ?? 0), k.productName),
         -1 => l10n.grConflictProductRight(_pct(k.productScore!), k.productName, _pct(k.geneScore ?? 0), k.geneName),
@@ -410,6 +469,7 @@ class _GeneReviewDialogState extends State<_GeneReviewDialog> {
       }
 
       return reviewCard(
+        removed: removed,
         header: Row(children: [
           Text(r.organismName, style: TextStyle(fontSize: 15, fontStyle: FontStyle.italic, fontWeight: FontWeight.w700, color: t.text)),
           const SizedBox(width: 8),
@@ -425,13 +485,62 @@ class _GeneReviewDialogState extends State<_GeneReviewDialog> {
           tagRow('/product', {k.product}, k.productName),
           sequenceRow(ranking),
         ],
-        decision: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Kicker(l10n.grUseName, size: 11),
-          const SizedBox(height: 6),
-          option(k.geneName, '/gene', fav == 1),
-          option(k.productName, '/product', fav == -1),
-          const SizedBox(height: 2),
-          Text(explanation, style: TextStyle(fontSize: 12.5, height: 1.45, fontWeight: FontWeight.w600, color: fav == 0 ? SplaceTokens.warn : t.accentText)),
+        decision: removed
+            ? removedDecision(l10n.grRemoveFeatureNote(k.used, r.accession), toggle)
+            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Kicker(l10n.grUseName, size: 11),
+                const SizedBox(height: 6),
+                option(k.geneName, '/gene', fav == 1),
+                option(k.productName, '/product', fav == -1),
+                const SizedBox(height: 2),
+                Text(explanation, style: TextStyle(fontSize: 12.5, height: 1.45, fontWeight: FontWeight.w600, color: fav == 0 ? SplaceTokens.warn : t.accentText)),
+                const SizedBox(height: 12),
+                removeToggle(removed: false, tooltip: l10n.grRemoveFeatureNote(k.used, r.accession), onTap: toggle),
+              ]),
+      );
+    }
+
+    // Features removed in an earlier review, by name: they can be put
+    // back right away.
+    final removedBefore = <String, List<String>>{};
+    final removedNow = c.removedGeneFeatures;
+    for (final e in removedNow.entries) {
+      (removedBefore[e.value.name] ??= []).add(e.key);
+    }
+    Widget removedRow(String name, List<String> keys) {
+      final hits = [for (final k in keys) removedNow[k]!];
+      final genomes = {for (final h in hits) h.record}.toList();
+      final type = hits.first.record.features[hits.first.feature].type;
+      return Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+        decoration: card(),
+        child: Row(children: [
+          Text(name, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: t.textMuted, decoration: TextDecoration.lineThrough)),
+          const SizedBox(width: 8),
+          TagChip(featureTypeLabels[type] ?? type),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              '${l10n.grInGenomes('${genomes.length}')} · ${[
+                for (final r in genomes.take(3)) '${r.organismName} (${r.accession})',
+                if (genomes.length > 3) '+${genomes.length - 3} ${l10n.more}',
+              ].join(', ')}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12.5, color: t.textMuted, fontStyle: FontStyle.italic),
+            ),
+          ),
+          const SizedBox(width: 10),
+          ChipButton(
+            label: l10n.grRestore,
+            icon: FA.rotateLeft,
+            style: ChipButtonStyle.soft,
+            onPressed: () {
+              c.restoreGeneFeatures(keys);
+              setState(_seed);
+            },
+          ),
         ]),
       );
     }
@@ -451,12 +560,30 @@ class _GeneReviewDialogState extends State<_GeneReviewDialog> {
         FilledButton(
           onPressed: () {
             final perFeature = <String, String>{};
+            final removed = <String>{};
             for (final k in conflicts) {
               final key = featureKey(c.records[k.record], k.feature);
+              if (_removeKeys.contains(key)) {
+                removed.add(key);
+                continue;
+              }
               final chosen = _conflictChoice[key];
               if (chosen != null && chosen != k.used) perFeature[key] = chosen;
             }
-            c.applyGeneOverrides(_choice, perFeature: perFeature);
+            // An unknown name removed: every feature that carries it.
+            for (final u in unknown) {
+              if (!_removeNames.contains(u.name)) continue;
+              for (final ri in u.records.toSet()) {
+                for (final e in c.catalog!.recordGenes[ri].entries) {
+                  if (e.value == u.name) removed.add(featureKey(c.records[ri], e.key));
+                }
+              }
+            }
+            c.applyGeneOverrides(
+              {for (final e in _choice.entries) if (!_removeNames.contains(e.key)) e.key: e.value},
+              perFeature: perFeature,
+              removed: removed,
+            );
             Navigator.pop(context);
           },
           child: Text(l10n.unknownApply),
@@ -483,6 +610,10 @@ class _GeneReviewDialogState extends State<_GeneReviewDialog> {
         if (unknown.isNotEmpty) ...[
           section(l10n.geneReviewUnknownSection('${unknown.length}')),
           for (final u in unknown) unknownCard(u),
+        ],
+        if (removedBefore.isNotEmpty) ...[
+          section(l10n.geneReviewRemovedSection('${removedBefore.length}')),
+          for (final e in removedBefore.entries) removedRow(e.key, e.value),
         ],
       ]),
     );

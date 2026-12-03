@@ -21,6 +21,9 @@ From: continuumio/miniconda3:latest
     # Create the environment with dependencies
     cd /opt/splace
     conda env create -f environment.yml
+    # mPTP, LSD2, ASAP, ABGD and r8s (not in conda) into the environment.
+    CONDA_PREFIX=/opt/conda/envs/splace_env PYTHONPATH=/opt/splace \
+        /opt/conda/envs/splace_env/bin/python -m splace.install_extras
 
     # Cleanup to reduce image size
     conda clean --all -y
@@ -44,6 +47,8 @@ From: continuumio/miniconda3:latest
     
     Basic Usage:
         singularity run splace.sif <input_dir> <output_dir> [options]
+        singularity run splace.sif barcode barcodes.fasta --genetic-code 2 -o barcoding
+        singularity run splace.sif tools      # the programs inside, with versions
     
     Example:
         singularity run --bind ./data:/data,./out:/out splace.sif /data /out --align --trimal --iqtree --threads 12 --benchmark

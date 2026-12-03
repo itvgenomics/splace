@@ -29,6 +29,9 @@ enum MissingReason {
 
   /// FASTA input: no sequence of this locus for the sample.
   notInFiles,
+
+  /// The user removed it in the gene review.
+  removed,
 }
 
 class MissingCause {
@@ -54,9 +57,15 @@ MissingCause diagnoseMissing({
   required GeneCatalog catalog,
   required Set<String> types,
   Map<String, String> overrides = const {},
+  Map<String, String> featureOverrides = const {},
   int? typical,
 }) {
   final r = records[index];
+  for (var fi = 0; fi < r.features.length; fi++) {
+    if (featureOverrides[featureKey(r, fi)] == '' && featureGeneName(r.features[fi], catalog.organelle, overrides) == gene) {
+      return MissingCause(MissingReason.removed, r.features[fi].location);
+    }
+  }
   // Feature types the gene comes from in the other genomes.
   final geneTypes = {
     for (final t in markerFeatureTypes)

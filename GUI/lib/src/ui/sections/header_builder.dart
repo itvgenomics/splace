@@ -29,12 +29,14 @@ const _pieceColors = [
   SplaceRed.c700, SplacePalette.blue600, SplaceBlue.c800,
 ];
 
+// The accession last in every preset (the default first).
 const _presets = [
+  ['family', 'genus', 'species', 'accession'],
   ['species', 'accession'],
-  ['accession', 'species'],
   ['family', 'species', 'accession'],
   ['order', 'family', 'species', 'accession'],
-  ['accession', 'family', 'genus', 'species'],
+  // Individual markers: one sample per specimen.
+  ['family', 'species', 'specimen'],
 ];
 
 class _HeaderBuilderState extends State<_HeaderBuilder> {
@@ -45,6 +47,7 @@ class _HeaderBuilderState extends State<_HeaderBuilder> {
     return switch (key) {
       'species' => l10n.colSpecies,
       'accession' => l10n.colAccession,
+      'specimen' => l10n.colSpecimen,
       'kingdom' => l10n.colKingdom,
       'phylum' => l10n.colPhylum,
       'class' => l10n.colClass,

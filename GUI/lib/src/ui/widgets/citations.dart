@@ -107,12 +107,30 @@ const citations = [
   Citation('ABGD', 'Puillandre N, Lambert A, Brouillet S, Achaz G', '2012', 'ABGD, Automatic Barcode Gap Discovery for primary species delimitation',
       'Molecular Ecology', '21(8):1864–1877', '10.1111/j.1365-294X.2011.05239.x',
       url: 'https://github.com/iTaxoTools/ABGDpy'),
+  Citation('MrBayes', 'Ronquist F, Teslenko M, van der Mark P, Ayres DL, Darling A, Höhna S, Larget B, Liu L, Suchard MA, Huelsenbeck JP', '2012',
+      'MrBayes 3.2: efficient Bayesian phylogenetic inference and model choice across a large model space', 'Systematic Biology', '61(3):539–542',
+      '10.1093/sysbio/sys029',
+      url: 'https://github.com/NBISweden/MrBayes'),
+  Citation('PAML', 'Yang Z', '2007', 'PAML 4: Phylogenetic Analysis by Maximum Likelihood', 'Molecular Biology and Evolution', '24(8):1586–1591',
+      '10.1093/molbev/msm088',
+      url: 'https://github.com/abacus-gene/paml'),
+  Citation('Approximate likelihood', 'dos Reis M, Yang Z', '2011', 'Approximate likelihood calculation on a phylogeny for Bayesian estimation of divergence times',
+      'Molecular Biology and Evolution', '28(7):2161–2172', '10.1093/molbev/msr045'),
+  Citation('Relaxed clocks', 'Rannala B, Yang Z', '2007', 'Inferring speciation times under an episodic molecular clock', 'Systematic Biology', '56(3):453–466',
+      '10.1080/10635150701420643'),
+  Citation('r8s', 'Sanderson MJ', '2003', 'r8s: inferring absolute rates of molecular evolution and divergence times in the absence of a molecular clock',
+      'Bioinformatics', '19(2):301–302', '10.1093/bioinformatics/19.2.301',
+      url: 'https://sourceforge.net/projects/r8s/'),
+  Citation('Penalized likelihood', 'Sanderson MJ', '2002', 'Estimating absolute rates of molecular evolution and divergence times: a penalized likelihood approach',
+      'Molecular Biology and Evolution', '19(1):101–109', '10.1093/oxfordjournals.molbev.a003974'),
+  Citation('Langley-Fitch', 'Langley CH, Fitch WM', '1974', 'An examination of the constancy of the rate of molecular evolution', 'Journal of Molecular Evolution',
+      '3(3):161–177', '10.1007/BF01797451'),
   Citation('Iss (saturation)', 'Xia X, Xie Z, Salemi M, Chen L, Wang Y', '2003', 'An index of substitution saturation and its application',
       'Molecular Phylogenetics and Evolution', '26(1):1–7', '10.1016/S1055-7903(02)00326-3'),
 ];
 
 /// Works always listed in "How to cite" (the tools SPLACE is built on).
-const _coreCitations = ['SPLACE', 'SynGenes', 'dataFishing', 'MAFFT', 'trimAl', 'ClipKIT', 'PhyKIT', 'IQ-TREE 3', 'RAxML-NG', 'mPTP', 'GMYC', 'ASAP', 'ABGD'];
+const _coreCitations = ['SPLACE', 'SynGenes', 'dataFishing', 'MAFFT', 'trimAl', 'ClipKIT', 'PhyKIT', 'IQ-TREE 3', 'RAxML-NG', 'MrBayes', 'mPTP', 'GMYC', 'ASAP', 'ABGD', 'PAML', 'r8s'];
 
 /// Tools of our group shown first, highlighted, with their repository.
 const _featuredCitations = ['SynGenes', 'dataFishing'];
@@ -344,7 +362,11 @@ Widget _citationText(BuildContext context, Citation c, {bool withRepo = true}) {
 /// HTML references.
 String shortAuthors(String authors) {
   if (authors.contains('et al')) return authors.replaceAll(RegExp(r'\.$'), '.');
-  final names = authors.split(',').map((a) => a.trim().split(RegExp(r'\s+')).first).toList();
+  // The surname is all but the initials ("dos Reis M" → "dos Reis").
+  final names = authors.split(',').map((a) {
+    final t = a.trim().split(RegExp(r'\s+'));
+    return t.length > 1 ? t.sublist(0, t.length - 1).join(' ') : t.first;
+  }).toList();
   return switch (names.length) { 1 => names.first, 2 => '${names[0]} & ${names[1]}', _ => '${names.first} et al.' };
 }
 

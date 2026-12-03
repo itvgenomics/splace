@@ -1,19 +1,25 @@
+{% set data = load_setup_py_data() %}
+
 package:
   name: "splace"
-  version: "4.0.0"
+  version: {{ data.get("version") }}
 
 source:
   path: ../
 
 build:
   noarch: python
-  script: "{{ PYTHON }} -m pip install . --no-deps -vv"
+  script: "{{ PYTHON }} -m pip install . --no-deps --no-build-isolation -vv"
+  entry_points:
+    - splace = splace.cli:main
+    - splace-install-extras = splace.install_extras:main
 
 requirements:
   host:
     - python >=3.12
     - pip
-    - setuptools
+    - setuptools >=64
+    - wheel
   run:
     - python >=3.12
     - biopython
@@ -23,15 +29,36 @@ requirements:
     - seaborn
     - matplotlib
     - syngenes
+    - openpyxl
+    - scipy
+    - ete3
     - mafft
     - trimal
     - iqtree >=3
+    - raxml-ng >=2
+    - clipkit
+    - phykit
+    - mrbayes
+    - paml
+
+test:
+  imports:
+    - splace
+    - splace.pipeline
+    - splace.barcoding
+    - splace.dating
+  commands:
+    - splace --version
+    - splace --help
+    - splace barcode --help
+    - splace tools
+    - python -m splace --version
 
 about:
   home: "https://github.com/itvgenomics/splace"
   license: "GPL-3.0"
   license_family: GPL
-  summary: "SPLACE: split, align and concatenate organellar genes for phylogenomic inference (MAFFT, trimAl, IQ-TREE 3)."
+  summary: "SPLACE: organelle genes and DNA barcodes to trees, species delimitation and divergence times (MAFFT, trimAl, PhyKIT, IQ-TREE 3, MrBayes, mPTP, GMYC, ASAP, ABGD, MCMCtree, r8s)."
   description: |
     **SPLACE** is a comprehensive Python toolkit designated to automate phylogenomic analysis pipelines. It handles gene splitting, alignment, trimming, and concatenation, and now supports direct phylogenetic tree inference. It integrates with **SynGenes** for gene name standardization, **MAFFT** for alignment, **trimAl** for quality control, and **IQ-TREE 3** for phylogeny reconstruction, utilizing asynchronous I/O and parallel processing for high performance.
   dev_url: "https://github.com/itvgenomics/splace"

@@ -1,0 +1,30 @@
+# Line endings: text files are stored with LF in the repository (whatever
+# the editor or Git for Windows writes), so a checkout on Windows, WSL,
+# Linux or macOS does not show every file as modified.
+* text=auto
+
+# Shell scripts must run on Linux and macOS; Windows scripts keep CRLF.
+*.sh text eol=lf
+*.py text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.iss text eol=crlf
+
+# The bundled tools are kept byte for byte (binaries and their own scripts).
+GUI/tools/** -text
+
+# Binary files.
+*.png binary
+*.gif binary
+*.jpg binary
+*.ico binary
+*.icns binary
+*.ttf binary
+*.woff2 binary
+*.gz binary
+*.zip binary
+*.exe binary
+*.dll binary
+*.docx binary
+*.pdf binary

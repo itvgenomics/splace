@@ -92,6 +92,11 @@ void main() {
     await c.addGenBankFiles([gb.path]);
     c.setOnePerTaxon(true);
     c.toggleMarker('COI', true);
+    // One row per specimen: two records without identifier are two
+    // specimens, nothing to tell apart.
+    expect(c.headerConflicts(), isEmpty);
+    // Joined by species (family_species), they could not be told apart.
+    c.setHeader(const HeaderTemplate(fields: ['family', 'species']));
     final dups = c.headerConflicts();
     expect(dups.values.single, ['MK000005.1', 'MK000006.1']);
     expect(c.headerBlocked, isTrue);
@@ -107,7 +112,8 @@ void main() {
     c.setOnePerTaxon(true);
     c.toggleMarker('COI', true);
     await c.prepareLoci();
-    expect(c.loci['COI']!.partial, 2, reason: 'one sequence per species, both partial');
+    // Three records without identifier: three specimens.
+    expect(c.loci['COI']!.partial, 3, reason: 'one sequence per specimen, all partial');
     expect(c.loci['COI']!.mostlyPartial, isTrue);
   });
 

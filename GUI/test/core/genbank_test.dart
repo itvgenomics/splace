@@ -68,7 +68,9 @@ void main() {
     expect(standardizeGeneName('COX1', 'cytochrome c oxidase subunit I', OrganelleType.mt), 'COI');
     expect(standardizeGeneName('nad6', 'NADH dehydrogenase subunit 6', OrganelleType.mt), 'ND6');
     expect(standardizeGeneName(null, '16S ribosomal RNA', OrganelleType.mt), '16S');
-    expect(standardizeGeneName('weird1', null, OrganelleType.mt), 'weird1');
+    expect(standardizeGeneName('weird1', null, OrganelleType.mt), 'WEIRD1');
+    expect(standardizeGeneName('Weird1', null, OrganelleType.mt), standardizeGeneName('WEIRD1', null, OrganelleType.mt));
+    expect(standardizeGeneName('Weird1', null, OrganelleType.mt, {'weird1': 'COII'}), 'COII');
     expect(standardizeGeneName('weird1', null, OrganelleType.mt, {'weird1': 'COII'}), 'COII');
 
     final r = parseGenBankFile(_record('NC_000001.1', 'Rhinella marina')).first;

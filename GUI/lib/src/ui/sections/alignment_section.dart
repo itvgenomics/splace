@@ -9,6 +9,7 @@ import '../../core/tool_commands.dart';
 import '../../services/tool_locator.dart';
 import '../../state/project_controller.dart';
 import '../common.dart';
+import '../ui_text_l10n.dart';
 import '../fa.dart';
 import '../theme.dart';
 import '../widgets/alignment_viewer.dart';
@@ -31,34 +32,29 @@ class AlignmentSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = ProjectScope.of(context);
     final l10n = context.l10n;
-    final t = context.tokens;
     final gb = c.records.isNotEmpty;
     final results = c.loci.values.where((l) => l.aligned != null || l.alignStatus != StepStatus.idle).toList();
 
     Widget keyed(String id, Widget child) => SubAnchor(id: id, child: child);
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: t.gapSection),
+    // Like the other steps: one card for the step, a card per part.
+    return StepSection(
+      badge: '4',
+      title: l10n.step5,
+      count: c.activeMarkers.length,
+      active: active,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: Row(children: [
-            StepBadge('4', active: active),
-            const SizedBox(width: 8),
-            Text(l10n.step5, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: t.text)),
-            const SizedBox(width: 8),
-            CountPill('${c.activeMarkers.length}'),
-          ]),
-        ),
-        // 5a–5c show together with their defaults: one click aligns (the
-        // run button closes 5c); 5d (trimming) comes after the alignment.
+        // 4a–4c show together with their defaults: one click aligns (the
+        // run button closes 4c); 4d (trimming) comes after the alignment.
         if (gb) keyed('4a', const _HeaderPanel()),
-        // Names to fix in 5a: nothing after it is shown until they are.
+        // Names to fix in 4a: nothing after it is shown until they are.
         if (c.alignPanelVisible('4b')) keyed('4b', const _SeqTypePanel()),
         if (c.alignPanelVisible('4c')) keyed('4c', const _MafftPanel()),
         if (c.alignPanelVisible('4d')) keyed('4d', const _TrimPanel()),
+        // 4e: the aligned (and trimmed) markers, each with its viewer.
         if (results.isNotEmpty && !c.headerBlocked)
-          StepSection(
+          keyed('4e', SubPanel(
+            badge: '4e',
             title: l10n.resultsTitle,
             count: results.length,
             actions: [
@@ -66,7 +62,7 @@ class AlignmentSection extends StatelessWidget {
                 ChipButton(label: l10n.openFolder, icon: FA.folderOpen, onPressed: () => c.openFolder(c.dir('02_aligned'))),
             ],
             child: _ResultsList(results: results),
-          ),
+          )),
       ]),
     );
   }
@@ -251,9 +247,9 @@ class _SeqTypePanel extends StatelessWidget {
       body: l10n.seqTypeBody,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         cards,
-        // The genetic code translates the CDS in the amino-acid and codon
-        // modes. In the nucleotide mode the viewer picks its own code for
-        // the amino-acid view.
+        // The genetic code translates the CDS: only asked in the amino-acid
+        // and codon-aware modes (with nucleotides the reading frame of the
+        // trimming and saturation test uses the code kept in the project).
         if (translating) ...[
           const SizedBox(height: 16),
           AutoGrid(minItemWidth: 340, children: [
@@ -561,17 +557,17 @@ class _RunPart extends StatelessWidget {
                     Text(c.seqMode == SeqMode.codon ? l10n.trimPromptCodon : l10n.trimPromptBody, style: TextStyle(fontSize: 13, color: t.textMuted)),
                   ]),
                 ),
-                const SizedBox(width: 12),
-                OutlinedButton(
-                  onPressed: () => c.dismissTrimPrompt(skip: true),
-                  child: Text(l10n.trimPromptNo),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(onPressed: c.openTrim, child: Text(l10n.trimPromptYes)),
               ]),
               // What trimming does, before choosing.
               const SizedBox(height: 12),
               _trimPreview(c),
+              // The answer below the example, on the left like the other
+              // buttons of the step.
+              const SizedBox(height: 14),
+              Wrap(spacing: 10, runSpacing: 8, children: [
+                FilledButton(onPressed: c.openTrim, child: Text(l10n.trimPromptYes)),
+                OutlinedButton(onPressed: () => c.dismissTrimPrompt(skip: true), child: Text(l10n.trimPromptNo)),
+              ]),
             ]),
           ),
         ] else if (aligned && !c.alignPanelVisible('4d')) ...[
@@ -598,7 +594,8 @@ Widget _trimPreview(ProjectController c) => c.seqMode == SeqMode.codon
             gapThreshold: c.trimal.gapThreshold,
             codonMethod: c.trimTool == TrimTool.clipkitCodon ? c.clipkitMode : c.trimal.method,
             codonTool: c.trimTool == TrimTool.clipkitCodon ? 'ClipKIT --codon' : 'trimAl -backtrans',
-            keepFrame: c.codonAwareTrimming)
+            keepFrame: c.codonAwareTrimming,
+            chosen: c.trimChosen)
         : TrimExample(method: c.trimal.method, gapThreshold: c.trimal.gapThreshold);
 
 /// Coding markers are present (or the markers are not known yet): trimming
@@ -727,6 +724,18 @@ class _TrimPanelState extends State<_TrimPanel> {
             help(clipDesc(c.clipkitMode)),
           ]),
         );
+    // The example below shows what was chosen above: said in words too.
+    final choice = useClip ? 'ClipKIT --codon · ${c.clipkitMode}' : '$tool · ${modeLabel(tr.method)}';
+    final choiceLine = Row(children: [
+      Icon(c.trimChosen ? FA.circleCheck : FA.circleInfo, size: 13, color: c.trimChosen ? t.accent : t.textMuted),
+      const SizedBox(width: 8),
+      Flexible(
+        child: Text.rich(TextSpan(style: TextStyle(fontSize: 13, color: t.textMuted), children: [
+          TextSpan(text: '${c.trimChosen ? l10n.trimExampleChoice : l10n.trimExampleDefault} '),
+          TextSpan(text: choice, style: TextStyle(fontWeight: FontWeight.w700, color: t.accentText)),
+        ])),
+      ),
+    ]);
     return SubPanel(
       badge: '4d',
       title: l10n.panelTrimParams(tool),
@@ -766,8 +775,10 @@ class _TrimPanelState extends State<_TrimPanel> {
         if (useClip) ...[
           AutoGrid(minItemWidth: 300, children: [clipMode()]),
           const SizedBox(height: 12),
+          choiceLine,
+          const SizedBox(height: 8),
           if (_hasCoding(c))
-            TrimFrameExample(method: tr.method, gapThreshold: tr.gapThreshold, codonMethod: c.clipkitMode, codonTool: 'ClipKIT --codon', keepFrame: true)
+            TrimFrameExample(method: tr.method, gapThreshold: tr.gapThreshold, codonMethod: c.clipkitMode, codonTool: 'ClipKIT --codon', keepFrame: true, chosen: c.trimChosen)
           else
             TrimExample(method: c.clipkitMode),
           if (c.toolsChecked && clipkit == null) ...[
@@ -824,9 +835,11 @@ class _TrimPanelState extends State<_TrimPanel> {
             ]),
           ],
           const SizedBox(height: 12),
+          choiceLine,
+          const SizedBox(height: 8),
           if (dna && _hasCoding(c))
             TrimFrameExample(
-                method: tr.method, gapThreshold: tr.gapThreshold, codonMethod: tr.method, codonTool: 'trimAl -backtrans', keepFrame: backtrans)
+                method: tr.method, gapThreshold: tr.gapThreshold, codonMethod: tr.method, codonTool: 'trimAl -backtrans', keepFrame: backtrans, chosen: c.trimChosen)
           else
             TrimExample(method: tr.method, gapThreshold: tr.gapThreshold),
         ],
@@ -937,13 +950,18 @@ class _LocusCardState extends State<_LocusCard> {
     final trimLen = l.trimmed?.first.length;
     final unit = l.isProtein ? 'aa' : 'bp';
 
+    // Raw, aligned and trimmed on one line each (label, value, details),
+    // so the closed card stays short.
     Widget stat(String label, String main, String? sub) => Expanded(
-          child: Column(children: [
-            Text(label, style: TextStyle(fontSize: 13, color: t.textMuted)),
-            const SizedBox(height: 2),
-            Text(main, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: t.text)),
-            if (sub != null) Text(sub, style: TextStyle(fontSize: 12, color: t.textFaint)),
-          ]),
+          child: Text.rich(
+            TextSpan(children: [
+              TextSpan(text: '$label  ', style: TextStyle(fontSize: 12.5, color: t.textMuted)),
+              TextSpan(text: main, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: t.text)),
+              if (sub != null) TextSpan(text: '  ·  $sub', style: TextStyle(fontSize: 12, color: t.textFaint)),
+            ]),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         );
 
     String codons(int len) => l.coding && !l.isProtein ? ' · ${len ~/ 3} codons' : '';
@@ -969,8 +987,8 @@ class _LocusCardState extends State<_LocusCard> {
     return Opacity(
       opacity: l.included ? 1 : 0.55,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(14),
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
         decoration: BoxDecoration(color: t.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: t.border), boxShadow: shadowSm),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
@@ -1021,7 +1039,7 @@ class _LocusCardState extends State<_LocusCard> {
             const SizedBox(width: 10),
             SplaceTooltip(
               message: l10n.colInclude,
-              child: SizedBox(width: 22, height: 22, child: Checkbox(value: l.included, onChanged: (v) => c.setLocusIncluded(l.name, v!))),
+              child: SmallSwitch(value: l.included, onChanged: (v) => c.setLocusIncluded(l.name, v)),
             ),
             const SizedBox(width: 6),
             IconBtn(
@@ -1032,14 +1050,14 @@ class _LocusCardState extends State<_LocusCard> {
               onPressed: () => setState(() => _open = !_open),
             ),
           ]),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           // The steps this locus went through, in order, in the app's blue.
           _Pipeline(steps: [
             for (final s in l.sources) (s, s == 'FASTA' ? FA.fileLines : FA.dna),
             for (final p in l.pipeline) (p, null),
             if (l.trimMethod != null) (l.trimMethod!, FA.scissors),
           ]),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Wrap(spacing: 6, runSpacing: 6, children: [
             if (l.coding && !l.isProtein && !(l.trimmed != null && l.trimmedFrameLost))
               SplaceTooltip(message: l10n.frameInfo, child: TagChip(l10n.frameTag('${l.alignmentFrame + 1}'), icon: FA.circleInfo, color: t.textMuted)),
@@ -1053,11 +1071,12 @@ class _LocusCardState extends State<_LocusCard> {
                 message: '${l10n.frameShiftInfo}\n\n${l.frameShifted.take(12).join('\n')}${l.frameShifted.length > 12 ? '\n…' : ''}',
                 child: TagChip(l10n.frameShiftTag('${l.frameShifted.length}'), icon: FA.triangleExclamation, color: SplaceTokens.warn),
               ),
-            if (l.alignStatus == StepStatus.skipped && l.message != null) TagChip(l.message!, icon: FA.circleInfo, color: SplaceTokens.warn),
+            if (l.alignStatus == StepStatus.skipped && l.message != null)
+              TagChip(l.messageText != null ? uiText(l10n, l.messageText!) : l.message!, icon: FA.circleInfo, color: SplaceTokens.warn),
             if (l.alignStatus == StepStatus.error) TagChip(l.message ?? l10n.statusError, icon: FA.triangleExclamation, color: SplaceTokens.danger),
             if (l.trimStatus == StepStatus.error) TagChip('${l10n.trimming}: ${l.message ?? l10n.statusError}', icon: FA.triangleExclamation, color: SplaceTokens.danger),
           ]),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Row(children: [
             stat(l10n.statRaw, '${l.raw.length} seq · $mean bp', null),
             stat(l10n.statAligned, alnLen == null ? '—' : '${l.aligned!.length} seq · $alnLen $unit${codons(alnLen)}',

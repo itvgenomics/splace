@@ -117,3 +117,10 @@ GUI/macos/Pods/
 GUI/*.log
 # Local test data sets (large or unpublished)
 GUI/teste/
+
+# Files written by the example notebooks (their outputs are saved in the notebooks)
+examples/notebooks/output/
+*.splc
+*.docx
+paper/*
+tests/

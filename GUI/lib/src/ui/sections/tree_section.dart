@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:file_selector/file_selector.dart';
 
 import 'package:flutter/material.dart';
@@ -10,6 +8,7 @@ import '../fa.dart';
 import '../theme.dart';
 import '../chrome/tree_identify_dialog.dart';
 import '../widgets/kit.dart';
+import '../widgets/file_cache.dart';
 import '../widgets/tree_viewer.dart';
 
 /// Step 9 — the inferred trees: pick one (ML tree, consensus, RAxML-NG
@@ -41,14 +40,16 @@ class TreeSection extends StatelessWidget {
         'treeSH' => l10n.treeKindSh,
         'treeEBG' => l10n.treeKindEbg,
         'bestTree' => l10n.treeKindBest,
+        'datedMCMCtree' => l10n.treeKindDated('MCMCtree'),
+        'datedR8s' => l10n.treeKindDated('r8s'),
         'gene' => l10n.treeKindGene(x.gene ?? ''),
         _ => l10n.treeKindMl,
       };
       return '${x.run.engine} · $when · $what';
     }
 
-    final file = File(chosen.path);
-    final newick = file.existsSync() ? file.readAsStringSync().trim() : '';
+    // Read once per change of the file, not on every redraw.
+    final newick = FileCache.text(chosen.path).trim();
     final bootstrap = chosen.run.engine != 'IQ-TREE' || (chosen.run.command?.contains(' -b ') ?? false);
     return StepSection(
       badge: '8',
@@ -113,7 +114,7 @@ class TreeSection extends StatelessWidget {
                 if (x.path != chosen.path)
                   TreeOption(
                     label: label(x),
-                    load: () => File(x.path).readAsStringSync().trim(),
+                    load: () => FileCache.text(x.path).trim(),
                     outgroup: x.kind == 'gene' ? const [] : c.concat.outgroups,
                   ),
             ],
