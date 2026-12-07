@@ -37,7 +37,8 @@ extension _TreeEditing on _TreeViewerState {
         TreeRooting.midpoint => midpointRoot(t),
         _ => t,
       };
-      ladderize(t);
+      // The outgroup always at the bottom.
+      ladderize(t, outgroup: widget.outgroup);
       _tree = t;
       _error = null;
     } catch (e) {
@@ -139,7 +140,7 @@ extension _TreeEditing on _TreeViewerState {
     if (s == null) return;
     _edit(() {
       final t = rerootAbove(_tree!, s);
-      ladderize(t);
+      ladderize(t, outgroup: widget.outgroup);
       _tree = t;
       _rooting = TreeRooting.manual;
       _selected = null;
@@ -161,7 +162,7 @@ extension _TreeEditing on _TreeViewerState {
         }
       });
 
-  void _ladderize(bool up) => _edit(() => ladderize(_tree!, up: up));
+  void _ladderize(bool up) => _edit(() => ladderize(_tree!, up: up, outgroup: widget.outgroup));
 
   void _toggleCollapse(TreeNode n) => _edit(() => _collapsed.contains(n) ? _collapsed.remove(n) : _collapsed.add(n));
 

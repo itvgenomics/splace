@@ -120,13 +120,20 @@ List<int> subsetColumns(CodonSubset subset, int length, int frame) => [
     ];
 
 /// Variable and parsimony-informative columns of [seqs] among [cols]
-/// (bases only; gaps and ambiguities ignored).
-(int, int) variableInformative(List<String> seqs, List<int> cols) {
+/// (bases only, or the 20 amino acids with [protein]; gaps and ambiguities
+/// ignored).
+(int, int) variableInformative(List<String> seqs, List<int> cols, {bool protein = false}) {
+  const aminoAcids = 'ACDEFGHIKLMNPQRSTVWY';
   var variable = 0, informative = 0;
   for (final c in cols) {
     final counts = <int, int>{};
     for (final s in seqs) {
       if (c >= s.length) continue;
+      if (protein) {
+        final ch = s.codeUnitAt(c) & ~0x20; // upper-case
+        if (aminoAcids.codeUnits.contains(ch)) counts.update(ch, (v) => v + 1, ifAbsent: () => 1);
+        continue;
+      }
       final ch = s.codeUnitAt(c) | 0x20;
       if (ch == 0x61 || ch == 0x63 || ch == 0x67 || ch == 0x74 || ch == 0x75) counts.update(ch, (v) => v + 1, ifAbsent: () => 1);
     }

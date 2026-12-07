@@ -81,7 +81,7 @@ const _aaNames = {
 
 String _cap(String s) => s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1).toLowerCase()}';
 
-/// tRNA-Xxx names, splitting Leu1/Leu2 and Ser1/Ser2 by anticodon.
+/// tRNA-Xxx names, splitting Leu-1/Leu-2 and Ser-1/Ser-2 by anticodon.
 String standardizeTrnaName(GbFeature f) {
   final product = f.q('product') ?? '';
   final gene = f.q('gene') ?? '';
@@ -98,18 +98,18 @@ String standardizeTrnaName(GbFeature f) {
   final combined = '$anticodon $product $note $gene'.toLowerCase();
 
   if (rawLower.contains('leu') || geneLower.startsWith('trnl')) {
-    if (geneLower == 'trnl1' || geneLower.contains('trnl(uaa)') || geneLower.contains('trnl(taa)')) return 'tRNA-Leu1';
-    if (geneLower == 'trnl2' || geneLower.contains('trnl(uag)') || geneLower.contains('trnl(tag)')) return 'tRNA-Leu2';
-    if (combined.contains('taa') || combined.contains('uaa')) return 'tRNA-Leu1';
-    if (combined.contains('tag') || combined.contains('uag') || combined.contains('cun')) return 'tRNA-Leu2';
-    return 'tRNA-Leu1';
+    if (geneLower == 'trnl1' || geneLower.contains('trnl(uaa)') || geneLower.contains('trnl(taa)')) return 'tRNA-Leu-1';
+    if (geneLower == 'trnl2' || geneLower.contains('trnl(uag)') || geneLower.contains('trnl(tag)')) return 'tRNA-Leu-2';
+    if (combined.contains('taa') || combined.contains('uaa')) return 'tRNA-Leu-1';
+    if (combined.contains('tag') || combined.contains('uag') || combined.contains('cun')) return 'tRNA-Leu-2';
+    return 'tRNA-Leu-1';
   }
   if (rawLower.contains('ser') || geneLower.startsWith('trns')) {
-    if (geneLower == 'trns1' || geneLower.contains('trns(uga)') || geneLower.contains('trns(tga)')) return 'tRNA-Ser1';
-    if (geneLower == 'trns2' || geneLower.contains('trns(gcu)') || geneLower.contains('trns(gct)')) return 'tRNA-Ser2';
-    if (combined.contains('tga') || combined.contains('uga') || combined.contains('ucn')) return 'tRNA-Ser1';
-    if (['gct', 'gcu', 'agn', 'agy'].any(combined.contains)) return 'tRNA-Ser2';
-    return 'tRNA-Ser1';
+    if (geneLower == 'trns1' || geneLower.contains('trns(uga)') || geneLower.contains('trns(tga)')) return 'tRNA-Ser-1';
+    if (geneLower == 'trns2' || geneLower.contains('trns(gcu)') || geneLower.contains('trns(gct)')) return 'tRNA-Ser-2';
+    if (combined.contains('tga') || combined.contains('uga') || combined.contains('ucn')) return 'tRNA-Ser-1';
+    if (['gct', 'gcu', 'agn', 'agy'].any(combined.contains)) return 'tRNA-Ser-2';
+    return 'tRNA-Ser-1';
   }
   final aa = RegExp(r'tRNA-(\w+)', caseSensitive: false).firstMatch(raw);
   if (aa != null) return 'tRNA-${_cap(aa.group(1)!)}';

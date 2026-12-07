@@ -702,6 +702,264 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get dupSectionCopies => 'Choose the copy';
+
+  @override
+  String get dupSectionAlignment => 'Compare the copies';
+
+  @override
+  String dupChosen(Object copy) {
+    return '$copy chosen';
+  }
+
+  @override
+  String get alignReplaceTitle => 'Replace the existing alignment?';
+
+  @override
+  String alignReplaceBody(Object n) {
+    return '$n marker(s) are already aligned. Align every marker again with the current settings and overwrite the alignments? Their trimming and saturation test are redone too.';
+  }
+
+  @override
+  String get alignReplaceConfirm => 'Replace';
+
+  @override
+  String get trimReplaceTitle => 'Replace the existing trimming?';
+
+  @override
+  String trimReplaceBody(Object n) {
+    return '$n marker(s) are already trimmed. Trim every marker again with the current settings and overwrite the trimmed alignments? Their saturation test is redone too.';
+  }
+
+  @override
+  String notifyDone(Object step) {
+    return '$step finished';
+  }
+
+  @override
+  String notifyFailed(Object step) {
+    return '$step failed';
+  }
+
+  @override
+  String get recGoTo4b => 'Go to 4b (sequence type)';
+
+  @override
+  String codonRecExclude(Object positions) {
+    return 'Saturation test (5c) recommends excluding $positions';
+  }
+
+  @override
+  String get codonRecKeepAll =>
+      'Saturation test (5c) recommends keeping every codon position';
+
+  @override
+  String get codonRecAmino =>
+      'Saturation test (5c) recommends the amino-acid alignment (step 4b) instead of excluding positions';
+
+  @override
+  String get codonRecUndetermined =>
+      'Saturation test (5c) could not decide (too few sites or pairs)';
+
+  @override
+  String get codonRecApply => 'Apply';
+
+  @override
+  String get codonRecApplied => 'applied';
+
+  @override
+  String get codonRecTag => 'recommended';
+
+  @override
+  String get notifySeeLog => 'See the log in SPLACE for the details.';
+
+  @override
+  String get trimGroupCdsTitle => 'Protein-coding genes (CDS)';
+
+  @override
+  String get trimGroupCdsBody =>
+      'Trimmed in whole codons: a codon goes or stays as a unit, so the reading frame and the codon positions (for the saturation test and the partitions) are kept.';
+
+  @override
+  String get trimGroupRnaTitle => 'Ribosomal and non-coding markers';
+
+  @override
+  String get trimGroupRnaBody =>
+      'Trimmed column by column: there are no codons to keep.';
+
+  @override
+  String get trimGroupRnaCodingNote =>
+      'Coding genes marked ⚠ are here too: their reading frame is not known (hover for why).';
+
+  @override
+  String trimGroupCount(Object n) {
+    return '$n marker(s)';
+  }
+
+  @override
+  String get staleTitle => 'The data changed after the alignment';
+
+  @override
+  String get staleBody =>
+      'Records, names, taxonomy, markers or chosen copies changed since these markers were aligned: the alignments, trimming and everything after them belong to the old data set. Align again; the steps after this one stay locked until then.';
+
+  @override
+  String get nonCodingTitle => 'Non-coding markers in the amino-acid mode';
+
+  @override
+  String nonCodingBody(Object n) {
+    return '$n marker(s) chosen in 3b are not protein-coding (rRNA, tRNA…) and cannot be translated into amino acids:';
+  }
+
+  @override
+  String get nonCodingOptions =>
+      'Take them out of the markers (3b) and align only the protein-coding genes, or align them anyway as nucleotides: the CDS as amino acids and these as DNA. Step 6 then builds a mixed matrix (DNA and amino-acid partitions), which IQ-TREE, RAxML-NG and MrBayes analyse each partition with its own type of model.';
+
+  @override
+  String get nonCodingAlignNt => 'Align as DNA';
+
+  @override
+  String get nonCodingDeselect => 'Remove and align';
+
+  @override
+  String satModalExcluded(Object n, Object names) {
+    return 'Only protein-coding genes (CDS) are tested. Left out ($n): $names.';
+  }
+
+  @override
+  String get metaRealign => 'data changed · align again';
+
+  @override
+  String get trimStaleTitle => 'The trimming parameters changed';
+
+  @override
+  String get trimStaleBody =>
+      'The markers were trimmed with other parameters (tool, method or options). Trim again; the saturation test and the steps after it stay locked until then.';
+
+  @override
+  String get matrixStaleTitle => 'The supermatrix is out of date';
+
+  @override
+  String get matrixStaleBody =>
+      'The supermatrix was built from other alignments (markers added, aligned or trimmed again) or with other options (partitions, exclusions, taxa or outgroup). Build it again; the tree steps stay locked until then.';
+
+  @override
+  String get runDataUsed => 'Data used';
+
+  @override
+  String get runParameters => 'Parameters';
+
+  @override
+  String get runTaxa => 'Taxa';
+
+  @override
+  String get runDataType => 'Data type';
+
+  @override
+  String get runDataProtein => 'Amino acids';
+
+  @override
+  String get runDataMixed => 'DNA + amino acids';
+
+  @override
+  String get runAlignments => 'Alignments';
+
+  @override
+  String get runTrimmedYes => 'Trimmed';
+
+  @override
+  String get runTrimmedNo => 'Untrimmed';
+
+  @override
+  String get runExecution => 'Execution';
+
+  @override
+  String runExecMpi(Object n) {
+    return 'MPI · $n processes';
+  }
+
+  @override
+  String runExecParallel(Object n) {
+    return '$n runs side by side';
+  }
+
+  @override
+  String get runExecSingle => 'One process';
+
+  @override
+  String runSummary(Object taxa, Object sites, Object partitions) {
+    return '$taxa taxa · $sites sites · $partitions partitions';
+  }
+
+  @override
+  String get runNoData =>
+      'Data not recorded (run made with an earlier version)';
+
+  @override
+  String runPerLocusExcluded(Object n) {
+    return 'Own per marker ($n)';
+  }
+
+  @override
+  String get runSampleFreq => 'Sample every';
+
+  @override
+  String get runStopRule => 'Stop rule (ASDSF)';
+
+  @override
+  String get runTemperature => 'Heating';
+
+  @override
+  String get runBestModel => 'Best model';
+
+  @override
+  String get runStartTrees => 'Starting trees';
+
+  @override
+  String get runAdaptive => 'adaptive';
+
+  @override
+  String get runOff => 'off';
+
+  @override
+  String get trimIncompleteTitle => 'Markers without trimming';
+
+  @override
+  String get trimIncompleteBody =>
+      'Markers aligned after the trimming (added since) are not trimmed yet. Trim them (the ones already trimmed are kept); the saturation test and the next steps stay locked until then.';
+
+  @override
+  String get siCardRecommended => 'Recommended';
+
+  @override
+  String get markerSynGenesNote =>
+      'Gene names and their synonyms used in these searches come from [[SynGenes]]; please cite it when you use these data.';
+
+  @override
+  String get trimWhatIs => 'What is trimming?';
+
+  @override
+  String get trimWhatHide => 'Hide the example';
+
+  @override
+  String get mtColLength => 'Total (bp)';
+
+  @override
+  String get mtColMarkers => 'Markers';
+
+  @override
+  String get mtNoteLegend =>
+      'Under each length: N = Ns (X in proteins) · ≈ = other bases besides A, C, G, T (IUPAC codes) · – = gaps.';
+
+  @override
+  String get geneTreesStageMatrix => 'Supermatrix tree (1 of 2)';
+
+  @override
+  String geneTreesStageGenes(String done, String total) {
+    return 'Gene trees (2 of 2): $done/$total';
+  }
+
+  @override
   String get heatmapAbsent => 'Absent';
 
   @override
@@ -1896,7 +2154,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get geneticCodeInfo =>
-      'Used for translation, frame detection and the saturation test. GenBank /transl_table qualifiers take precedence.';
+      'Number and name of the NCBI translation table (the tables NCBI defines for each group of organisms; the /transl_table of a GenBank record uses these numbers). Used for the translation, the reading frame and the saturation test; a record\'s own /transl_table wins.';
 
   @override
   String get translationInfo =>
@@ -2644,19 +2902,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get viewerNames => 'Sequences';
 
   @override
-  String siCacheInfo(String cached, String total, String todo) {
-    return '$cached of $total searches were already done before and will be reused; only $todo will be sent.';
-  }
-
-  @override
-  String siCacheAll(String total) {
-    return 'All $total searches were done before: the results appear right away, nothing is sent.';
-  }
-
-  @override
-  String get siCacheClear => 'Clear saved results';
-
-  @override
   String get trimFrameWarning =>
       '**trimAl removes single columns, not codons.** In a protein-coding gene aligned as DNA, removing one or two bases of a codon shifts the reading frame of everything after it: 1st, 2nd and 3rd codon positions get mixed. Without \"Keep the reading frame\" these genes become one partition without codon positions and are left out of the saturation test.';
 
@@ -2700,9 +2945,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String treeRunSubtitle(String model, String elapsed) {
     return 'Model $model · elapsed $elapsed';
   }
-
-  @override
-  String get geneTreesProgress => 'Gene trees';
 
   @override
   String get localFooter => 'Runs on this computer.';
@@ -4640,7 +4882,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mtIntro =>
-      'As in SequenceMatrix: each cell is the number of bases the taxon has in that marker (darker green = more complete), \"—\" when it has no sequence. The header gives each alignment\'s length, how many taxa have it and its gaps. Hover a cell or a header for details; the same table is saved as matrix_overview.tsv.';
+      'As in 3d: each cell is the number of bases the taxon has in that marker (darker = more complete), \"—\" when it has no sequence. Hover a cell or a marker for details; the same table is saved as matrix_overview.tsv.';
 
   @override
   String get mtTaxon => 'Taxon';
@@ -5116,7 +5358,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get satParamsStale =>
-      'The parameters changed since the last run: run the test again to update the results.';
+      'The alignments or the parameters changed since the last run: run the test again. The steps after it stay locked until then.';
 
   @override
   String get colTrend => 'Population trend';
@@ -5247,10 +5489,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Model of the gene trees and of the branch lengths of each codon subset (IQ-TREE -m), e.g. GTR+G, HKY+G, GTR+F+I+G4.';
 
   @override
-  String get satParamGaps => 'Gaps';
+  String get satParamGaps => 'Sites with gaps';
 
   @override
-  String get satParamGapsSwitch => 'Ignore sites with gaps (-e)';
+  String get satParamGapsSwitch => 'Ignore (-e)';
 
   @override
   String get satParamGapsInfo =>
@@ -5660,7 +5902,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String newProjectKept(String dir) {
-    return 'The files of the current project stay in $dir.';
+    return 'The working folder of the current project ($dir) is deleted: a saved project keeps all its files in the project file (.splc).';
   }
 
   @override
@@ -5844,7 +6086,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get idpSubtitle =>
-      'GenBank BLAST and the BOLD ID engine. Changing a parameter sends the searches again; answers with the same parameters are reused.';
+      'GenBank BLAST and the BOLD ID engine. Each run sends the searches again, as the databases change.';
 
   @override
   String get idpDatabase => 'Database';
@@ -6085,7 +6327,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String coverage,
     String identity,
   ) {
-    return 'BLAST: $program on $db, hits covering at least $coverage % of the sequence; same species from $identity % identity. Answers already received are reused.';
+    return 'BLAST: $program on $db, hits covering at least $coverage % of the sequence; same species from $identity % identity.';
   }
 
   @override
@@ -6803,7 +7045,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String mrbayesStopRuleBody(String value) {
-    return 'MrBayes stops before the last generation once the ASDSF falls below $value.';
+    return 'MrBayes stops before the last generation once the ASDSF falls below $value. The runs then go in one process (without MPI they otherwise run side by side, faster).';
   }
 
   @override

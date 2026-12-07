@@ -12,6 +12,7 @@ import 'package:splace/src/app.dart';
 import 'package:splace/src/core/fasta.dart';
 import 'package:splace/src/core/tool_commands.dart';
 import 'package:splace/src/services/ncbi.dart';
+import 'package:splace/src/ui/widgets/accession_field.dart';
 import 'package:splace/src/state/project_controller.dart';
 import 'package:splace/src/ui/chrome/genome_review_dialog.dart';
 import 'package:splace/src/ui/chrome/species_id_dialogs.dart';
@@ -92,6 +93,12 @@ void main() {
     // Option 2 of step 1: by accession, the mitogenome of T. mookalee
     // (not titled "complete genome" in GenBank) and the three outgroups of
     // Balcázar et al. (2026): Caranx crysos, C. latus, Selar crumenophthalmus.
+    final accField = find.descendant(of: find.byType(AccessionListField), matching: find.byType(TextField));
+    await r.reveal(accField, alignment: 0.3);
+    await r.frame('accessions', click: accField, type: outgroupAccessions.join(' '));
+    await tester.enterText(accField, outgroupAccessions.join('\n'));
+    await r.settle();
+    await r.frame('fetch', click: label('Fetch'));
     await tester.runAsync(() => c.fetchAccessions(outgroupAccessions.join(' ')));
     c.closeModal();
     await r.settle();
@@ -99,7 +106,7 @@ void main() {
     say('records: ${c.records.length}: ${c.records.map((g) => '${g.accession} ${g.organism}').join('; ')}');
     File(p.join(out, 'genomes_records.tsv')).writeAsStringSync(
         [for (final g in c.records) '${g.accession}\t${g.organism}\t${g.sequence.length}'].join('\n'));
-    await r.reveal(label('Loaded Records'), alignment: 0.05);
+    await r.reveal(label('Loaded Records'), alignment: 0.05, last: true);
     await r.frame('loaded');
 
     // 2. Verify the records: COI against GenBank BLAST and the BOLD ID Engine.
@@ -133,12 +140,23 @@ void main() {
     await r.frame('identified');
     await r.dismiss('Cancel');
 
+    // 2b. The taxonomy of the records from GBIF (dataFishing): the steps
+    // after step 2 wait for it.
+    final taxButton = label('Fetch taxonomy (GBIF)');
+    await r.reveal(taxButton, alignment: 0.45);
+    await r.frame('taxonomy', click: taxButton);
+    await tester.runAsync(() => c.fetchTaxonomy());
+    say('taxonomy: ${c.modal?.result}');
+    c.closeModal();
+    await r.settle();
+    await r.frame('taxonomy_done');
+
     // 3. Markers: the 13 protein-coding genes.
     r.step = 'markers';
     c.selectDefaultMarkers();
     await r.settle();
     say('feature types ${c.featureTypes}; markers ${c.activeMarkers.join(', ')}');
-    await r.reveal(label('Features and Markers'), alignment: 0.05);
+    await r.reveal(label('Features and Markers'), alignment: 0.05, last: true);
     await r.frame('markers');
 
     // 4. Codon alignment and whole-codon trimming.
@@ -157,6 +175,7 @@ void main() {
     c.closeModal();
     await r.settle();
     // SPLACE asks whether to trim; the trimming card opens after yes.
+    await r.reveal(label('Yes, set up trimming'), alignment: 0.5);
     await r.dismiss('Yes, set up trimming', frameName: 'trim_prompt');
     final trimBtn = labelStarting('Trim with');
     await r.reveal(trimBtn, alignment: 0.45);
@@ -165,7 +184,7 @@ void main() {
     c.closeModal();
     await r.settle();
     say('aligned: ${[for (final l in c.loci.values) '${l.name} ${l.aligned?.firstOrNull?.length}→${l.trimmed?.firstOrNull?.length}'].join('; ')}');
-    await r.reveal(label('Alignment Results'), alignment: 0.05);
+    await r.reveal(label('Alignment Results'), alignment: 0.05, last: true);
     await r.frame('aligned');
 
     // 5. Saturation by codon position, and its recommendation.

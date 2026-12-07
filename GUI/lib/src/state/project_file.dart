@@ -76,16 +76,20 @@ Future<_ProjectData> _readProjectFile(String file, String workDir) => Isolate.ru
           }
         }
         if (params == null || state == null) throw const FormatException('not a SPLACE project (project.json or state.json missing)');
-        final j = jsonDecode(params) as Map<String, dynamic>;
+        final j = jsonDecode(_renamedTrnas(params)) as Map<String, dynamic>;
         if (j['format'] != _projectFormat) throw const FormatException('not a SPLACE project');
         if ((j['version'] as num? ?? 0) > _projectVersion) {
           throw FormatException('made by a newer SPLACE (project version ${j['version']}); update SPLACE to open it');
         }
-        return _ProjectData(j, jsonDecode(state) as Map<String, dynamic>, workDir);
+        return _ProjectData(j, jsonDecode(_renamedTrnas(state)) as Map<String, dynamic>, workDir);
       } finally {
         input.closeSync();
       }
     });
+
+/// Projects saved before the Ser/Leu tRNAs were named Ser-1, Ser-2, Leu-1
+/// and Leu-2 (tRNA-Ser1 → tRNA-Ser-1).
+String _renamedTrnas(String json) => json.replaceAllMapped(RegExp(r'tRNA-(Ser|Leu)([12])\b'), (m) => 'tRNA-${m[1]}-${m[2]}');
 
 /// Folder of the project folder that holds the autosave.
 const _autosaveFolder = '.splace';
@@ -126,6 +130,46 @@ Future<List<Autosave>> findAutosaves(String documentsDir) => Isolate.run(() {
         }
       }
       return out..sort((a, b) => b.time.compareTo(a.time));
+    });
+
+/// Marker left in a project folder the app has let go of (see
+/// [ProjectFileX.releaseWorkDir]): it is deleted at the next start if it
+/// could not be deleted then.
+const _releasedMarker = 'released';
+
+/// Marks project folder [dir] as let go of; true when it is in the
+/// projects folder of [documentsDir] (never a folder the user chose) and
+/// has no autosave to recover.
+bool markProjectReleased(String documentsDir, String dir) {
+  final projects = p.join(documentsDir, 'projects');
+  if (!p.isWithin(projects, dir) || !Directory(dir).existsSync()) return false;
+  if (File(p.join(dir, _autosaveFolder, 'autosave.json')).existsSync()) return false;
+  try {
+    File(p.join(dir, _autosaveFolder, _releasedMarker)).createSync(recursive: true);
+  } on FileSystemException {
+    return false;
+  }
+  return true;
+}
+
+/// Deletes the project folders let go of before (closed window, a delete
+/// that failed); [keep] is the folder in use. Gives the number deleted.
+Future<int> pruneReleasedProjects(String documentsDir, {String? keep}) => Isolate.run(() {
+      final projects = Directory(p.join(documentsDir, 'projects'));
+      if (!projects.existsSync()) return 0;
+      var n = 0;
+      for (final d in projects.listSync().whereType<Directory>()) {
+        if (keep != null && p.equals(d.path, keep)) continue;
+        if (!File(p.join(d.path, _autosaveFolder, _releasedMarker)).existsSync()) continue;
+        if (File(p.join(d.path, _autosaveFolder, 'autosave.json')).existsSync()) continue;
+        try {
+          d.deleteSync(recursive: true);
+          n++;
+        } on FileSystemException {
+          // A file still in use: tried again at the next start.
+        }
+      }
+      return n;
     });
 
 int _jsonHash(Object? o) => switch (o) {
@@ -336,6 +380,8 @@ extension ProjectFileX on ProjectController {
         'tail': r.tail,
         if (r.mrbayes != null) 'mrbayes': mrbayesToJson(r.mrbayes!),
         if (r.stats.isNotEmpty) 'stats': r.stats,
+        if (r.data != null) 'data': r.data!.toJson(),
+        if (r.execution != null) 'execution': r.execution,
       };
 
   TreeRun _treeRunFromJson(Map<String, dynamic> j) {
@@ -349,7 +395,9 @@ extension ProjectFileX on ProjectController {
       ..models = enumOf(RaxmlModels.values, j['models'], RaxmlModels.moose)
       ..fixedModel = j['fixedModel'] as String?
       ..bestModel = j['bestModel'] as String?
-      ..error = j['error'] as String?;
+      ..error = j['error'] as String?
+      ..data = j['data'] == null ? null : RunData.fromJson(asJson(j['data']))
+      ..execution = j['execution'] as String?;
     r.outputs.addAll(_absMap(j['outputs']));
     r.notes.addAll(strings(j['notes']));
     r.geneTrees.addAll({for (final e in asJson(j['geneTrees']).entries) e.key: e.value == true});
@@ -567,12 +615,27 @@ extension ProjectFileX on ProjectController {
     }
   }
 
+  /// Leaving this project (a new one, another one opened, the window
+  /// closed): its folder in the projects folder is deleted. What was saved
+  /// is in the project file, and what was not the user chose to leave; a
+  /// project with an autosave to recover, or in a folder the user chose,
+  /// stays. With [now] false the folder is only marked, and deleted at the
+  /// next start (the app is closing).
+  void releaseWorkDir({bool now = true}) {
+    final dir = _workDir;
+    if (dir == null || !markProjectReleased(documentsDir, dir)) return;
+    if (!now) return;
+    unawaited(Directory(dir).delete(recursive: true).then((_) {}, onError: (Object _) {
+      // A file still in use: deleted at the next start.
+    }));
+  }
+
   /// Opens the autosave of project folder [dir] in place (its files are
   /// there already); the project stays unsaved until the user saves it.
   Future<bool> recoverAutosave(String dir) async {
     final ok = await _task('Recovering project', (_) async {
       final f = File(p.join(dir, _autosaveFolder, 'autosave.json'));
-      final j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
+      final j = jsonDecode(_renamedTrnas(await f.readAsString())) as Map<String, dynamic>;
       _workDir = dir;
       await _applyProject(asJson(j['params']), asJson(j['state']));
       projectFile = j['projectFile'] as String?;
@@ -706,7 +769,7 @@ extension ProjectFileX on ProjectController {
       mafft = m.copyWith(threads: m.threads.clamp(1, Platform.numberOfProcessors));
     }
     trimTool = enumOf(TrimTool.values, aln['trimTool'], TrimTool.trimalCodon);
-    trimChosen = aln['trimChosen'] == true;
+    trimChosen = true;
     if (aln['trimal'] is Map) trimal = trimalFromJson(asJson(aln['trimal']));
     clipkitMode = aln['clipkitMode'] as String? ?? clipkitMode;
     trimSkipped = aln['trimSkipped'] == true;
@@ -720,6 +783,8 @@ extension ProjectFileX on ProjectController {
     satModel = sat['model'] as String? ?? satModel;
     satExcludeGaps = sat['excludeGaps'] == true;
     _satParamsUsed = sat['resultsMadeWith'] as String?;
+    // Set once the loci are read (below): a saved project was consistent.
+    _satInputs = null;
     if (cat['options'] is Map) concat = concatFromJson(asJson(cat['options']));
     useTrimmed = cat['useTrimmed'] != false;
 
@@ -747,6 +812,10 @@ extension ProjectFileX on ProjectController {
           if (_locusFromJson(asJson(l)) case final x) x.name: x,
       });
     _lociBuiltFrom = loci.isEmpty ? null : _lociSignature;
+    // A saved project was consistent: what it holds was made with what it
+    // says.
+    _alignParamsUsed = loci.values.any((l) => l.aligned != null) ? _alignParams : null;
+    _trimParamsUsed = loci.values.any((l) => l.trimmed != null) ? _trimParams : null;
     _alignCache.clear();
     _trimCache.clear();
     for (final l in loci.values) {
@@ -768,10 +837,13 @@ extension ProjectFileX on ProjectController {
     if (st['matrix'] == true) {
       try {
         final included = loci.values.where((l) => l.included && _aln(l) != null).toList();
-        final options = concat.copyWith(dataType: proteinData ? SeqDataType.protein : SeqDataType.dna, scheme: effectiveScheme);
+        final options = concat.copyWith(
+            dataType: mixedData ? SeqDataType.mixed : (proteinData ? SeqDataType.protein : SeqDataType.dna), scheme: effectiveScheme);
         matrix = await _matrixInIsolate([
-          for (final l in included) LocusAlignment(l.name, _aln(l)!, coding: codonPositionsUsable(l), frame: _frame(l)),
+          for (final l in included) LocusAlignment(l.name, _aln(l)!, coding: codonPositionsUsable(l), frame: _frame(l), protein: l.isProtein),
         ], options);
+        _matrixParamsUsed = _matrixParams;
+        _matrixInputs = _matrixInputsNow;
         overview = await _overviewInIsolate(matrix!);
       } catch (e) {
         log('The supermatrix could not be rebuilt: $e', level: LogLevel.warn);

@@ -55,7 +55,6 @@ class _SetupDialogState extends State<_SetupDialog> {
     final markers = c.identificationMarkers;
     final o = c.speciesIdOptions;
     final bold = _genes.any(o.boldAccepts);
-    final cover = c.speciesIdCacheCoverage(_genes.toList());
 
     return SplaceDialog(
       icon: FA.dna,
@@ -78,36 +77,26 @@ class _SetupDialogState extends State<_SetupDialog> {
           // scrolls at 1280×720.
           const SizedBox(width: 12),
           const SameSpeciesField(),
-          // Searches already answered are reused, so adding a gene only
-          // sends the new ones (on the same line: the dialog never scrolls).
-          if (cover.cached > 0) ...[
-            const SizedBox(width: 12),
-            Container(
-              padding: const EdgeInsets.only(left: 10),
-              decoration: BoxDecoration(color: SplaceTokens.success.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(8)),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(FA.circleCheck, size: 12, color: SplaceTokens.success),
-                const SizedBox(width: 6),
-                Text(
-                  cover.cached == cover.total
-                      ? l10n.siCacheAll('${cover.total}')
-                      : l10n.siCacheInfo('${cover.cached}', '${cover.total}', '${cover.total - cover.cached}'),
-                  style: TextStyle(fontSize: 12, color: t.text),
-                ),
-                TextButton(onPressed: c.clearSpeciesIdCache, child: Text(l10n.siCacheClear)),
-              ]),
-            ),
-          ],
         ]),
         const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final e in markers.entries)
-            ChipButton(
-              label: '${e.key}  ·  ${l10n.speciesIdInGenomes('${e.value}')}',
-              style: _genes.contains(e.key) ? ChipButtonStyle.accent : ChipButtonStyle.neutral,
-              onPressed: () => setState(() => _genes.contains(e.key) ? _genes.remove(e.key) : _genes.add(e.key)),
-            ),
-        ]),
+        // The markers in justified columns, each a card with a checkbox.
+        LayoutBuilder(builder: (context, box) {
+          const gap = 8.0;
+          final cols = (box.maxWidth / 190).floor().clamp(1, 6);
+          final w = (box.maxWidth - gap * (cols - 1)) / cols;
+          return Wrap(spacing: gap, runSpacing: gap, children: [
+            for (final e in markers.entries)
+              SizedBox(
+                width: w,
+                child: _MarkerCard(
+                  name: e.key,
+                  detail: l10n.speciesIdInGenomes('${e.value}'),
+                  value: _genes.contains(e.key),
+                  onChanged: (v) => setState(() => v ? _genes.add(e.key) : _genes.remove(e.key)),
+                ),
+              ),
+          ]);
+        }),
         const SizedBox(height: 10),
         // Each source with its parameters, always in view (both cards the
         // same height); a source that will not run is dimmed.
@@ -123,6 +112,42 @@ class _SetupDialogState extends State<_SetupDialog> {
   }
 }
 
+/// A marker of the identification on one line: checkbox, name and how
+/// many genomes have it (tinted when chosen).
+class _MarkerCard extends StatelessWidget {
+  const _MarkerCard({required this.name, required this.detail, required this.value, required this.onChanged});
+  final String name;
+  final String detail;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return InkWell(
+      onTap: () => onChanged(!value),
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(8, 6, 10, 6),
+        decoration: BoxDecoration(
+          color: value ? t.accentSoft : t.surface2,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: value ? t.accentSoftBorder : t.border),
+        ),
+        child: Row(children: [
+          SizedBox(width: 22, height: 22, child: Checkbox(value: value, onChanged: (v) => onChanged(v!))),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(name, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: value ? t.accentText : t.text)),
+          ),
+          const SizedBox(width: 6),
+          Text(detail, style: TextStyle(fontSize: 12, color: t.textMuted)),
+        ]),
+      ),
+    );
+  }
+}
+
 /// One card per genome: a verdict in plain words and a table of the
 /// species GenBank and BOLD point to, with the identity of each source; the
 /// user keeps the current name or picks another.
@@ -133,7 +158,7 @@ class _ResultsDialog extends StatefulWidget {
   State<_ResultsDialog> createState() => _ResultsDialogState();
 }
 
-String _id(double v) => v.toStringAsFixed(1);
+String _id(double v) => v.toStringAsFixed(2);
 
 /// From the same-species identity (98 % by default) the same species, up to
 /// 3 % below a close relative, lower another species.
@@ -202,7 +227,7 @@ class _ResultsDialogState extends State<_ResultsDialog> {
               child: s == null || s.genbank.isEmpty
                   ? Text(s == null ? l10n.siNotFound : '—', style: TextStyle(fontSize: 12.5, color: t.textFaint))
                   : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      for (final e in (s.genbank.entries.toList()..sort((a, b) => a.key.compareTo(b.key))))
+                      for (final e in (s.genbank.entries.toList()..sort((a, b) => b.value.identity.compareTo(a.value.identity))))
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 1),
                           child: Row(children: [

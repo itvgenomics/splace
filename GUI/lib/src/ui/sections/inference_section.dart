@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/bayes_dating.dart';
+import '../../core/supermatrix.dart';
 import '../../core/tool_commands.dart';
 import '../../services/tool_locator.dart';
 import '../../state/project_controller.dart';
@@ -455,15 +457,16 @@ class _InferenceSectionState extends State<InferenceSection> {
               badge: '7e',
               title: l10n.runs,
               count: c.treeRuns.length,
-              actions: [ChipButton(label: l10n.openFolder, icon: FA.folderOpen, onPressed: () => c.openFolder(c.workDir))],
+              actions: [ChipButton(style: ChipButtonStyle.soft, label: l10n.openFolder, icon: FA.folderOpen, onPressed: () => c.openFolder(c.workDir))],
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 for (final r in c.treeRuns) _RunCard(run: r, onViewTree: widget.onViewTree),
               ]),
             ),
           ),
         ],
-        // Species delimitation, once there are trees.
-        if (c.treeRuns.isNotEmpty && (c.delimitableRuns.isNotEmpty || c.delimitableAlignments.isNotEmpty)) ...[
+        // Species delimitation, once there are trees, in the barcoding mode
+        // only: it needs several individuals per species.
+        if (c.barcodingMode && c.treeRuns.isNotEmpty && (c.delimitableRuns.isNotEmpty || c.delimitableAlignments.isNotEmpty)) ...[
           const SizedBox(height: 22),
           SubAnchor(id: '7f', child: SubHeading(id: '7f', title: l10n.delimTitle)),
           DelimitationCard(onViewTree: widget.onViewTree),
@@ -471,8 +474,8 @@ class _InferenceSectionState extends State<InferenceSection> {
         // Molecular dating of the trees, once there are trees.
         if (c.datableRuns.isNotEmpty) ...[
           const SizedBox(height: 22),
-          SubAnchor(id: '7g', child: SubHeading(id: '7g', title: l10n.datingTitle)),
-          DatingCard(onViewTree: widget.onViewTree),
+          // One 7g: the card carries the badge (as 7a–7e).
+          SubAnchor(id: '7g', child: DatingCard(onViewTree: widget.onViewTree)),
         ],
       ]),
     );
@@ -593,7 +596,8 @@ class _RunCard extends StatefulWidget {
 }
 
 class _RunCardState extends State<_RunCard> {
-  bool _open = true;
+  // Closed by default: a list of runs stays short.
+  bool _open = false;
 
   @override
   Widget build(BuildContext context) {
@@ -618,12 +622,24 @@ class _RunCardState extends State<_RunCard> {
               const SizedBox(width: 10),
               Text(run.engine, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: t.text)),
               const SizedBox(width: 10),
+              // Next to the analysis: the data and the main parameters, so
+              // runs with other settings are told apart at a glance.
               Expanded(
-                child: Text(
-                  [run.started.toIso8601String().substring(0, 19).replaceFirst('T', ' '), ...run.notes.take(2)].join(' · '),
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13, color: t.textMuted),
-                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(
+                    [
+                      if (run.data case final d?) l10n.runSummary(d.taxa, d.sites, d.partitions),
+                      ..._paramsShort(context, run),
+                    ].join(' · '),
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13, color: t.text),
+                  ),
+                  Text(
+                    [run.started.toIso8601String().substring(0, 19).replaceFirst('T', ' '), ...run.notes.take(2)].join(' · '),
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: t.textMuted),
+                  ),
+                ]),
               ),
               if (run.status == StepStatus.done) TagChip(l10n.analysisComplete, icon: FA.check, color: SplaceTokens.success),
               if (run.status == StepStatus.done && run.treeFile != null) ...[
@@ -670,6 +686,8 @@ class _RunCardState extends State<_RunCard> {
                   ),
                 const SizedBox(height: 8),
               ],
+              _RunDetails(run: run),
+              const SizedBox(height: 10),
               Text('${l10n.outputDirectory}: ${run.directory}', style: TextStyle(fontFamily: monoFont, fontSize: 12, color: t.textMuted)),
               for (final n in run.notes.skip(2)) Text('• $n', style: TextStyle(fontSize: 13, color: t.textMuted)),
               if (run.command != null) ...[
@@ -691,6 +709,157 @@ class _RunCardState extends State<_RunCard> {
                 const SizedBox(height: 10),
                 PreviewBox(label: 'Newick', text: newick, maxHeight: 140),
               ],
+            ]),
+          ),
+      ]),
+    );
+  }
+}
+
+/// The main parameters of a run, short (in the run's header).
+List<String> _paramsShort(BuildContext context, TreeRun run) {
+  final l10n = context.l10n;
+  if (run.iqtree case final o?) {
+    return [
+      run.bestModel ?? o.model,
+      if (o.ufboot > 0) 'UFBoot ${o.ufboot}',
+      if (o.alrt > 0) 'SH-aLRT ${o.alrt}',
+      if (o.classicBootstrap > 0) 'Bootstrap ${o.classicBootstrap}',
+    ];
+  }
+  if (run.raxml case final o?) {
+    return [
+      run.models == RaxmlModels.fixed ? (run.fixedModel ?? '') : 'MOOSE (${o.criterion})',
+      'Bootstrap ${o.bootstraps}',
+      if (o.fast) '--fast',
+    ];
+  }
+  if (run.mrbayes case final o?) {
+    return [
+      o.models == MrBayesModels.modelFinder ? 'ModelFinder' : o.fixedModel,
+      '${l10n.mrbayesGenerations} ${o.generations}',
+      '${o.runs} × ${o.chains}',
+      ?_execution(context, run.execution),
+    ];
+  }
+  return const [];
+}
+
+String? _execution(BuildContext context, String? e) {
+  final l10n = context.l10n;
+  if (e == null) return null;
+  final n = int.tryParse(e.split(':').last) ?? 0;
+  return e.startsWith('mpi') ? l10n.runExecMpi(n) : (e.startsWith('parallel') ? l10n.runExecParallel(n) : l10n.runExecSingle);
+}
+
+/// "Data used" and "Parameters" of a run, side by side.
+class _RunDetails extends StatelessWidget {
+  const _RunDetails({required this.run});
+  final TreeRun run;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final d = run.data;
+    final data = d == null
+        ? [(l10n.runNoData, '')]
+        : [
+            (l10n.runTaxa, '${d.taxa}'),
+            (l10n.metricSites, '${d.sites}'),
+            (l10n.mtLoci, '${d.loci.length}: ${d.loci.join(', ')}'),
+            (l10n.runDataType, switch (d.dataType) { SeqDataType.dna => 'DNA', SeqDataType.protein => l10n.runDataProtein, SeqDataType.mixed => l10n.runDataMixed }),
+            (l10n.runAlignments, d.trimmed ? l10n.runTrimmedYes : l10n.runTrimmedNo),
+            (
+              l10n.partitionScheme,
+              '${switch (d.scheme) {
+                PartitionScheme.byLocusAndCodon => l10n.schemeByLocusCodon,
+                PartitionScheme.byLocus => l10n.schemeByLocus,
+                PartitionScheme.byCodonPosition => l10n.schemeByCodon,
+                PartitionScheme.none => l10n.schemeNone,
+              }} (${d.partitions})'
+            ),
+            (
+              l10n.codonExclusion,
+              d.perLocusExcluded > 0
+                  ? l10n.runPerLocusExcluded(d.perLocusExcluded)
+                  : (d.excluded.isEmpty ? l10n.concatNothingExcluded : codonPositions(context, d.excluded)),
+            ),
+            (l10n.outgroup, d.outgroups.isEmpty ? '—' : d.outgroups.join(', ')),
+          ];
+    final params = _params(context);
+    final left = _KvBox(title: l10n.runDataUsed, rows: data);
+    final right = _KvBox(title: l10n.runParameters, rows: params);
+    return LayoutBuilder(
+      builder: (context, box) => box.maxWidth < 620
+          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [left, const SizedBox(height: 8), right])
+          : EqualHeightRow(gap: 10, children: [left, right]),
+    );
+  }
+
+  List<(String, String)> _params(BuildContext context) {
+    final l10n = context.l10n;
+    if (run.iqtree case final o?) {
+      return [
+        (l10n.substitutionModel, o.model),
+        if (run.bestModel != null) (l10n.runBestModel, run.bestModel!),
+        ('UFBoot (-B)', o.ufboot > 0 ? '${o.ufboot}' : l10n.runOff),
+        ('SH-aLRT (--alrt)', o.alrt > 0 ? '${o.alrt}' : l10n.runOff),
+        ('Bootstrap (-b)', o.classicBootstrap > 0 ? '${o.classicBootstrap}' : l10n.runOff),
+        if (o.runs > 1) ('--runs', '${o.runs}'),
+        if (o.seed != null) (l10n.seed, '${o.seed}'),
+        if (o.extra.trim().isNotEmpty) ('Extra', o.extra.trim()),
+      ];
+    }
+    if (run.raxml case final o?) {
+      return [
+        (l10n.substitutionModel, run.models == RaxmlModels.fixed ? (run.fixedModel ?? '') : 'MOOSE (${o.criterion})'),
+        if (run.mooseModels.isNotEmpty) (l10n.runBestModel, run.mooseModels.toSet().join(', ')),
+        ('Bootstrap', o.bootstraps),
+        (l10n.supportMetrics, o.supportMetrics),
+        (l10n.runStartTrees, o.startTrees.isEmpty ? l10n.runAdaptive : o.startTrees),
+        if (o.fast) ('--fast', '✓'),
+        (l10n.seed, '${o.seed}'),
+        if (o.extra.trim().isNotEmpty) ('Extra', o.extra.trim()),
+      ];
+    }
+    if (run.mrbayes case final o?) {
+      return [
+        (l10n.substitutionModel, o.models == MrBayesModels.modelFinder ? 'ModelFinder${run.bestModel == null ? '' : ' → ${run.bestModel}'}' : o.fixedModel),
+        (l10n.mrbayesGenerations, '${o.generations}'),
+        (l10n.mrbayesRuns, '${o.runs}'),
+        (l10n.mrbayesChains, '${o.chains}'),
+        (l10n.runSampleFreq, '${o.sampleFreq}'),
+        (l10n.mrbayesBurnin, '${(o.burnin * 100).round()}%'),
+        (l10n.runTemperature, '${o.temperature}'),
+        (l10n.runStopRule, o.stopRule ? '${o.stopValue}' : l10n.runOff),
+        (l10n.seed, '${o.seed}'),
+        if (_execution(context, run.execution) case final e?) (l10n.runExecution, e),
+      ];
+    }
+    return const [];
+  }
+}
+
+class _KvBox extends StatelessWidget {
+  const _KvBox({required this.title, required this.rows});
+  final String title;
+  final List<(String, String)> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(color: t.surface2, borderRadius: BorderRadius.circular(14), border: Border.all(color: t.border)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Kicker(title),
+        const SizedBox(height: 6),
+        for (final (k, v) in rows)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(width: 170, child: Text(k, style: TextStyle(fontSize: 12.5, color: t.textMuted))),
+              Expanded(child: SelectableText(v, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: t.text))),
             ]),
           ),
       ]),

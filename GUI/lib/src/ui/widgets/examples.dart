@@ -197,14 +197,28 @@ class SeqModeExample extends StatelessWidget {
   }
 }
 
-/// A toy MAFFT alignment of 10 species × 24 columns, animated: the
+/// A toy MAFFT alignment of 5 species × 24 columns, animated: the
 /// alignment, the columns the chosen method removes, then the trimmed
 /// alignment. Like a real alignment it has no column made only of gaps:
 /// the gappy columns are insertions of one or a few species, a ragged
 /// region and short deletions. It fills the width it is given, plays on
 /// its own, rests on the result and starts again.
 class TrimExample extends StatefulWidget {
-  const TrimExample({super.key, required this.method, this.gapThreshold});
+  const TrimExample({super.key, required this.method, this.gapThreshold, this.amino = false});
+
+  /// An amino-acid alignment: the same example in amino acids ([aminoRows]:
+  /// the same gaps, the same columns alike or different).
+  final bool amino;
+
+  /// [rows] in amino acids: each base of a column becomes a different amino
+  /// acid, so what each method removes is the same.
+  static final aminoRows = [
+    for (final r in rows)
+      String.fromCharCodes([
+        for (var c = 0; c < r.length; c++)
+          r[c] == '-' ? 0x2D : 'MKLVEASTGDRIPNQFHWYC'.codeUnitAt(('ACGT'.indexOf(r[c]) * 5 + c) % 20),
+      ]),
+  ];
 
   /// trimAl option (`-gappyout`, `-nogaps`, `manual`…) or ClipKIT mode
   /// (`gappy`, `kpic`, `kpic-gappy`, `smart-gap`).
@@ -215,13 +229,8 @@ class TrimExample extends StatefulWidget {
 
   static const rows = [
     'ATGT--CTAGGCACATAGCATCGA',
-    'ATGT--CTAGGCACATAGCATCGA',
-    'ATGC--CTAGGTACCTAGCA--GA',
-    'ATGC--CTAGG-ACGTAGCA--GA',
+    'ATGT--CTAGGTACCTAGCA--GA',
     'ATGC--CTGGG-ACTTAGCA--GA',
-    'ATGC--CTAGA-ACTTA-CA--GA',
-    'ATGC--CTAGA-ACCTA-CA--GA',
-    'ATGC--CTAGA-ACATAGCA--GA',
     'ATGC--CTAGA-ACGTAGCT--GA',
     'ATGCTACTAGA-ACTTAGCA--GA',
   ];
@@ -233,7 +242,7 @@ class TrimExample extends StatefulWidget {
   static Set<int> removedColumns(String method, double? gapThreshold) {
     final cols = rows.first.length;
     Set<int> where(bool Function(double gaps) f) => {for (var c = 0; c < cols; c++) if (f(gapFraction(c))) c};
-    // Insertion of species J (4–5) and of species A–B (20–21).
+    // Insertion of species E (4–5) and of species A (20–21).
     final gappy = where((g) => g >= 0.75);
     const lowSimilarity = 14; // four different bases
     const singletons = {8, 19}; // one species differs: no phylogenetic signal
@@ -359,7 +368,8 @@ class _TrimExampleState extends State<TrimExample> with SingleTickerProviderStat
                         )
                       : null,
                 ),
-                for (final r in rows) Padding(padding: const EdgeInsets.only(bottom: 2), child: _cell(context, r[c], w: w, h: h)),
+                for (final r in widget.amino ? TrimExample.aminoRows : rows)
+                  Padding(padding: const EdgeInsets.only(bottom: 2), child: _cell(context, r[c], w: w, h: h, aa: widget.amino)),
                 SizedBox(
                   width: w + 1,
                   height: _barH,

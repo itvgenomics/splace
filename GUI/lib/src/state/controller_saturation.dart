@@ -6,7 +6,17 @@ extension SaturationSteps on ProjectController {
   /// DNA loci without codon positions (non-coding, or trimmed without
   /// keeping the frame): their saturation is tested on all sites.
   List<LocusState> get _wholeSiteLoci =>
-      loci.values.where((l) => l.included && !l.isProtein && !codonPositionsUsable(l) && _aln(l) != null).toList();
+      loci.values.where((l) => l.included && _saturationTested(l) && !codonPositionsUsable(l) && _aln(l) != null).toList();
+
+  /// GenBank data: only protein-coding markers (CDS) are tested; rRNA and
+  /// other non-coding markers are not. FASTA loci (nothing tells which are
+  /// coding) are all tested.
+  /// Amino-acid alignments (of CDS) are tested on all their sites.
+  bool _saturationTested(LocusState l) => lociMode || l.coding || l.isProtein;
+
+  /// The model of the trees of the test: [satModel] for DNA, LG+G4 for
+  /// amino acids.
+  String _satModelFor(LocusState l) => l.isProtein ? 'LG+G4' : satModel;
 
   /// Step 7 waits for the saturation test: GenBank data with a complete
   /// protein-coding marker. Loci from FASTA files and markers with partial
@@ -19,10 +29,30 @@ extension SaturationSteps on ProjectController {
       [for (final l in loci.values) if (l.included && l.mostlyPartial && codonPositionsUsable(l) && l.alignment != null) l];
 
   /// Something can be tested in step 6.
-  bool get canTestSaturation => loci.values.any((l) => l.included && !l.isProtein && _aln(l) != null);
+  bool get canTestSaturation => loci.values.any((l) => l.included && _saturationTested(l) && _aln(l) != null);
 
   /// The results on screen were made with other parameters.
-  bool get saturationStale => loci.values.any((l) => l.saturation != null) && _satParamsUsed != _satParams;
+  bool get saturationStale {
+    final tested = [for (final l in loci.values) if (l.saturation != null) l];
+    if (tested.isEmpty) return false;
+    if (_satParamsUsed != _satParams) return true;
+    // A marker whose tested alignment changed (aligned or trimmed again).
+    // Choosing the other one for the matrix (step 6) does not undo the
+    // test: both come from the same alignment and the test stays valid.
+    final used = _satInputs;
+    return used != null &&
+        tested.any((l) {
+          final a = used[l.name];
+          return a == null || !(identical(a, l.alignment) || identical(a, l.aligned));
+        });
+  }
+
+  /// The saturation of [l] was tested on its trimmed alignment.
+  bool saturationOnTrimmed(LocusState l) {
+    if (l.trimmed == null) return false;
+    final a = _satInputs?[l.name];
+    return a == null ? useTrimmed : identical(a, l.alignment) && !identical(a, l.aligned);
+  }
 
   String get _satParams {
     final th = saturationThresholds;
@@ -55,7 +85,10 @@ extension SaturationSteps on ProjectController {
     final coding = loci.values.where((l) => l.included && codonPositionsUsable(l) && _aln(l) != null).toList();
     final whole = _wholeSiteLoci;
     final steps = coding.length + whole.length;
-    final modal = TaskModal(ModalKind.saturation, '${coding.length + whole.length}')..total = steps;
+    final modal = TaskModal(ModalKind.saturation, '${coding.length + whole.length}')
+      ..total = steps
+      // Shown in the modal: only CDS are tested.
+      ..excluded = [for (final l in loci.values) if (l.included && !_saturationTested(l) && _aln(l) != null) l.name];
     for (final l in [...coding, ...whole]) {
       modal.items[l.name] = ModalItem();
     }
@@ -66,8 +99,20 @@ extension SaturationSteps on ProjectController {
           log('Saturation: ${skipped.map((l) => l.name).join(', ')} left out — trimming removed single columns, so codon positions are unknown',
               level: LogLevel.warn);
         }
+        // Non-coding markers (rRNA) are not tested: earlier results go.
+        final noncoding = loci.values.where((l) => l.included && !_saturationTested(l)).toList();
+        for (final l in noncoding) {
+          l.saturation = null;
+        }
+        if (noncoding.isNotEmpty) {
+          log('Saturation: only protein-coding markers (CDS) are tested; left out: ${noncoding.map((l) => l.name).join(', ')}');
+        }
         final outDir = dir('04_saturation');
         _satParamsUsed = _satParams;
+        _satInputs = {
+          for (final l in loci.values)
+            if (_aln(l) != null) l.name: _aln(l),
+        };
         final th = saturationThresholds;
         final iqtree = await _require(ExternalTool.iqtree);
         final phykit = tools[ExternalTool.phykit] ?? await locator.resolve(ExternalTool.phykit);
@@ -165,9 +210,10 @@ extension SaturationSteps on ProjectController {
     }
 
     // 1. Tree of all sites.
-    stage(0.05, 'IQ-TREE $satModel');
+    final model = _satModelFor(l);
+    stage(0.05, 'IQ-TREE $model');
     final allFasta = await write(CodonSubset.all);
-    await run(iqtree, ['-s', allFasta, '-m', satModel, '-fast', '-nt', '1', '--prefix', 'all', '-redo', '-quiet'], 'IQ-TREE');
+    await run(iqtree, ['-s', allFasta, '-m', model, '-fast', '-nt', '1', '--prefix', 'all', '-redo', '-quiet'], 'IQ-TREE');
     final allTree = p.join(work.path, 'all.treefile');
     final runs = <CodonSubset, PhykitSaturation>{};
     final cells = <CodonSubset, int>{};
@@ -181,7 +227,7 @@ extension SaturationSteps on ProjectController {
       if (sub != CodonSubset.all) {
         // 2. Branch lengths of this subset on the same topology.
         stage(at, 'IQ-TREE ${sub.label}');
-        await run(iqtree, ['-s', fasta, '-te', allTree, '-m', satModel, '-nt', '1', '--prefix', sub.name, '-redo', '-quiet'], 'IQ-TREE');
+        await run(iqtree, ['-s', fasta, '-te', allTree, '-m', model, '-nt', '1', '--prefix', sub.name, '-redo', '-quiet'], 'IQ-TREE');
         tree = p.join(work.path, '${sub.name}.treefile');
       }
       // 3. PhyKIT.
@@ -195,9 +241,9 @@ extension SaturationSteps on ProjectController {
     final out = <CodonSubset, SubsetSaturation>{
       for (final sub in subsets)
         sub: () {
-          final (variable, informative) = variableInformative(seqs, subsetColumns(sub, length, frame ?? 0));
+          final (variable, informative) = variableInformative(seqs, subsetColumns(sub, length, frame ?? 0), protein: l.isProtein);
           return phykitSubset(sub, cells[sub]!, runs[sub]!, saturationThresholds,
-              model: satModel, maxPoints: satPlotPoints, variableSites: variable, informativeSites: informative);
+              model: model, maxPoints: satPlotPoints, variableSites: variable, informativeSites: informative);
         }(),
     };
     final positions = frame == null

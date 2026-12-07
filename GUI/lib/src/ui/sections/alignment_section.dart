@@ -13,6 +13,7 @@ import '../ui_text_l10n.dart';
 import '../fa.dart';
 import '../theme.dart';
 import '../widgets/alignment_viewer.dart';
+import '../widgets/dialogs.dart';
 import '../widgets/examples.dart';
 import '../widgets/kit.dart';
 import 'header_builder.dart';
@@ -44,6 +45,17 @@ class AlignmentSection extends StatelessWidget {
       count: c.activeMarkers.length,
       active: active,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // The data changed after the alignment: realign before going on.
+        if (c.analysesStale)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: TonePanel(
+              tone: PanelTone.danger,
+              icon: FA.lock,
+              title: l10n.staleTitle,
+              child: Text(l10n.staleBody, style: const TextStyle(fontSize: 13, height: 1.4)),
+            ),
+          ),
         // 4a–4c show together with their defaults: one click aligns (the
         // run button closes 4c); 4d (trimming) comes after the alignment.
         if (gb) keyed('4a', const _HeaderPanel()),
@@ -52,14 +64,15 @@ class AlignmentSection extends StatelessWidget {
         if (c.alignPanelVisible('4c')) keyed('4c', const _MafftPanel()),
         if (c.alignPanelVisible('4d')) keyed('4d', const _TrimPanel()),
         // 4e: the aligned (and trimmed) markers, each with its viewer.
-        if (results.isNotEmpty && !c.headerBlocked)
+        // Hidden while the data changed after the alignment (old results).
+        if (results.isNotEmpty && !c.headerBlocked && !c.analysesStale)
           keyed('4e', SubPanel(
             badge: '4e',
             title: l10n.resultsTitle,
             count: results.length,
             actions: [
               if (c.loci.values.any((l) => l.aligned != null))
-                ChipButton(label: l10n.openFolder, icon: FA.folderOpen, onPressed: () => c.openFolder(c.dir('02_aligned'))),
+                ChipButton(style: ChipButtonStyle.soft, label: l10n.openFolder, icon: FA.folderOpen, onPressed: () => c.openFolder(c.dir('02_aligned'))),
             ],
             child: _ResultsList(results: results),
           )),
@@ -252,23 +265,30 @@ class _SeqTypePanel extends StatelessWidget {
         // trimming and saturation test uses the code kept in the project).
         if (translating) ...[
           const SizedBox(height: 16),
-          AutoGrid(minItemWidth: 340, children: [
-            Field(
-              label: l10n.geneticCode,
-              info: l10n.geneticCodeInfo,
-              child: DropdownButtonFormField<int>(
-                icon: dropdownChevron,
-                initialValue: c.geneticCode,
-                isExpanded: true,
-                items: [for (final e in geneticCodeNames.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-                onChanged: (v) => c.setGeneticCode(v!),
+          // The code, and under it what the translation does (a note, not a
+          // card beside it of another height).
+          Field(
+            label: l10n.geneticCode,
+            info: l10n.geneticCodeInfo,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: DropdownButtonFormField<int>(
+                  icon: dropdownChevron,
+                  initialValue: c.geneticCode,
+                  isExpanded: true,
+                  items: [for (final e in geneticCodeNames.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+                  onChanged: (v) => c.setGeneticCode(v!),
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(top: 22),
-              child: TonePanel(tone: PanelTone.info, child: Text(l10n.translationInfo, style: const TextStyle(fontSize: 13))),
-            ),
-          ]),
+              const SizedBox(height: 8),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Padding(padding: const EdgeInsets.only(top: 2), child: Icon(FA.circleInfo, size: 12, color: t.textFaint)),
+                const SizedBox(width: 8),
+                Expanded(child: Text(l10n.translationInfo, style: TextStyle(fontSize: 12.5, height: 1.4, color: t.textMuted))),
+              ]),
+            ]),
+          ),
         ],
         if (codon) ...[
           const SizedBox(height: 12),
@@ -429,7 +449,16 @@ class _MafftPanelState extends State<_MafftPanel> {
           ),
           Field(
             label: '${l10n.mafftMaxIterate} (--maxiterate)',
-            child: num(_maxIt, (v) => c.setMafft(m.copyWith(maxIterate: int.tryParse(v) ?? 0)), help: l10n.mafftMaxIterateHelp),
+            // 0 to 1000: a larger number is brought back to 1000.
+            child: num(_maxIt, (v) {
+              final k = (int.tryParse(v) ?? 0).clamp(0, 1000);
+              if ((int.tryParse(v) ?? 0) > 1000) {
+                _maxIt
+                  ..text = '1000'
+                  ..selection = const TextSelection.collapsed(offset: 4);
+              }
+              c.setMafft(m.copyWith(maxIterate: k));
+            }, help: l10n.mafftMaxIterateHelp),
           ),
           Field(
             label: '${l10n.mafftThreads} ${l10n.mafftThreadsHelp}',
@@ -530,14 +559,42 @@ class _RunPart extends StatelessWidget {
               SeqMode.codon => l10n.seqCodonTitle,
             }),
             icon: FA.play,
-            onPressed: c.busy || c.activeMarkers.isEmpty || c.headerBlocked ? null : c.alignAll,
+            onPressed: c.busy || c.activeMarkers.isEmpty || c.headerBlocked
+                ? null
+                : () async {
+                    // Amino acids: non-coding markers cannot be translated.
+                    var ntForNonCoding = false;
+                    final rna = c.seqMode == SeqMode.aminoAcid ? c.nonCodingMarkers : const <String>[];
+                    if (rna.isNotEmpty) {
+                      final choice = await _nonCodingDialog(context, rna);
+                      if (choice == null || !context.mounted) return;
+                      if (choice) {
+                        ntForNonCoding = true;
+                      } else {
+                        for (final m in rna) {
+                          c.toggleMarker(m, false);
+                        }
+                      }
+                    }
+                    // Alignments already there: replace them? (redone and
+                    // overwritten, with what was built from them). Not asked
+                    // when the data changed: they must be redone.
+                    final done = c.loci.values.where((l) => l.aligned != null).length;
+                    if (done == 0 || c.analysesStale) return c.alignAll(replace: c.analysesStale, nucleotideForNonCoding: ntForNonCoding);
+                    if (!context.mounted) return;
+                    final ok = await confirmDialog(context,
+                        title: l10n.alignReplaceTitle, body: l10n.alignReplaceBody('$done'), confirm: l10n.alignReplaceConfirm);
+                    if (ok) await c.alignAll(replace: true, nucleotideForNonCoding: ntForNonCoding);
+                  },
           ),
           if (c.headerBlocked) TagChip(l10n.alignBlockedHeader, icon: FA.lock, color: SplaceTokens.danger),
           if (c.inputLooksAligned && c.seqMode == SeqMode.nucleotide)
             OutlinedButton(onPressed: c.busy ? null : c.useInputAsAlignment, child: Text(l10n.useAsAlignment)),
           Text(l10n.markersToAlign('${c.activeMarkers.length}'), style: TextStyle(fontSize: 13, color: t.textMuted)),
         ]),
-        if (c.trimPrompt) ...[
+        // The data changed: nothing about trimming until it is aligned again.
+        // Not when 4d is already open (it has its own example).
+        if (c.trimPrompt && !c.analysesStale && !c.alignPanelVisible('4d')) ...[
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(16),
@@ -558,29 +615,56 @@ class _RunPart extends StatelessWidget {
                   ]),
                 ),
               ]),
-              // What trimming does, before choosing.
-              const SizedBox(height: 12),
-              _trimPreview(c),
-              // The answer below the example, on the left like the other
-              // buttons of the step.
+              // The answer, and what trimming is (the example) on demand.
               const SizedBox(height: 14),
-              Wrap(spacing: 10, runSpacing: 8, children: [
+              _TrimWhat(children: [
                 FilledButton(onPressed: c.openTrim, child: Text(l10n.trimPromptYes)),
                 OutlinedButton(onPressed: () => c.dismissTrimPrompt(skip: true), child: Text(l10n.trimPromptNo)),
               ]),
             ]),
           ),
-        ] else if (aligned && !c.alignPanelVisible('4d')) ...[
+        ] else if (aligned && !c.analysesStale && !c.alignPanelVisible('4d')) ...[
           // Trimming skipped (or not chosen yet): it can still be done.
           const SizedBox(height: 12),
-          Wrap(spacing: 10, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          _TrimWhat(children: [
             if (c.trimSkipped) TagChip(l10n.trimSkippedTag, icon: FA.arrowRight, color: t.textMuted),
             ChipButton(label: l10n.configureTrimming, icon: FA.scissors, style: ChipButtonStyle.soft, onPressed: c.openTrim),
           ]),
-          const SizedBox(height: 10),
-          _trimPreview(c),
         ],
       ]);
+  }
+}
+
+/// [children] (the answers) and a button that shows what trimming is: the
+/// example, hidden until asked for, so the question takes little room.
+class _TrimWhat extends StatefulWidget {
+  const _TrimWhat({required this.children});
+  final List<Widget> children;
+
+  @override
+  State<_TrimWhat> createState() => _TrimWhatState();
+}
+
+class _TrimWhatState extends State<_TrimWhat> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = ProjectScope.of(context);
+    final l10n = context.l10n;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Wrap(spacing: 10, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        ...widget.children,
+        ChipButton(
+          label: _open ? l10n.trimWhatHide : l10n.trimWhatIs,
+          icon: _open ? FA.eyeSlash : FA.circleQuestion,
+          // Stands out: it is what explains the question.
+          style: ChipButtonStyle.accent,
+          onPressed: () => setState(() => _open = !_open),
+        ),
+      ]),
+      if (_open) ...[const SizedBox(height: 12), _trimPreview(c)],
+    ]);
   }
 }
 
@@ -596,7 +680,7 @@ Widget _trimPreview(ProjectController c) => c.seqMode == SeqMode.codon
             codonTool: c.trimTool == TrimTool.clipkitCodon ? 'ClipKIT --codon' : 'trimAl -backtrans',
             keepFrame: c.codonAwareTrimming,
             chosen: c.trimChosen)
-        : TrimExample(method: c.trimal.method, gapThreshold: c.trimal.gapThreshold);
+        : TrimExample(method: c.trimal.method, gapThreshold: c.trimal.gapThreshold, amino: c.seqMode == SeqMode.aminoAcid);
 
 /// Coding markers are present (or the markers are not known yet): trimming
 /// can break their reading frame.
@@ -741,6 +825,26 @@ class _TrimPanelState extends State<_TrimPanel> {
       title: l10n.panelTrimParams(tool),
       body: codon ? l10n.trimToolCodon : (active == SeqMode.nucleotide ? l10n.trimToolNt : l10n.trimToolAa),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // The trimming was made with other parameters: trim again.
+        if (c.trimStale) ...[
+          TonePanel(
+            tone: PanelTone.danger,
+            icon: FA.lock,
+            title: l10n.trimStaleTitle,
+            child: Text(l10n.trimStaleBody, style: const TextStyle(fontSize: 13, height: 1.4)),
+          ),
+          const SizedBox(height: 14),
+        ],
+        // Markers aligned after the trimming (added): trim them too.
+        if (c.trimIncomplete) ...[
+          TonePanel(
+            tone: PanelTone.danger,
+            icon: FA.lock,
+            title: l10n.trimIncompleteTitle,
+            child: Text(l10n.trimIncompleteBody, style: const TextStyle(fontSize: 13, height: 1.4)),
+          ),
+          const SizedBox(height: 14),
+        ],
         // DNA alignments: which tool trims, one at a time.
         if (dna) ...[
           Field(
@@ -792,10 +896,15 @@ class _TrimPanelState extends State<_TrimPanel> {
             Field(
               label: l10n.trimalMethod,
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                DropdownButtonFormField<String>(
+                // The same height as the field beside it.
+                SizedBox(
+                  height: 48,
+                  child: DropdownButtonFormField<String>(
                   icon: dropdownChevron,
                   initialValue: _trimalModes.contains(tr.method) ? tr.method : '-automated1',
                   isExpanded: true,
+                  isDense: true,
+                  decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 13)),
                   items: [for (final v in _trimalModes) DropdownMenuItem(value: v, child: Text(modeLabel(v)))],
                   onChanged: (v) => c.setTrimal(TrimalOptions(
                     method: v!,
@@ -806,16 +915,23 @@ class _TrimPanelState extends State<_TrimPanel> {
                     extra: tr.extra,
                   )),
                 ),
+                ),
                 help(modeDesc(tr.method)),
               ]),
             ),
             Field(
               label: '${l10n.trimExtra} ${l10n.optional}',
-              child: TextField(
-                controller: _extra,
-                style: const TextStyle(fontFamily: monoFont, fontSize: 13),
-                decoration: const InputDecoration(hintText: 'e.g. -terminalonly'),
-                onChanged: (_) => _update(),
+              child: SizedBox(
+                height: 48,
+                child: TextField(
+                  controller: _extra,
+                  expands: true,
+                  maxLines: null,
+                  textAlignVertical: TextAlignVertical.center,
+                  style: const TextStyle(fontFamily: monoFont, fontSize: 13),
+                  decoration: const InputDecoration(hintText: 'e.g. -terminalonly', contentPadding: EdgeInsets.symmetric(horizontal: 12)),
+                  onChanged: (_) => _update(),
+                ),
               ),
             ),
           ]),
@@ -841,14 +957,27 @@ class _TrimPanelState extends State<_TrimPanel> {
             TrimFrameExample(
                 method: tr.method, gapThreshold: tr.gapThreshold, codonMethod: tr.method, codonTool: 'trimAl -backtrans', keepFrame: backtrans, chosen: c.trimChosen)
           else
-            TrimExample(method: tr.method, gapThreshold: tr.gapThreshold),
+            // Amino-acid alignments: the example in amino acids.
+            TrimExample(method: tr.method, gapThreshold: tr.gapThreshold, amino: active == SeqMode.aminoAcid),
         ],
         const SizedBox(height: 14),
         Row(children: [
           PrimaryButton(
-            label: l10n.runTrimWith(tool),
+            // The tool only: -backtrans / --codon go to the coding genes
+            // alone (see the cards above).
+            label: l10n.runTrimWith(useClip ? 'ClipKIT' : 'trimAl'),
             icon: FA.scissors,
-            onPressed: c.busy || !aligned || (useClip && c.toolsChecked && clipkit == null) ? null : c.trimAll,
+            onPressed: c.busy || !aligned || c.analysesStale || (useClip && c.toolsChecked && clipkit == null)
+                ? null
+                : () async {
+                    // Trimming already there: replace it?
+                    // Parameters changed: trimmed again without asking.
+                    // Markers missing a trimming: those, without asking.
+                    if (trimmed == 0 || c.trimStale || c.trimIncomplete) return c.trimAll(replace: c.trimStale);
+                    final ok = await confirmDialog(context,
+                        title: l10n.trimReplaceTitle, body: l10n.trimReplaceBody('$trimmed'), confirm: l10n.alignReplaceConfirm);
+                    if (ok) await c.trimAll(replace: true);
+                  },
           ),
           const SizedBox(width: 12),
           if (trimmed > 0) TagChip(l10n.trimmedCount('$trimmed', '${alignedLoci.length}'), icon: FA.check, color: SplaceTokens.success),
@@ -1011,12 +1140,11 @@ class _LocusCardState extends State<_LocusCard> {
               ),
             ),
             if (!l.isProtein) ...[
-              Text(l10n.colCoding, style: TextStyle(fontSize: 12, color: t.textMuted)),
-              Transform.scale(scale: 0.75, child: Switch(value: l.coding, onChanged: (v) => c.setLocusCoding(l.name, coding: v))),
+              // The frame before the switch: the switch keeps its place on
+              // every row, coding or not.
               // The frame can be changed only for DNA alignments not yet
               // trimmed; codon-aware ones always start at base 1.
               if (l.coding && l.trimmed == null && l.proteinAligned == null) ...[
-                const SizedBox(width: 6),
                 SplaceTooltip(
                   message: l10n.frameInfo,
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -1034,7 +1162,10 @@ class _LocusCardState extends State<_LocusCard> {
                   items: [for (final f in [0, 1, 2]) DropdownMenuItem(value: f, child: Text(l10n.frameOption('${f + 1}')))],
                   onChanged: (v) => c.setLocusCoding(l.name, frame: v),
                 ),
+                const SizedBox(width: 12),
               ],
+              Text(l10n.colCoding, style: TextStyle(fontSize: 12, color: t.textMuted)),
+              Transform.scale(scale: 0.75, child: Switch(value: l.coding, onChanged: (v) => c.setLocusCoding(l.name, coding: v))),
             ],
             const SizedBox(width: 10),
             SplaceTooltip(
@@ -1187,32 +1318,151 @@ class _TrimPlan extends StatelessWidget {
     final l10n = context.l10n;
     final t = context.tokens;
     if (loci.isEmpty) return const SizedBox.shrink();
-    final codons = [for (final l in loci) if (c.codonTrimmed(l)) l.name];
-    final columns = [for (final l in loci) if (!c.codonTrimmed(l)) l];
+    // The command each marker gets (as the trimming will run it).
+    String command(LocusState l) {
+      final codon = c.codonTrimmed(l);
+      if (c.trimmedByClipkit(l)) return 'ClipKIT ${c.clipkitMode}${codon ? ' --codon' : ''}';
+      return 'trimAl ${c.trimal.label}${c.trimmedByBacktrans(l) ? ' -backtrans' : ''}';
+    }
+
+    final cds = [for (final l in loci) if (c.codonTrimmed(l)) l];
+    final other = [for (final l in loci) if (!c.codonTrimmed(l)) l];
     String why(LocusState l) => !l.coding
         ? (l.sources.contains('CDS') && l.partial > 0 ? l10n.trimWhyNoFrame : l10n.trimWhyNonCoding)
         : l10n.trimWhyColumns;
-    // Every marker, grouped by why it is trimmed column by column.
-    final byWhy = <String, List<String>>{};
-    for (final l in columns) {
-      byWhy.putIfAbsent(why(l), () => []).add(l.name);
-    }
-    Widget group(String title, List<String> names, {Color? color}) => Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontSize: 12.5)),
-            const SizedBox(height: 4),
-            Wrap(spacing: 6, runSpacing: 6, children: [for (final n in names) TagChip(n, color: color)]),
+
+    // One card per kind of marker: what it is, how it is trimmed (the
+    // commands), and its markers.
+    Widget card({
+      required IconData icon,
+      required Color color,
+      required String title,
+      required String body,
+      required List<LocusState> items,
+      bool warnCoding = false,
+      double? bodyHeight,
+    }) {
+      final commands = <String>{for (final l in items) command(l)};
+      // A strip of the group's colour on the left.
+      return Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(color: t.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: t.border)),
+        child: Stack(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 12, 14, 14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 8),
+            Expanded(child: Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.text))),
+            TagChip(l10n.trimGroupCount('${items.length}'), color: color),
           ]),
-        );
-    return TonePanel(
-      tone: codons.isEmpty ? PanelTone.warn : PanelTone.info,
-      icon: FA.circleInfo,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(l10n.trimPlanTitle, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: t.text)),
-        if (codons.isNotEmpty) group(l10n.trimPlanCodonsTitle, codons),
-        for (final e in byWhy.entries) group(l10n.trimPlanColumnsTitle(e.key), e.value, color: SplaceTokens.warn),
-      ]),
-    );
+          const SizedBox(height: 4),
+          // As tall as the text of the card beside it, so the commands and
+          // the markers of both cards start at the same height.
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: bodyHeight ?? 0),
+            child: Text(body, style: TextStyle(fontSize: 12.5, height: 1.4, color: t.textMuted)),
+          ),
+          const SizedBox(height: 10),
+          // The parameters it runs with.
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final cmd in commands)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(color: t.surface2, borderRadius: BorderRadius.circular(6), border: Border.all(color: t.border)),
+                child: Text(cmd, style: TextStyle(fontFamily: monoFont, fontSize: 12, color: t.text)),
+              ),
+          ]),
+          const SizedBox(height: 10),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final l in items)
+              SplaceTooltip(
+                message: warnCoding && l.coding ? '${l.name}: ${why(l)}' : '${l.name} · ${command(l)}',
+                child: TagChip(l.name, icon: warnCoding && l.coding ? FA.triangleExclamation : null, color: warnCoding && l.coding ? SplaceTokens.warn : null),
+              ),
+          ]),
+            ]),
+          ),
+          Positioned(left: 0, top: 0, bottom: 0, width: 4, child: ColoredBox(color: color)),
+        ]),
+      );
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(l10n.trimPlanTitle, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: t.text)),
+      const SizedBox(height: 8),
+      // Side by side and the same height when there is room.
+      LayoutBuilder(builder: (context, box) {
+        final side = cds.isNotEmpty && other.isNotEmpty && box.maxWidth >= 700;
+        final rnaBody = other.any((l) => l.coding) ? '${l10n.trimGroupRnaBody} ${l10n.trimGroupRnaCodingNote}' : l10n.trimGroupRnaBody;
+        // Side by side: the taller of the two texts sets both.
+        double? bodyHeight;
+        if (side) {
+          final width = (box.maxWidth - 10) / 2 - 18 - 14 - 2;
+          final style = DefaultTextStyle.of(context).style.merge(const TextStyle(fontSize: 12.5, height: 1.4));
+          double h(String text) => (TextPainter(
+                text: TextSpan(text: text, style: style),
+                textDirection: TextDirection.ltr,
+                textScaler: MediaQuery.textScalerOf(context),
+              )..layout(maxWidth: width))
+                  .height;
+          bodyHeight = math.max(h(l10n.trimGroupCdsBody), h(rnaBody));
+        }
+        final cards = [
+        if (cds.isNotEmpty)
+          card(
+            icon: FA.dna,
+            color: t.accent,
+            title: l10n.trimGroupCdsTitle,
+            body: l10n.trimGroupCdsBody,
+            items: cds,
+            bodyHeight: bodyHeight,
+          ),
+        if (other.isNotEmpty)
+          card(
+            icon: FA.tableColumns,
+            color: SplacePalette.orange,
+            title: l10n.trimGroupRnaTitle,
+            body: rnaBody,
+            items: other,
+            warnCoding: true,
+            bodyHeight: bodyHeight,
+          ),
+        ];
+        if (side) return EqualHeightRow(gap: 10, children: cards);
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final (i, w) in cards.indexed) Padding(padding: EdgeInsets.only(top: i == 0 ? 0 : 10), child: w),
+        ]);
+      }),
+    ]);
   }
 }
+
+/// Amino-acid mode with non-coding markers chosen in 3b: they cannot be
+/// translated. True: align them as nucleotides (the CDS as amino acids);
+/// false: take them out of the markers; null: cancel.
+Future<bool?> _nonCodingDialog(BuildContext context, List<String> names) => showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        final l10n = ctx.l10n;
+        final t = ctx.tokens;
+        return SplaceDialog(
+          icon: FA.triangleExclamation,
+          title: l10n.nonCodingTitle,
+          size: DialogSize.compact,
+          actions: [
+            DialogCancelButton(onPressed: () => Navigator.pop(ctx)),
+            OutlinedButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.nonCodingAlignNt)),
+            FilledButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.nonCodingDeselect)),
+          ],
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(l10n.nonCodingBody('${names.length}'), style: const TextStyle(fontSize: 14, height: 1.4)),
+            const SizedBox(height: 10),
+            Wrap(spacing: 6, runSpacing: 6, children: [for (final n in names) TagChip(n, color: SplacePalette.blue600)]),
+            const SizedBox(height: 12),
+            Text(l10n.nonCodingOptions, style: TextStyle(fontSize: 13, height: 1.45, color: t.textMuted)),
+          ]),
+        );
+      },
+    );

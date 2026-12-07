@@ -11,14 +11,29 @@ extension TreeSteps on ProjectController {
 
   int get _partitionCount => _partitioned ? matrix!.partitions.length : 0;
 
-  bool get _partitioned => matrix != null && matrix!.partitions.isNotEmpty && effectiveScheme != PartitionScheme.none;
+  /// A mixed matrix is always partitioned (one partition per type at least).
+  bool get _partitioned => matrix != null && matrix!.partitions.isNotEmpty && (effectiveScheme != PartitionScheme.none || matrix!.isMixed);
+
+  /// What IQ-TREE reads: the PHYLIP and the partition file; a mixed matrix
+  /// only its partition file (which names one file per type), so it runs
+  /// from the folder of the matrix ([cwd]).
+  ({String? alignment, String? partitions, String? cwd}) get _iqInput {
+    if (matrix?.isMixed ?? false) {
+      final part = matrixFiles['iqtree']!;
+      return (alignment: null, partitions: p.basename(part), cwd: p.dirname(part));
+    }
+    return (alignment: matrixFiles['phylip'], partitions: _partitioned ? matrixFiles['iqtree'] : null, cwd: null);
+  }
+
+  /// The RAxML-NG `--data-type` of the matrix (none for a mixed one).
+  String? get _raxmlDataType => (matrix?.isMixed ?? false) ? null : (matrix?.isProtein ?? false ? 'AA' : 'DNA');
 
   String iqtreeCommandPreview(IqtreeOptions options) {
     final exe = tools[ExternalTool.iqtree]?.executable ?? 'iqtree3';
     return multilineCommand(
       p.basename(exe),
       options.args(
-        alignment: matrixFiles['phylip'] ?? 'concatenated.phy',
+        alignment: (matrix?.isMixed ?? false) ? null : (matrixFiles['phylip'] ?? 'concatenated.phy'),
         partitions: _partitioned ? (matrixFiles['iqtree'] ?? 'partitions_iqtree.nex') : null,
         prefix: '06_trees/iqtree/splace',
         partitionCount: _partitionCount,
@@ -37,7 +52,7 @@ extension TreeSteps on ProjectController {
           model: _partitioned ? 'auto=${matrixFiles['raxml'] ?? 'partitions_raxml.txt'}' : (matrix?.isProtein ?? false ? 'AA' : 'DNA'),
           prefix: prefix,
           moose: true,
-          dataType: matrix?.isProtein ?? false ? 'AA' : 'DNA'),
+          dataType: _raxmlDataType),
       _ => options.allArgs(msa: '$prefix.raxml.rba', prefix: prefix),
     };
     return multilineCommand(p.basename(exe), args);
@@ -77,10 +92,17 @@ extension TreeSteps on ProjectController {
     return _task(modal: modal, 'IQ-TREE', (cancel) async {
         final run = await _iqtreeRun(options, cancel, modal.tree!);
         final t = modal.tree!;
-        modal.say(UiText('treeDone', 'ML tree done${t.bestModel == null ? '' : ' · ${t.bestModel}'}${t.bestLogL == null ? '' : ' · lnL ${t.bestLogL}'}',
-            [t.bestModel ?? '', '${t.bestLogL ?? ''}', '0']));
+        final done = UiText('treeDone', 'ML tree done${t.bestModel == null ? '' : ' · ${t.bestModel}'}${t.bestLogL == null ? '' : ' · lnL ${t.bestLogL}'}',
+            [t.bestModel ?? '', '${t.bestLogL ?? ''}', '0']);
+        // A result ends the modal (full bar, "done"): with per-gene trees it
+        // waits for the last gene; until then the line only reports it.
+        if (perGene && !cancel.isCancelled) {
+          modal.message = done;
+          _notify();
+          await _geneTrees(await _require(ExternalTool.iqtree), run, options, cancel);
+        }
+        modal.say(done);
         _notify();
-        if (perGene && !cancel.isCancelled) await _geneTrees(await _require(ExternalTool.iqtree), run, options, cancel);
       });
   }
 
@@ -89,10 +111,31 @@ extension TreeSteps on ProjectController {
   Future<TreeRun> _iqtreeRun(IqtreeOptions options, CancelToken cancel, TreeProgress progress, {String? item}) async {
     final tool = await _require(ExternalTool.iqtree);
     if (matrix == null) throw StateError('Build the supermatrix first.');
-    final run = TreeRun('IQ-TREE', _runDir('iqtree'))..iqtree = options;
+    final run = TreeRun('IQ-TREE', _runDir('iqtree'))
+      ..iqtree = options
+      ..data = runData;
     treeRuns.insert(0, run);
     _notify();
     return _failRun(run, () => _iqtreeBody(tool, run, options, cancel, progress, item: item));
+  }
+
+  /// The supermatrix a tree run uses now, with its options.
+  RunData? get runData {
+    final m = matrix;
+    if (m == null) return null;
+    final o = concat;
+    return RunData(
+      taxa: m.taxa.length,
+      sites: m.length,
+      partitions: m.partitions.length,
+      loci: m.locusRanges.keys.toList(),
+      dataType: m.dataType,
+      scheme: effectiveScheme,
+      trimmed: useTrimmed && loci.values.any((l) => l.included && l.trimmed != null),
+      excluded: o.excludePositions,
+      perLocusExcluded: o.perLocusExclude.length,
+      outgroups: m.outgroups,
+    );
   }
 
   /// Marks [run] as failed, with the reason, when [body] throws.
@@ -109,15 +152,16 @@ extension TreeSteps on ProjectController {
   }
 
   Future<TreeRun> _iqtreeBody(ResolvedTool tool, TreeRun run, IqtreeOptions options, CancelToken cancel, TreeProgress progress, {String? item}) async {
+    final input = _iqInput;
     final args = options.args(
-      alignment: matrixFiles['phylip']!,
-      partitions: _partitioned ? matrixFiles['iqtree'] : null,
+      alignment: input.alignment,
+      partitions: input.partitions,
       prefix: p.join(run.directory, 'splace'),
       partitionCount: _partitionCount,
     );
     run.command = '${tool.description} ${args.join(' ')}';
     run.commandDisplay = multilineCommand(tool.description, args);
-    final out = await runTool(tool, args, workingDirectory: run.directory, cancel: cancel, onLog: (m) {
+    final out = await runTool(tool, args, workingDirectory: input.cwd ?? run.directory, cancel: cancel, onLog: (m) {
       log(m, source: 'IQ-TREE');
       run.addTail(m);
       _treeLine(m, progress, item);
@@ -184,9 +228,16 @@ extension TreeSteps on ProjectController {
     final genesDir = p.join(run.directory, 'gene_trees');
     Directory(genesDir).createSync(recursive: true);
     final genes = loci.values.where((l) => l.included && _aln(l) != null && _aln(l)!.length >= 4).toList();
+    // A gene alignment is short: many threads on one of them slow it down
+    // (IQ-TREE warns "Number of threads seems too high for short
+    // alignments"). The genes run side by side instead, one or two threads
+    // each, within the threads of the run.
+    final budget = math.max(1, options.maxThreads ?? int.tryParse(options.threads) ?? threads);
+    final perGene = budget >= 8 ? 2 : 1;
+    final parallel = math.max(1, budget ~/ perGene);
+    log('Per-gene trees: ${genes.length} gene(s), $parallel at a time, $perGene thread(s) each', source: 'IQ-TREE');
     var done = 0;
-    for (final l in genes) {
-      if (cancel.isCancelled) break;
+    await _pool(genes, parallel, cancel, reportProgress: false, (l) async {
       final name = sanitizeTaxonName(l.name);
       final fasta = p.join(genesDir, '$name.fasta');
       await File(fasta).writeAsString(writeFasta(_aln(l)!));
@@ -195,8 +246,7 @@ extension TreeSteps on ProjectController {
         ufboot: options.ufboot,
         alrt: options.alrt,
         classicBootstrap: options.classicBootstrap,
-        threads: options.threads,
-        maxThreads: options.maxThreads,
+        threads: '$perGene',
         seed: options.seed,
         outgroup: options.outgroup.where((o) => _aln(l)!.any((r) => r.header == o)).toList(),
         bnni: options.bnni,
@@ -224,7 +274,12 @@ extension TreeSteps on ProjectController {
           note: out.ok ? (progress.bestModel ?? 'ML tree') : 'exit code ${out.exitCode}');
       _progress(++done, genes.length, l.name);
       _notify();
-    }
+    });
+    // In the order of the markers, whichever finished first.
+    final byGene = {for (final l in genes) if (run.geneTrees.containsKey(l.name)) l.name: run.geneTrees[l.name]!};
+    run.geneTrees
+      ..clear()
+      ..addAll(byGene);
     log('Per-gene trees: ${run.geneTrees.values.where((v) => v).length}/${genes.length} → $genesDir',
         source: 'IQ-TREE', level: LogLevel.success);
   }
@@ -274,6 +329,7 @@ extension TreeSteps on ProjectController {
     final defaultModel = fixedModel ?? (matrix!.isProtein ? 'LG+G' : 'GTR+G');
     final run = TreeRun('RAxML-NG', _runDir('raxmlng'))
       ..raxml = options
+      ..data = runData
       ..models = models
       ..fixedModel = models == RaxmlModels.fixed ? defaultModel : null;
     treeRuns.insert(0, run);
@@ -295,15 +351,22 @@ extension TreeSteps on ProjectController {
       await File(model).writeAsString(matrix!.toRaxmlPartitions(defaultModel: defaultModel));
     }
 
+    // A mixed matrix: ModelFinder's scheme counts the sites of each file
+    // apart, so RAxML-NG chooses the models itself (MOOSE).
+    if (models == RaxmlModels.modelFinder && matrix!.isMixed) {
+      rlog('Mixed DNA + amino-acid matrix: the models are selected by RAxML-NG (MOOSE) instead of ModelFinder');
+      models = RaxmlModels.moose;
+    }
     if (models == RaxmlModels.modelFinder) {
       final iq = await _require(ExternalTool.iqtree);
       final mfPrefix = p.join(run.directory, 'modelfinder');
       rlog('Selecting partitioning scheme and models with IQ-TREE ModelFinder (--mset raxml)…');
+      final input = _iqInput;
       final mf = await runTool(
         iq,
         IqtreeOptions(model: _partitioned ? 'MF+MERGE' : 'MF', raxmlModelsOnly: true, threads: '${threads ?? this.threads}')
-            .args(alignment: matrixFiles['phylip']!, partitions: _partitioned ? matrixFiles['iqtree'] : null, prefix: mfPrefix, partitionCount: _partitionCount),
-        workingDirectory: run.directory,
+            .args(alignment: input.alignment, partitions: input.partitions, prefix: mfPrefix, partitionCount: _partitionCount),
+        workingDirectory: input.cwd ?? run.directory,
         cancel: cancel,
         onLog: (m) {
           log(m, source: 'ModelFinder');
@@ -335,7 +398,7 @@ extension TreeSteps on ProjectController {
     if (moose) model = _partitioned ? 'auto=$model' : (matrix!.isProtein ? 'AA' : 'DNA');
 
     final prefix = p.join(run.directory, 'splace');
-    final dataType = matrix!.isProtein ? 'AA' : 'DNA';
+    final dataType = _raxmlDataType;
     final parse = await runTool(raxml, options.parseArgs(msa: matrixFiles['phylip']!, model: model, prefix: prefix, dataType: moose ? dataType : null),
         workingDirectory: run.directory, cancel: cancel, onLog: rlog);
     if (!parse.ok) throw StateError(parse.cancelled ? 'cancelled' : 'RAxML-NG could not read the alignment/partitions (${parse.describe}).');

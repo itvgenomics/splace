@@ -378,6 +378,138 @@
       "n": {}
     }
   },
+  "dupSectionCopies": "Choose the copy",
+  "dupSectionAlignment": "Compare the copies",
+  "dupChosen": "{copy} chosen",
+  "@dupChosen": {
+    "placeholders": {
+      "copy": {}
+    }
+  },
+  "alignReplaceTitle": "Replace the existing alignment?",
+  "alignReplaceBody": "{n} marker(s) are already aligned. Align every marker again with the current settings and overwrite the alignments? Their trimming and saturation test are redone too.",
+  "@alignReplaceBody": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "alignReplaceConfirm": "Replace",
+  "trimReplaceTitle": "Replace the existing trimming?",
+  "trimReplaceBody": "{n} marker(s) are already trimmed. Trim every marker again with the current settings and overwrite the trimmed alignments? Their saturation test is redone too.",
+  "@trimReplaceBody": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "notifyDone": "{step} finished",
+  "@notifyDone": {
+    "placeholders": {
+      "step": {}
+    }
+  },
+  "notifyFailed": "{step} failed",
+  "@notifyFailed": {
+    "placeholders": {
+      "step": {}
+    }
+  },
+  "recGoTo4b": "Go to 4b (sequence type)",
+  "codonRecExclude": "Saturation test (5c) recommends excluding {positions}",
+  "@codonRecExclude": {
+    "placeholders": {
+      "positions": {}
+    }
+  },
+  "codonRecKeepAll": "Saturation test (5c) recommends keeping every codon position",
+  "codonRecAmino": "Saturation test (5c) recommends the amino-acid alignment (step 4b) instead of excluding positions",
+  "codonRecUndetermined": "Saturation test (5c) could not decide (too few sites or pairs)",
+  "codonRecApply": "Apply",
+  "codonRecApplied": "applied",
+  "codonRecTag": "recommended",
+  "notifySeeLog": "See the log in SPLACE for the details.",
+  "trimGroupCdsTitle": "Protein-coding genes (CDS)",
+  "trimGroupCdsBody": "Trimmed in whole codons: a codon goes or stays as a unit, so the reading frame and the codon positions (for the saturation test and the partitions) are kept.",
+  "trimGroupRnaTitle": "Ribosomal and non-coding markers",
+  "trimGroupRnaBody": "Trimmed column by column: there are no codons to keep.",
+  "trimGroupRnaCodingNote": "Coding genes marked ⚠ are here too: their reading frame is not known (hover for why).",
+  "trimGroupCount": "{n} marker(s)",
+  "@trimGroupCount": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "staleTitle": "The data changed after the alignment",
+  "staleBody": "Records, names, taxonomy, markers or chosen copies changed since these markers were aligned: the alignments, trimming and everything after them belong to the old data set. Align again; the steps after this one stay locked until then.",
+  "nonCodingTitle": "Non-coding markers in the amino-acid mode",
+  "nonCodingBody": "{n} marker(s) chosen in 3b are not protein-coding (rRNA, tRNA…) and cannot be translated into amino acids:",
+  "@nonCodingBody": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "nonCodingOptions": "Take them out of the markers (3b) and align only the protein-coding genes, or align them anyway as nucleotides: the CDS as amino acids and these as DNA. Step 6 then builds a mixed matrix (DNA and amino-acid partitions), which IQ-TREE, RAxML-NG and MrBayes analyse each partition with its own type of model.",
+  "nonCodingAlignNt": "Align as DNA",
+  "nonCodingDeselect": "Remove and align",
+  "satModalExcluded": "Only protein-coding genes (CDS) are tested. Left out ({n}): {names}.",
+  "@satModalExcluded": {
+    "placeholders": {
+      "n": {},
+      "names": {}
+    }
+  },
+  "metaRealign": "data changed · align again",
+  "trimStaleTitle": "The trimming parameters changed",
+  "trimStaleBody": "The markers were trimmed with other parameters (tool, method or options). Trim again; the saturation test and the steps after it stay locked until then.",
+  "matrixStaleTitle": "The supermatrix is out of date",
+  "matrixStaleBody": "The supermatrix was built from other alignments (markers added, aligned or trimmed again) or with other options (partitions, exclusions, taxa or outgroup). Build it again; the tree steps stay locked until then.",
+  "runDataUsed": "Data used",
+  "runParameters": "Parameters",
+  "runTaxa": "Taxa",
+  "runDataType": "Data type",
+  "runDataProtein": "Amino acids",
+  "runDataMixed": "DNA + amino acids",
+  "runAlignments": "Alignments",
+  "runTrimmedYes": "Trimmed",
+  "runTrimmedNo": "Untrimmed",
+  "runExecution": "Execution",
+  "runExecMpi": "MPI · {n} processes",
+  "@runExecMpi": {"placeholders": {"n": {}}},
+  "runExecParallel": "{n} runs side by side",
+  "@runExecParallel": {"placeholders": {"n": {}}},
+  "runExecSingle": "One process",
+  "runSummary": "{taxa} taxa · {sites} sites · {partitions} partitions",
+  "@runSummary": {"placeholders": {"taxa": {}, "sites": {}, "partitions": {}}},
+  "runNoData": "Data not recorded (run made with an earlier version)",
+  "runPerLocusExcluded": "Own per marker ({n})",
+  "@runPerLocusExcluded": {"placeholders": {"n": {}}},
+  "runSampleFreq": "Sample every",
+  "runStopRule": "Stop rule (ASDSF)",
+  "runTemperature": "Heating",
+  "runBestModel": "Best model",
+  "runStartTrees": "Starting trees",
+  "runAdaptive": "adaptive",
+  "runOff": "off",
+  "trimIncompleteTitle": "Markers without trimming",
+  "trimIncompleteBody": "Markers aligned after the trimming (added since) are not trimmed yet. Trim them (the ones already trimmed are kept); the saturation test and the next steps stay locked until then.",
+  "siCardRecommended": "Recommended",
+  "markerSynGenesNote": "Gene names and their synonyms used in these searches come from [[SynGenes]]; please cite it when you use these data.",
+  "trimWhatIs": "What is trimming?",
+  "trimWhatHide": "Hide the example",
+  "mtColLength": "Total (bp)",
+  "mtColMarkers": "Markers",
+  "mtNoteLegend": "Under each length: N = Ns (X in proteins) · ≈ = other bases besides A, C, G, T (IUPAC codes) · – = gaps.",
+  "geneTreesStageMatrix": "Supermatrix tree (1 of 2)",
+  "geneTreesStageGenes": "Gene trees (2 of 2): {done}/{total}",
+  "@geneTreesStageGenes": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "heatmapAbsent": "Absent",
   "heatmapPresent": "Present",
   "panelMafft": "MAFFT Settings",
@@ -1108,7 +1240,7 @@
   "recNtBody": "Best for rRNAs, tRNAs, non-coding regions and exploratory datasets. The FASTA goes directly to MAFFT.",
   "recAaBody": "Best when coding genes are divergent. DNA is translated first, MAFFT aligns proteins and the result is analysed as protein.",
   "recCodonBody": "Recommended for CDS matrices with DNA output and codons preserved: validates CDS length, removes terminal stops, aligns proteins and back-translates.",
-  "geneticCodeInfo": "Used for translation, frame detection and the saturation test. GenBank /transl_table qualifiers take precedence.",
+  "geneticCodeInfo": "Number and name of the NCBI translation table (the tables NCBI defines for each group of organisms; the /transl_table of a GenBank record uses these numbers). Used for the translation, the reading frame and the saturation test; a record's own /transl_table wins.",
   "translationInfo": "Sequences are translated before alignment. MAFFT runs in --amino mode.",
   "codonWarning": "Codon-aware mode only processes CDS features. Genes with no annotated CDS (rRNA, tRNA, etc.) will be skipped. The resulting alignment preserves reading frame and supports codon-position partitioning.",
   "codonWorkflow": "Codon-aware workflow",
@@ -1646,29 +1778,6 @@
     }
   },
   "viewerNames": "Sequences",
-  "siCacheInfo": "{cached} of {total} searches were already done before and will be reused; only {todo} will be sent.",
-  "@siCacheInfo": {
-    "placeholders": {
-      "cached": {
-        "type": "String"
-      },
-      "total": {
-        "type": "String"
-      },
-      "todo": {
-        "type": "String"
-      }
-    }
-  },
-  "siCacheAll": "All {total} searches were done before: the results appear right away, nothing is sent.",
-  "@siCacheAll": {
-    "placeholders": {
-      "total": {
-        "type": "String"
-      }
-    }
-  },
-  "siCacheClear": "Clear saved results",
   "trimFrameWarning": "**trimAl removes single columns, not codons.** In a protein-coding gene aligned as DNA, removing one or two bases of a codon shifts the reading frame of everything after it: 1st, 2nd and 3rd codon positions get mixed. Without \"Keep the reading frame\" these genes become one partition without codon positions and are left out of the saturation test.",
   "frameLostTag": "Reading frame lost in trimming",
   "frameLostInfo": "trimAl removed single columns of this coding gene, so its length may not be a multiple of 3 and the codon positions are unknown. It is concatenated as one partition and left out of the saturation test. Turn on \"Keep the reading frame\" in 4d and trim again to keep codon partitions.",
@@ -1708,7 +1817,6 @@
       }
     }
   },
-  "geneTreesProgress": "Gene trees",
   "localFooter": "Runs on this computer.",
   "treeFooter": "Runs on this computer. Long analyses can take minutes or hours; you can follow each stage here.",
   "treeDetailPrepare": "Reading the alignment and partitions",
@@ -3233,7 +3341,7 @@
   "exampleCodonGene": "Gene",
   "exampleCodonMatrix": "In the matrix",
   "mtTitle": "Taxa × markers",
-  "mtIntro": "As in SequenceMatrix: each cell is the number of bases the taxon has in that marker (darker green = more complete), \"—\" when it has no sequence. The header gives each alignment's length, how many taxa have it and its gaps. Hover a cell or a header for details; the same table is saved as matrix_overview.tsv.",
+  "mtIntro": "As in 3d: each cell is the number of bases the taxon has in that marker (darker = more complete), \"—\" when it has no sequence. Hover a cell or a marker for details; the same table is saved as matrix_overview.tsv.",
   "mtTaxon": "Taxon",
   "mtLoci": "Markers",
   "mtBases": "Bases",
@@ -3581,7 +3689,7 @@
   "satParamPlotPoints": "Plot points",
   "satParamPlotPointsInfo": "Pairs of sequences drawn in the plots (a sample when there are more); the statistics use every pair.",
   "satParamsReset": "Restore defaults",
-  "satParamsStale": "The parameters changed since the last run: run the test again to update the results.",
+  "satParamsStale": "The alignments or the parameters changed since the last run: run the test again. The steps after it stay locked until then.",
   "colTrend": "Population trend",
   "colGeneration": "Generation time",
   "colMigratory": "Migratory",
@@ -3633,8 +3741,8 @@
   "satParamVersions": "Programs",
   "satParamModel": "IQ-TREE model",
   "satParamModelInfo": "Model of the gene trees and of the branch lengths of each codon subset (IQ-TREE -m), e.g. GTR+G, HKY+G, GTR+F+I+G4.",
-  "satParamGaps": "Gaps",
-  "satParamGapsSwitch": "Ignore sites with gaps (-e)",
+  "satParamGaps": "Sites with gaps",
+  "satParamGapsSwitch": "Ignore (-e)",
   "satParamGapsInfo": "PhyKIT --exclude_gaps: sites with a gap in a pair are left out of its p-distance.",
   "phykitRequired": "The saturation test uses PhyKIT, which is not installed yet. Install it here (needs Python 3) or with: pip install phykit",
   "installPhykit": "Install PhyKIT",
@@ -3830,7 +3938,7 @@
   "newProject": "New project",
   "newProjectTitle": "Start a new project?",
   "newProjectBody": "SPLACE starts again with no data, in a new project folder, so you can analyse another group. Settings, the NCBI key and the tools found are kept.",
-  "newProjectKept": "The files of the current project stay in {dir}.",
+  "newProjectKept": "The working folder of the current project ({dir}) is deleted: a saved project keeps all its files in the project file (.splc).",
   "@newProjectKept": {
     "placeholders": {
       "dir": {
@@ -3983,7 +4091,7 @@
     }
   },
   "idpTitle": "Search parameters",
-  "idpSubtitle": "GenBank BLAST and the BOLD ID engine. Changing a parameter sends the searches again; answers with the same parameters are reused.",
+  "idpSubtitle": "GenBank BLAST and the BOLD ID engine. Each run sends the searches again, as the databases change.",
   "idpDatabase": "Database",
   "idpBlastDbInfo": "core_nt: the default nucleotide database of web BLAST (core sequences, faster). nt: the complete nucleotide collection. refseq_select_rna / refseq_rna: RefSeq transcripts only.",
   "idpProgram": "Program",
@@ -4158,7 +4266,7 @@
     }
   },
   "treeIdNoMarker": "None of these tips has a DNA marker sequence of at least 100 bases.",
-  "treeIdOptions": "BLAST: {program} on {db}, hits covering at least {coverage} % of the sequence; same species from {identity} % identity. Answers already received are reused.",
+  "treeIdOptions": "BLAST: {program} on {db}, hits covering at least {coverage} % of the sequence; same species from {identity} % identity.",
   "@treeIdOptions": {
     "placeholders": {
       "program": {
@@ -5000,7 +5108,7 @@
   "mrbayesSampleFreq": "Sample every (generations)",
   "mrbayesBurnin": "Burn-in",
   "mrbayesStopRule": "Stop when the runs agree",
-  "mrbayesStopRuleBody": "MrBayes stops before the last generation once the ASDSF falls below {value}.",
+  "mrbayesStopRuleBody": "MrBayes stops before the last generation once the ASDSF falls below {value}. The runs then go in one process (without MPI they otherwise run side by side, faster).",
   "@mrbayesStopRuleBody": {
     "placeholders": {
       "value": {

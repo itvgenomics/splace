@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
 import '../l10n/app_localizations.dart';
+import 'services/desktop_notify.dart';
 import 'services/window_title.dart';
 import 'state/project_controller.dart';
 import 'ui/chrome/project_actions.dart';
@@ -13,6 +14,7 @@ import 'ui/common.dart';
 import 'ui/fa.dart';
 import 'ui/shell.dart';
 import 'ui/theme.dart';
+import 'ui/ui_text_l10n.dart';
 import 'ui/widgets/dialogs.dart';
 
 class SplaceApp extends StatefulWidget {
@@ -31,12 +33,55 @@ class SplaceApp extends StatefulWidget {
 class _SplaceAppState extends State<SplaceApp> {
   late ProjectController controller = (widget.controller ?? ProjectController(settingsFile: ProjectController.defaultSettingsFile))
     ..newProjectHandler = _newProject
-    ..openProjectHandler = _openProject;
+    ..openProjectHandler = _openProject
+    ..onTaskDone = _taskDone;
 
   final _navigator = GlobalKey<NavigatorState>();
 
   /// Closing the window asks first when work would be lost.
-  late final _lifecycle = AppLifecycleListener(onExitRequested: _confirmExit);
+  late final _lifecycle = AppLifecycleListener(
+    onExitRequested: _confirmExit,
+    // Minimised or behind another window: a long task that ends then is
+    // announced by the system.
+    onStateChange: (s) => controller.appActive = s == AppLifecycleState.resumed,
+  );
+
+  /// The system notice of a task that ended while the window was away:
+  /// which step, done or failed.
+  void _taskDone(String label, TaskModal? modal, bool failed, Duration took) {
+    final kind = modal?.kind;
+    final ctx = _navigator.currentContext;
+    if (ctx == null || _testing) return;
+    final l10n = AppLocalizations.of(ctx);
+    final step = switch (kind) {
+      ModalKind.alignment => '4 · ${l10n.step5}',
+      ModalKind.trimming => '4d · ${l10n.panelTrimal}',
+      ModalKind.saturation => '5 · ${l10n.step6}',
+      ModalKind.matrix => '6 · ${l10n.step7}',
+      ModalKind.iqtree => '7 · IQ-TREE',
+      ModalKind.raxml => '7 · RAxML-NG',
+      ModalKind.bothTrees => '7 · IQ-TREE + RAxML-NG',
+      ModalKind.mrbayes => '7 · MrBayes',
+      ModalKind.delimitation => '7f · ${l10n.delimTitle}',
+      ModalKind.dating => '7g · ${l10n.datingTitle}',
+      ModalKind.ncbiSearch => '1 · ${l10n.progressSearchTitle}',
+      ModalKind.ncbiFetch => '1 · ${l10n.progressFetchTitle}',
+      ModalKind.taxonomy => '2b · ${l10n.taxonomyCardTitle}',
+      ModalKind.speciesId => '2a · ${l10n.siCardTitle}',
+      ModalKind.exportGenBank => l10n.exportGbRunning,
+      null => label,
+    };
+    // The summary the modal shows (what was done), the time and version.
+    final summary = modal?.message == null ? (modal?.result ?? '') : uiText(l10n, modal!.message!);
+    final secs = took.inMilliseconds / 1000;
+    final time = secs < 60 ? '${secs.toStringAsFixed(1)} s' : '${took.inMinutes} min ${took.inSeconds % 60} s';
+    unawaited(showDesktopNotification(
+      title: failed ? l10n.notifyFailed(step) : l10n.notifyDone(step),
+      body: failed ? (summary.isEmpty ? l10n.notifySeeLog : '$summary\n${l10n.notifySeeLog}') : summary,
+      attribution: 'SPLACE v$appVersion · $time',
+      failed: failed,
+    ));
+  }
 
   /// Keeps the unsaved state every few minutes (see
   /// [ProjectFileX.autosave]); not under `flutter test`.
@@ -55,6 +100,12 @@ class _SplaceAppState extends State<SplaceApp> {
       WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_offerRecovery()));
     }
     if (!_testing) {
+      // Project folders let go of before (closed window, files in use).
+      unawaited(pruneReleasedProjects(controller.documentsDir).then((n) {
+        if (n > 0) controller.log('Deleted $n folder(s) of closed projects');
+      }, onError: (Object _) {}));
+    }
+    if (!_testing) {
       _autosave = Timer.periodic(const Duration(minutes: 2), (_) {
         unawaited(controller.autosave(appVersion: appVersion).catchError((Object e) {
           controller.log('Autosave failed: $e', level: LogLevel.warn);
@@ -69,7 +120,10 @@ class _SplaceAppState extends State<SplaceApp> {
     final c = controller;
     final context = _navigator.currentContext;
     if ((!c.unsaved.value && !c.busy) || context == null) {
-      if (!c.unsaved.value) c.dropAutosave();
+      if (!c.unsaved.value) {
+        c.dropAutosave();
+        c.releaseWorkDir(now: false);
+      }
       return AppExitResponse.exit;
     }
     final l10n = context.l10n;
@@ -103,6 +157,7 @@ class _SplaceAppState extends State<SplaceApp> {
       case 'discard':
         if (c.busy) c.cancelTask();
         c.dropAutosave();
+        c.releaseWorkDir(now: false);
         return AppExitResponse.exit;
       default:
         return AppExitResponse.cancel;
@@ -147,6 +202,10 @@ class _SplaceAppState extends State<SplaceApp> {
       } on FileSystemException {
         // Gone already.
       }
+      // Not recovered: its folder goes too.
+      if (markProjectReleased(controller.documentsDir, a.dir)) {
+        unawaited(Directory(a.dir).delete(recursive: true).then((_) {}, onError: (Object _) {}));
+      }
     }
   }
 
@@ -165,13 +224,16 @@ class _SplaceAppState extends State<SplaceApp> {
       ..python = old.python
       ..splashVisible = false
       ..newProjectHandler = _newProject
-      ..openProjectHandler = _openProject;
+      ..openProjectHandler = _openProject
+      ..onTaskDone = _taskDone;
   }
 
   /// The shell is rebuilt for [next] (its key is the controller).
   void _replace(ProjectController next) {
     final old = controller;
     setState(() => controller = next);
+    // The project left: its folder goes (unless it has an autosave).
+    old.releaseWorkDir();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (widget.controller == null || !identical(old, widget.controller)) old.dispose();
     });

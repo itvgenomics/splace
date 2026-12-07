@@ -78,7 +78,7 @@ extension _TreePanel on _TreeViewerState {
       } catch (_) {
         t = midpointRoot(t);
       }
-      ladderize(t);
+      ladderize(t, outgroup: o.outgroup);
       _otherTree = t;
       _otherError = null;
     } catch (e) {

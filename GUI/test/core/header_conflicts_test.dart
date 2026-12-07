@@ -83,7 +83,7 @@ void main() {
     expect(c.headerBlocked, isFalse);
   });
 
-  test('records not named to species are not joined: every step after the names stays locked', () async {
+  test('records not named to species get an identifier in the header (open nomenclature), so they never collide', () async {
     final gb = File(p.join(tmp.path, 'sp.gb'))
       ..writeAsStringSync([
         _record('MK000005.1', 'Caranx sp.', 'COX1', 'cytochrome c oxidase subunit I'),
@@ -93,19 +93,14 @@ void main() {
     c.setOnePerTaxon(true);
     c.toggleMarker('COI', true);
     // One row per specimen: two records without identifier are two
-    // specimens, nothing to tell apart.
+    // specimens.
     expect(c.headerConflicts(), isEmpty);
-    // Joined by species (family_species), they could not be told apart.
+    // Without the accession in the header, "Caranx sp." takes it: the two
+    // specimens stay apart ("Caranx sp. MK000005.1").
     c.setHeader(const HeaderTemplate(fields: ['family', 'species']));
-    final dups = c.headerConflicts();
-    expect(dups.values.single, ['MK000005.1', 'MK000006.1']);
-    expect(c.headerBlocked, isTrue);
-    await c.alignAll();
-    await c.buildMatrix();
-    await c.runSaturation();
-    expect(c.loci.values.where((l) => l.aligned != null), isEmpty);
-    expect(c.matrix, isNull);
-    expect(c.logs.where((l) => l.message.contains('blocked')), isNotEmpty);
+    expect(c.headerConflicts(), isEmpty);
+    expect(c.headerBlocked, isFalse);
+    expect([for (final r in c.records) if (r.organismName == 'Caranx sp.') c.header.build(r)], ['Carangidae_Caranx_sp_MK000005.1', 'Carangidae_Caranx_sp_MK000006.1']);
   });
 
   test('partial markers make the saturation test optional', () async {

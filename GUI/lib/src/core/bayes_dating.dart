@@ -145,17 +145,17 @@ class MrBayesOptions {
   /// Samples kept per run after the burn-in.
   int get samplesKept => ((generations / sampleFreq) * (1 - burnin)).floor();
 
-  MrBayesOptions copyWith({List<String>? outgroup, MrBayesModels? models}) => MrBayesOptions(
+  MrBayesOptions copyWith({List<String>? outgroup, MrBayesModels? models, int? runs, int? seed, bool? stopRule}) => MrBayesOptions(
         generations: generations,
-        runs: runs,
+        runs: runs ?? this.runs,
         chains: chains,
         sampleFreq: sampleFreq,
         burnin: burnin,
-        seed: seed,
+        seed: seed ?? this.seed,
         models: models ?? this.models,
         fixedModel: fixedModel,
         outgroup: outgroup ?? this.outgroup,
-        stopRule: stopRule,
+        stopRule: stopRule ?? this.stopRule,
         stopValue: stopValue,
         temperature: temperature,
       );
@@ -164,10 +164,13 @@ class MrBayesOptions {
 /// One partition of the matrix: its name and IQ-TREE/RAxML ranges
 /// (`1-600\3, 601-900\3`), which MrBayes reads the same way.
 class MbPartition {
-  const MbPartition(this.name, this.ranges, this.model);
+  const MbPartition(this.name, this.ranges, this.model, {this.protein = false});
   final String name;
   final String ranges;
   final MrBayesModel model;
+
+  /// Amino acids (a mixed matrix): `prset aamodelpr=mixed` instead of lset.
+  final bool protein;
 }
 
 /// A name MrBayes accepts (letters, digits, `_`; not starting with a digit).
@@ -199,7 +202,15 @@ String mrbayesNexus({
   MrBayesModel single = const MrBayesModel(),
   bool protein = false,
   String prefix = 'splace',
+  int mixedDnaLength = 0,
+  bool summarize = true,
+  int? summaryOfRuns,
 }) {
+  // [summarize] false: the MCMC only (one of runs in parallel);
+  // [summaryOfRuns]: no MCMC, sump and sumt of that many runs already
+  // written as <prefix>.run<i>.t/.p (the runs in parallel joined).
+  // A mixed matrix: DNA columns 1..[mixedDnaLength], amino acids after.
+  final mixed = mixedDnaLength > 0;
   final b = StringBuffer('#NEXUS\n\n');
   final n = alignment.length;
   final len = alignment.isEmpty ? 0 : alignment.first.$2.length;
@@ -207,7 +218,7 @@ String mrbayesNexus({
   b
     ..writeln('begin data;')
     ..writeln('  dimensions ntax=$n nchar=$len;')
-    ..writeln('  format datatype=${protein ? 'protein' : 'dna'} missing=? gap=-;')
+    ..writeln('  format datatype=${mixed ? 'mixed(DNA:1-$mixedDnaLength,Protein:${mixedDnaLength + 1}-$len)' : protein ? 'protein' : 'dna'} missing=? gap=-;')
     ..writeln('  matrix');
   for (final (name, seq) in alignment) {
     b.writeln('    ${name.padRight(width)}$seq');
@@ -219,6 +230,14 @@ String mrbayesNexus({
     ..writeln('begin mrbayes;')
     ..writeln('  set autoclose=yes nowarn=yes seed=${options.seed} swapseed=${options.seed};');
   if (options.outgroup.isNotEmpty) b.writeln('  outgroup ${options.outgroup.first};');
+  if (summaryOfRuns != null) {
+    final burn = 'relburnin=yes burninfrac=${options.burnin}';
+    b
+      ..writeln('  sump filename=$prefix nruns=$summaryOfRuns $burn;')
+      ..writeln('  sumt filename=$prefix nruns=$summaryOfRuns $burn conformat=simple;')
+      ..writeln('end;');
+    return b.toString();
+  }
   String lset(MrBayesModel m, String applyTo) =>
       '  lset applyto=($applyTo) nst=${m.nst} rates=${m.rates};${m.equalFreqs ? '\n  prset applyto=($applyTo) statefreqpr=fixed(equal);' : ''}';
   if (partitions.length > 1) {
@@ -233,8 +252,9 @@ String mrbayesNexus({
     if (protein) {
       b.writeln('  prset applyto=(all) aamodelpr=mixed;');
     } else {
+      // Each partition by its type (a mixed matrix has both).
       for (final (i, p) in partitions.indexed) {
-        b.writeln(lset(p.model, '${i + 1}'));
+        b.writeln(p.protein ? '  prset applyto=(${i + 1}) aamodelpr=mixed;\n  lset applyto=(${i + 1}) rates=gamma;' : lset(p.model, '${i + 1}'));
       }
     }
     b
@@ -250,10 +270,13 @@ String mrbayesNexus({
         'samplefreq=${options.sampleFreq} printfreq=${options.sampleFreq} diagnfreq=${options.diagnFreq} '
         'burninfrac=${options.burnin} relburnin=yes${options.stopRule ? ' stoprule=yes stopval=${options.stopValue}' : ''} '
         'checkpoint=yes checkfreq=${math.max(options.diagnFreq, options.sampleFreq * 10)} filename=$prefix;')
-    ..writeln('  mcmc;')
-    ..writeln('  sump;')
-    ..writeln('  sumt conformat=simple;')
-    ..writeln('end;');
+    ..writeln('  mcmc;');
+  if (summarize) {
+    b
+      ..writeln('  sump;')
+      ..writeln('  sumt conformat=simple;');
+  }
+  b.writeln('end;');
   return b.toString();
 }
 

@@ -152,8 +152,9 @@ class CitationsCard extends StatelessWidget {
     final lang = Localizations.localeOf(context).languageCode;
     String role(String name) => methods.roles[name] ?? defaultCitationRole(name, lang);
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: t.accentSoft, borderRadius: BorderRadius.circular(14), border: Border.all(color: t.accentSoftBorder)),
+      // White, like the cards of the other steps.
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+      decoration: BoxDecoration(color: t.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: t.border)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           const StepBadge('8c', size: 26),

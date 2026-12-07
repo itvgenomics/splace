@@ -45,17 +45,13 @@ class _FeatureTypesPanelState extends State<FeatureTypesPanel> {
         };
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      TonePanel(
-        tone: PanelTone.info,
-        child: Row(children: [
-          const Icon(FA.wandMagicSparkles, size: 13),
-          const SizedBox(width: 8),
+      // The SynGenes line in the style of the other citations (as in 2b).
+      Row(children: [
           Expanded(
-            child: Text.rich(TextSpan(children: [
-              TextSpan(text: '${l10n.standardizedPrefix} '),
-              const WidgetSpan(alignment: PlaceholderAlignment.middle, child: CitationRef('SynGenes', pill: true, fontSize: 12)),
-              TextSpan(text: ' · ${cat.organelle == OrganelleType.cp ? l10n.organelleChloro : l10n.organelleMito}'),
-            ])),
+            child: Text.rich(TextSpan(
+              style: TextStyle(fontSize: 13, color: t.textMuted, height: 1.6),
+              children: citationSpans('${l10n.standardizedPrefix} [[SynGenes]] · ${cat.organelle == OrganelleType.cp ? l10n.organelleChloro : l10n.organelleMito}'),
+            )),
           ),
           // Names still to review: the review button. Reviewed (or all
           // recognized): a check, and the review can be reopened.
@@ -81,7 +77,6 @@ class _FeatureTypesPanelState extends State<FeatureTypesPanel> {
             ],
           ],
         ]),
-      ),
       const SizedBox(height: 14),
       Wrap(spacing: 12, runSpacing: 12, children: [
         for (final type in markerFeatureTypes)

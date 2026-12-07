@@ -169,7 +169,7 @@ class _HitCardState extends State<_HitCard> {
     final h = widget.hit;
     if (_open) _ensure();
     final cover = widget.query.isEmpty || h.qTo == 0 ? null : 100 * (h.qTo - h.qFrom + 1) / widget.query.length;
-    String num(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+    String num(double v) => v.toStringAsFixed(2);
     final facts = [
       '${l10n.idAlnIdentity} ${num(h.identity)} %',
       if (cover != null) '${l10n.idAlnCoverage} ${num(cover)} %',

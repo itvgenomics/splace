@@ -1,31 +1,16 @@
 LOCUS       PV818392               16547 bp    DNA     circular VRT 14-JUL-2025
-DEFINITION  Trachinotus goodei mitochondrion, complete genome.
+DEFINITION  PV818392 Fish mitochondrion genome.
 ACCESSION   PV818392
 VERSION     PV818392.1
 KEYWORDS    .
-SOURCE      mitochondrion Trachinotus goodei (palometa)
-  ORGANISM  Trachinotus goodei
-            Eukaryota; Metazoa; Chordata; Craniata; Vertebrata; Euteleostomi;
-            Actinopterygii; Neopterygii; Teleostei; Neoteleostei;
-            Acanthomorphata; Carangaria; Carangiformes; Carangidae;
-            Trachinotus.
-REFERENCE   1  (bases 1 to 16547)
-  AUTHORS   Rabelo,L.
-  TITLE     Direct Submission
-  JOURNAL   Submitted (20-JUN-2025) Laboratorio de Evolucao (LEVO),
-            Universidade Federal do Para, Alameda Leandro Ribeiro, Braganca
-            68600000, Brazil
-COMMENT     ##Assembly-Data-START##
-            Assembly Method       :: NOVOPlasty v. 4.3.5
-            Coverage              :: 542.14x
-            Sequencing Technology :: Illumina
-            ##Assembly-Data-END##
+SOURCE      .
+  ORGANISM  .
+            .
 FEATURES             Location/Qualifiers
      source          1..16547
-                     /organism="Trachinotus goodei"
+                     /organism="Fish"
                      /organelle="mitochondrion"
                      /mol_type="genomic DNA"
-                     /db_xref="taxon:173333"
      tRNA            1..68
                      /product="tRNA-Phe"
      rRNA            69..1019
@@ -556,4 +541,3 @@ ORIGIN
     16441 ctcctaagat ctctaatact cctgtaaacc ccccggaaac aggaaaactc ctagaagctt
     16501 tttttctcaa aaatgtgcct tatttataat attataatat tgcatat
 //
-

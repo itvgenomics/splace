@@ -116,6 +116,7 @@ void main() {
     await tester.runAsync(() => c.alignAll());
     c.closeModal();
     await r.settle();
+    await r.reveal(label('Yes, set up trimming'), alignment: 0.5);
     await r.dismiss('Yes, set up trimming', frameName: 'trim_prompt');
     // A project made of FASTA files trims column by column unless asked to
     // keep the reading frame.
@@ -133,7 +134,7 @@ void main() {
     c.closeModal();
     await r.settle();
     say('aligned: ${[for (final l in c.loci.values) '${l.name} ${l.aligned?.length} seqs ${l.aligned?.firstOrNull?.length} → ${l.trimmed?.firstOrNull?.length} bp frame ${l.frame}'].join('; ')}');
-    await r.reveal(label('Alignment Results'), alignment: 0.05);
+    await r.reveal(label('Alignment Results'), alignment: 0.05, last: true);
     await r.frame('aligned');
 
     // 4. Saturation by codon position.

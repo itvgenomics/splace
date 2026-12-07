@@ -6,10 +6,24 @@ extension TrimmingSteps on ProjectController {
   /// Trims every aligned marker: trimAl for nucleotide and amino-acid
   /// alignments, ClipKIT (on the protein, then back-translated) for
   /// codon-aware ones. Unchanged markers come from the cache.
-  Future<void> trimAll() async {
+  /// Trims the aligned markers, four at a time. Unchanged ones come from
+  /// the cache, unless [replace]: then every one is trimmed again.
+  Future<void> trimAll({bool replace = false}) async {
     if (!_namesOk('Trimming')) return;
     final items = loci.values.where((l) => l.included && l.aligned != null).toList();
     final modal = TaskModal(ModalKind.trimming, seqMode.name)..total = items.length;
+    // Who each command trims, shown in the modal.
+    String command(LocusState l) => trimmedByClipkit(l)
+        ? 'ClipKIT $clipkitMode${codonTrimmed(l) ? ' --codon' : ''}'
+        : 'trimAl ${trimal.label}${trimmedByBacktrans(l) ? ' -backtrans' : ''}';
+    final groups = <(bool, String), List<String>>{};
+    for (final l in items) {
+      groups.putIfAbsent((codonTrimmed(l), command(l)), () => []).add(l.name);
+    }
+    modal.groups = [
+      for (final e in groups.entries.toList()..sort((a, b) => (a.key.$1 ? 0 : 1).compareTo(b.key.$1 ? 0 : 1)))
+        (coding: e.key.$1, command: e.key.$2, names: e.value),
+    ];
     for (final l in items) {
       modal.items[l.name] = ModalItem();
     }
@@ -23,7 +37,7 @@ extension TrimmingSteps on ProjectController {
       for (final l in items) {
         final key = _trimKey(l);
         final t = _trimCache[l.name];
-        if (key != null && t != null && t.key == key && l.trimmed != null) {
+        if (!replace && key != null && t != null && t.key == key && l.trimmed != null) {
           cached++;
           _item(l.name, progress: 1, state: ItemState.cached, note: '${t.method} · ${l.trimmed!.first.length} ${l.isProtein ? 'aa' : 'bp'}');
           _progress(++finished, items.length);
@@ -31,7 +45,14 @@ extension TrimmingSteps on ProjectController {
           todo.add(l);
         }
       }
-      await _pool(todo, math.max(1, Platform.numberOfProcessors - 2), cancel, (l) async {
+      if (replace) {
+        log('Replacing the existing trimming: every marker is trimmed again');
+        // The matrix was built from the old trimming.
+        matrix = null;
+        overview = null;
+      }
+      // Four at a time, so a long list does not start every trimAl at once.
+      await _pool(todo, math.min(4, math.max(1, Platform.numberOfProcessors - 2)), cancel, (l) async {
         l.trimStatus = StepStatus.running;
         final clip = trimmedByClipkit(l), codon = codonTrimmed(l);
         _item(l.name,
@@ -66,6 +87,7 @@ extension TrimmingSteps on ProjectController {
         _progress(++finished, items.length);
       }, label: (l) => l.name, reportProgress: false);
       final ok = items.where((l) => l.trimStatus == StepStatus.done).length;
+      if (ok > 0) _trimParamsUsed = _trimParams;
       final removed = items
           .where((l) => l.trimStatus == StepStatus.done && l.trimmed != null && l.aligned != null)
           .fold<int>(0, (a, l) => a + l.aligned!.first.length - l.trimmed!.first.length);
@@ -122,7 +144,10 @@ extension TrimmingSteps on ProjectController {
     final name = sanitizeTaxonName(l.name);
     final input = p.join(dir('02_aligned'), '${name}_aligned.fasta');
     final output = p.join(dir('03_trimmed'), '${name}_trimmed.fasta');
-    await File(input).writeAsString(writeFasta(l.aligned!));
+    // A protein alignment: stops as X for trimAl (see _trimBacktrans).
+    final stops = l.isProtein ? l.aligned!.fold<int>(0, (a, r) => a + '*'.allMatches(r.sequence).length) : 0;
+    await File(input).writeAsString(writeFasta(stops == 0 ? l.aligned! : [for (final r in l.aligned!) SeqRecord(r.header, r.sequence.replaceAll('*', 'X'))]));
+    if (stops > 0) log('${l.name}: $stops stop(s) (*) given to trimAl as X', source: 'trimAl', level: LogLevel.warn);
     l.trimmedFrameLost = false;
     stage(0.1, 'trimAl ${trimal.label}');
     // -colnumbering: the kept columns, to map the trimmed alignment back to
@@ -133,7 +158,7 @@ extension TrimmingSteps on ProjectController {
         0.85,
         stage,
         () => runTool(tool, [...trimal.args(input, output), '-colnumbering'],
-            workingDirectory: dir('03_trimmed'), captureStdout: true, cancel: cancel, onLog: (m) => log(m, source: 'trimAl ${l.name}')));
+            workingDirectory: dir('03_trimmed'), captureStdout: true, cancel: cancel, onLog: _toolLog('trimAl ${l.name}')));
     if (!out.ok) throw StateError('trimAl exit code ${out.exitCode}');
     stage(0.9, 'reading the trimmed alignment');
     final kept = parseTrimalColumnMap(out.stdout);
@@ -171,7 +196,7 @@ extension TrimmingSteps on ProjectController {
     final table = codonTable(geneticCode);
     final ids = [for (var i = 0; i < aln.length; i++) 'S${i + 1}'];
     final prot = <SeqRecord>[], cds = <SeqRecord>[];
-    var masked = 0;
+    var masked = 0, stops = 0;
     for (final (i, r) in aln.indexed) {
       final pb = StringBuffer(), cb = StringBuffer();
       for (var k = 0; k < codons; k++) {
@@ -184,7 +209,11 @@ extension TrimmingSteps on ProjectController {
           cb.write('NNN');
           masked++;
         } else {
-          final aa = table[codon] ?? 'X';
+          // trimAl for Windows never ends on a '*' (it prints an error for
+          // each one, forever): stops go in as X; their codon stays.
+          final aa0 = table[codon] ?? 'X';
+          final aa = aa0 == '*' ? 'X' : aa0;
+          if (aa0 == '*') stops++;
           pb.write(aa);
           cb.write(codon);
         }
@@ -198,6 +227,7 @@ extension TrimmingSteps on ProjectController {
     final output = p.join(work, '${name}_trimmed.fasta');
     await File(protIn).writeAsString(writeFasta(prot));
     await File(cdsIn).writeAsString(writeFasta(cds));
+    if (stops > 0) log('${l.name}: $stops stop codon(s) given to trimAl as X', source: 'trimAl', level: LogLevel.warn);
     if (masked > 0 || frame > 0 || frame + 3 * codons < length) {
       log('${l.name}: ${masked > 0 ? '$masked codon(s) broken by gaps (frameshifts) given to trimAl as X/NNN' : ''}'
           '${masked > 0 && (frame > 0 || frame + 3 * codons < length) ? '; ' : ''}'
@@ -212,7 +242,7 @@ extension TrimmingSteps on ProjectController {
         0.45,
         stage,
         () => runTool(tool, [...trimal.args(protIn, protOut), '-colnumbering'],
-            workingDirectory: work, captureStdout: true, cancel: cancel, onLog: (m) => log(m, source: 'trimAl ${l.name}')));
+            workingDirectory: work, captureStdout: true, cancel: cancel, onLog: _toolLog('trimAl ${l.name}')));
     if (!map.ok) throw StateError(map.cancelled ? 'cancelled' : 'trimAl exit code ${map.exitCode}');
     final kept = parseTrimalColumnMap(map.stdout);
     // The codon alignment.
@@ -222,7 +252,7 @@ extension TrimmingSteps on ProjectController {
         0.88,
         stage,
         () => runTool(tool, [...trimal.args(protIn, output, backtranslateFrom: cdsIn), '-ignorestopcodon'],
-            workingDirectory: work, cancel: cancel, onLog: (m) => log(m, source: 'trimAl ${l.name}')));
+            workingDirectory: work, cancel: cancel, onLog: _toolLog('trimAl ${l.name}')));
     if (!out.ok || !File(output).existsSync()) throw StateError(out.cancelled ? 'cancelled' : 'trimAl -backtrans exit code ${out.exitCode}');
     stage(0.92, 'reading the trimmed alignment');
     final byId = {for (final r in parseFasta(await File(output).readAsString())) r.header.split(RegExp(r'\s')).first: r.sequence};
@@ -268,7 +298,7 @@ extension TrimmingSteps on ProjectController {
         0.85,
         stage,
         () => runTool(clip, [input, '-o', output, '-m', clipkitMode, if (codon) '--codon', '-l'],
-            workingDirectory: trimmedDir, cancel: cancel, onLog: (m) => log(m, source: 'ClipKIT ${l.name}')));
+            workingDirectory: trimmedDir, cancel: cancel, onLog: _toolLog('ClipKIT ${l.name}')));
     if (!out.ok || !File(output).existsSync()) throw StateError(out.cancelled ? 'cancelled' : 'ClipKIT exit code ${out.exitCode}');
     stage(0.9, 'reading the trimmed alignment');
     final trimmed = parseFasta(await File(output).readAsString());
@@ -286,5 +316,21 @@ extension TrimmingSteps on ProjectController {
     log(codon
         ? '${l.name}: ClipKIT --codon kept ${trimmed.first.length ~/ 3}/${(end - frame) ~/ 3} codons'
         : '${l.name}: ClipKIT kept ${trimmed.first.length}/$length columns', source: 'ClipKIT');
+  }
+
+  /// The lines of a tool for the log, at most 40 per run: a tool that
+  /// repeats an error thousands of times must not flood the log (each line
+  /// redraws it). Later lines are counted, and the count logged every
+  /// 5000 (and when the run ends with the next line it prints).
+  void Function(String) _toolLog(String source) {
+    var n = 0;
+    return (m) {
+      n++;
+      if (n <= 40) {
+        log(m, source: source);
+      } else if (n == 41 || n % 5000 == 0) {
+        log('… ${n - 40} more line(s) from this run not shown', source: source, level: LogLevel.warn);
+      }
+    };
   }
 }

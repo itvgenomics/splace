@@ -200,11 +200,14 @@ Get the package for your system from the [Releases page](https://github.com/itvg
 | System | File | How to run |
 | :--- | :--- | :--- |
 | Windows 10/11 (x64) | `SPLACE-<version>-windows-x64.exe` | Portable program, no installation: double-click it. The first start unpacks SPLACE once to `%LOCALAPPDATA%\SPLACE`, later starts are immediate. |
+| Windows 10/11 (x64) | `SPLACE-<version>-windows-x64-setup.exe` | Installer: adds SPLACE to the Start menu and opens `.splc` project files with a double-click. |
 | Linux (Debian, Ubuntu…) | `splace_<version>_amd64.deb` | `sudo apt install ./splace_<version>_amd64.deb`, then open **SPLACE** from the applications menu or run `splace`. |
 | Linux (any distribution) | `SPLACE-<version>-x86_64.AppImage` | `chmod +x SPLACE-*.AppImage` and run it. Nothing is installed. |
 | macOS 12+ (Apple silicon and Intel) | `SPLACE-<version>-macos-universal.dmg` | Open the disk image and drag **SPLACE** to *Applications*. The first time, right-click the app and choose **Open** (the app is not notarized). |
 
-Results are written to `Documents/SPLACE/projects/<date-time>/` (`01_loci`, `02_aligned`, `03_trimmed`, `04_saturation`, `05_matrix`, `06_trees`; each tree run has its own folder, with a `delimitation/` subfolder when species were delimited on it). Preferences (language, theme, NCBI API key, tool paths) are kept in `Documents/SPLACE/settings.json`.
+The programs are not code-signed: if Windows SmartScreen warns, choose *More info → Run anyway* (see *Windows Security and Digital Signature* above). Each release also lists the SHA-256 sum of every file (`SHA256SUMS.txt`).
+
+Results are written to `Documents/SPLACE/projects/<date-time>/` (`01_loci`, `02_aligned`, `03_trimmed`, `04_saturation`, `05_matrix`, `06_trees`; each tree run has its own folder, with a `delimitation/` subfolder when species were delimited on it). Preferences (language, theme, NCBI API key, tool paths) are kept in `Documents/SPLACE/settings.json`. This working folder is deleted when you leave the project (**New project**, **Open project** or closing the window), so the projects folder does not grow with every analysis: **save the project** (`.splc`, which carries every file of the folder) to keep it. An unsaved project left by a crash keeps its folder, and SPLACE offers to recover it at the next start.
 
 <details open>
 <summary>Welcome screen and interface overview</summary>
@@ -217,7 +220,7 @@ The welcome screen summarizes the eight steps of the workflow and the published 
 
 ### Interface overview
 
-- **Top bar**: menu button (shows or hides the step navigator), language selector, **NCBI API key** (key icon), **external tools** (wrench), **display settings** (sliders), **activity log**, help, **Open project** (folder, Ctrl+O), **Save project** (disk, Ctrl+S; Ctrl+Shift+S saves as another file), **New project** (+: starts a new analysis in a new folder without closing the app; the previous project stays in its folder) and the GitHub repository.
+- **Top bar**: menu button (shows or hides the step navigator), language selector, **NCBI API key** (key icon), **external tools** (wrench), **display settings** (sliders), **activity log**, help, **Open project** (folder, Ctrl+O), **Save project** (disk, Ctrl+S; Ctrl+Shift+S saves as another file), **New project** (+: starts a new analysis in a new folder without closing the app; the working folder of the previous project is deleted, so save it first to keep it) and the GitHub repository.
 - **Step navigator** (left): the steps of the workflow with the global progress bar. Each step lists its parts (`1a`, `1b`…); completed steps and parts get a check mark, and steps that still need data from previous steps are locked. Clicking a step or part scrolls the page to it.
 - **Workspace** (centre): one scrolling page with a card for each step, revealed as the analysis advances.
 - **Status bar** (bottom): version, licence and authors, plus live CPU, RAM, disk and network use.
@@ -235,6 +238,9 @@ on the file: on Windows SPLACE registers `.splc` for your user when it
 starts; the Linux packages register it too) unpacks it into a new
 project folder and puts every step back as it was saved, so nothing has to
 be run again: change a parameter and only what depends on it runs again.
+The working folder of a project is deleted when you leave it (a new
+project, another one opened, the window closed): the `.splc` file is what
+keeps the analysis.
 The title bar of the window shows the project file (full path) and whether
 it is saved or has unsaved changes (●).
 
@@ -269,11 +275,11 @@ Data can come from four sources, and sources can be combined in the same project
 - **1c Use local GenBank files**: opens `.gb`/`.gbk` files or whole folders.
 - **1d Use local FASTA files**: opens your own FASTA files (for example, target-capture loci). SPLACE then opens the **Sample and marker** dialog, where you click the parts of the header that name the sample and the marker (or use the file name, `[gene=…]` tags or a regular expression). It recognizes the common layouts (one file per sample with one sequence per locus, one file per locus, or both names in the header), standardizes sample names and writes one FASTA file per marker with identical sample names, ready to align and concatenate.
 
-**Example data.** Each option of step 1 has its own **Example** button: **1b** fills in example accessions, **1c** loads the GenBank files bundled in [`GUI/assets/examples/genbank`](GUI/assets/examples/genbank), and **1d** has two, **Loci example** ([`loci`](GUI/assets/examples/loci)) and **Barcoding example** ([`barcoding`](GUI/assets/examples/barcoding), loaded with *These sequences are DNA barcodes* on). The files are copied to `Documents/SPLACE/examples/`; a button is disabled while its folder is empty, and files added to these folders are bundled the next time the app is built. What each button's tooltip says is edited in [`GUI/assets/examples/tooltips.json`](GUI/assets/examples/tooltips.json), one text per language, in HTML (`<b>`, `<i>`, `<u>`, `<br>`).
+**Example data.** Each option of step 1 has its own **Example** button: **1b** fills in example accessions, **1c** loads the GenBank files bundled in [`GUI/assets/examples/genbank`](GUI/assets/examples/genbank), and **1d** has three, **Loci example** ([`loci`](GUI/assets/examples/loci)), **Barcoding example** ([`barcoding`](GUI/assets/examples/barcoding): COI of Carangidae) and **Plant barcoding example** ([`barcoding_plants`](GUI/assets/examples/barcoding_plants): rbcL of Fabaceae), the last two loaded with *These sequences are DNA barcodes* on. The files are copied to `Documents/SPLACE/examples/`; a button is disabled while its folder is empty, and files added to these folders are bundled the next time the app is built. What each button's tooltip says is edited in [`GUI/assets/examples/tooltips.json`](GUI/assets/examples/tooltips.json), one text per language, in HTML (`<b>`, `<i>`, `<u>`, `<br>`).
 
 ![Load data - genomes](GUI/screenshots/01a_load_genomes.png)
 
-**Individual markers.** When there are no genomes for a group, switch from *Genomes* to *Individual markers* and choose the markers (12S, 16S, COI, CYTB, ND1…). Each marker is searched with every synonym of the gene in [SynGenes](https://github.com/luanrabelo/SynGenes), and the records are joined by species: one sample per species, with missing markers filled as missing data. **BOLD Systems**: for COI and the plant barcodes of the chloroplast (rbcL, matK, rpoB, rpoC1, ycf1), *Also search BOLD Systems* adds the public records of [BOLD](https://portal.boldsystems.org) (v5 portal API) for the same taxon, at any rank (species, genus, family…), and for the synonyms BOLD knows. The review list shows where each record came from: **NCBI**, **BOLD** (with the country and the BIN) or **NCBI + BOLD** when BOLD mirrors a GenBank record, which is then imported once, from GenBank. Records BOLD files under a synonym of the species searched take the accepted name. BOLD-only records are written as GenBank files (`00_ncbi/bold/`) with the voucher, the locality when BOLD has it (`/geo_loc_name` "Colombia: Meta, San Juan de Arama", `/lat_lon`, the site and elevation in a note), the BIN and a partial CDS in the reading frame found under the genetic code of the lineage, and BOLD is cited in the methods text.
+**Individual markers.** When there are no genomes for a group, switch from *Genomes* to *Individual markers* and choose the markers (12S, 16S, COI, CYTB, ND1…). Each marker is searched with every synonym of the gene in [SynGenes](https://github.com/luanrabelo/SynGenes), and the records are joined by species: one sample per species, with missing markers filled as missing data. **BOLD Systems**: for COI and the plant barcodes of the chloroplast (rbcL, matK, rpoB, rpoC1, ycf1), *Also search BOLD Systems* adds the public records of [BOLD](https://portal.boldsystems.org) (v5 portal API) for the same taxon, at any rank (species, genus, family…), and for the synonyms BOLD knows. The gene names and synonyms come from SynGenes, which the app asks you to cite when you use these data. The review list shows where each record came from: **NCBI**, **BOLD** (with the country and the BIN) or **NCBI + BOLD** when BOLD mirrors a GenBank record, which is then imported once, from GenBank. Records BOLD files under a synonym of the species searched take the accepted name. BOLD-only records are written as GenBank files (`00_ncbi/bold/`) with the voucher, the locality when BOLD has it (`/geo_loc_name` "Colombia: Meta, San Juan de Arama", `/lat_lon`, the site and elevation in a note), the BIN and a partial CDS in the reading frame found under the genetic code of the lineage, and BOLD is cited in the methods text.
 
 ![Load data - individual markers](GUI/screenshots/01b_load_markers.png)
 
@@ -296,7 +302,7 @@ Downloads show their progress in a window that can be cancelled; downloaded reco
 
 ### Step 2: Loaded Records
 
-- **2a Species identification** (optional): compares a barcode gene (COI, 16S…) of each genome with GenBank (BLAST) and BOLD to find misidentified records, and lets you choose the name to keep for each genome. **Search parameters**: for GenBank, the BLAST database (`core_nt`, `nt`, RefSeq RNA), the program (`megablast` or the more sensitive `blastn`), e-value, word size, number of results, an Entrez query to restrict the search (e.g. `Bufonidae[Organism]`) and the minimum coverage; for BOLD, the ID engine database (`public.tax-derep`, `species`, `all.tax-derep`, `all.animal-alt` for COI; `public.plants` for rbcL and matK; `public.fungi` for ITS), minimum identity, minimum overlap and number of hits. They are saved with the settings; answers are cached per parameter set. **Alignments**: each candidate (and each barcode) has a button that shows the query and every hit aligned to it, in blocks of 60 columns with the differences and gaps marked, and the identity, coverage, mismatches, gaps, e-value and bit score; BOLD returns only where a hit aligns, so its sequence is fetched from the BOLD portal and aligned in the app. Synonyms are taken into account: the record's name and the best matches are looked up in the GBIF backbone, and hits filed under a synonym (e.g. *Bufo marinus* or *Chaunus marinus* in BOLD) count for the accepted species (*Rhinella marina*), shown as "also as …"; a record named with a synonym is confirmed by its accepted name, which can be chosen to update it.
+- **2a Species identification** (optional): compares a barcode gene (COI, 16S…) of each genome with GenBank (BLAST) and BOLD to find misidentified records, and lets you choose the name to keep for each genome. **Search parameters**: for GenBank, the BLAST database (`core_nt`, `nt`, RefSeq RNA), the program (`megablast` or the more sensitive `blastn`), e-value, word size, number of results, an Entrez query to restrict the search (e.g. `Bufonidae[Organism]`) and the minimum coverage; for BOLD, the ID engine database (`public.tax-derep`, `species`, `all.tax-derep`, `all.animal-alt` for COI; `public.plants` for rbcL and matK; `public.fungi` for ITS), minimum identity, minimum overlap and number of hits. They are saved with the settings. Every identification queries GenBank and BOLD again (their databases change, so answers are not cached); candidates are listed from the highest identity, with two decimals, and the markers to use are chosen in cards with a checkbox. **Alignments**: each candidate (and each barcode) has a button that shows the query and every hit aligned to it, in blocks of 60 columns with the differences and gaps marked, and the identity, coverage, mismatches, gaps, e-value and bit score; BOLD returns only where a hit aligns, so its sequence is fetched from the BOLD portal and aligned in the app. Synonyms are taken into account: the record's name and the best matches are looked up in the GBIF backbone, and hits filed under a synonym (e.g. *Bufo marinus* or *Chaunus marinus* in BOLD) count for the accepted species (*Rhinella marina*), shown as "also as …"; a record named with a synonym is confirmed by its accepted name, which can be chosen to update it.
 - **2b Taxonomy of the records**: fetches the classification with the [dataFishing](https://github.com/luanrabelo/dataFishing) method from **GBIF**, **NCBI Taxonomy** or **ICMBio SALVE** (Brazilian fauna, with the extinction-risk category). *Skip taxonomy and proceed* continues without it.
 
 ![Taxonomy of the records](GUI/screenshots/02a_records_taxonomy.png)
@@ -354,7 +360,7 @@ A window shows each marker as it is aligned.
 
 ![Alignment progress](GUI/screenshots/05d_alignment_progress.png)
 
-When the alignment finishes, SPLACE asks whether poorly aligned regions should be trimmed, with an animated example of what trimming does.
+When the alignment finishes, SPLACE asks whether poorly aligned regions should be trimmed; the **What is trimming?** button shows an example of what trimming does (five sequences, column by column and by whole codons). The default, trimAl keeping whole codons, is already chosen.
 
 ![Trim prompt](GUI/screenshots/05d_trim_prompt.png)
 
@@ -396,7 +402,7 @@ Each marker is tested for substitution saturation with **PhyKIT** (Steenwyk et a
 - **6a Which alignments to join**: the trimmed alignments (recommended) or the MAFFT output; alignment gaps can be replaced with `?` (missing data).
 - **6b How to split the matrix into partitions**: by locus and codon position (recommended), by locus, by codon position (all loci) or one model for the whole matrix. Codon positions can also be removed here (globally or per locus), following the saturation test. Only the schemes that mean something are offered: with one marker, *by codon position* or *none* (by locus would be a single partition); with markers whose codon positions are unknown, *by locus* or *none*.
 - **6c Which taxa root the tree**: the outgroup(s).
-- **6d Build the matrix**: writes the supermatrix as NEXUS, PHYLIP and FASTA with the partition files for IQ-TREE and RAxML-NG. Samples missing a marker are filled with missing data.
+- **6d Build the matrix**: writes the supermatrix as NEXUS, PHYLIP and FASTA with the partition files for IQ-TREE and RAxML-NG. Samples missing a marker are filled with missing data. A taxa × markers heatmap shows, for each sample, its total length (bp) and how many markers it has, and in each cell the length of the marker with its Ns (X in proteins), other non-ACGT bases (IUPAC codes) and gaps; the same table is saved as `matrix_overview.tsv`.
 
 ![Concatenate and NEXUS](GUI/screenshots/07_concatenate.png)
 
@@ -407,7 +413,7 @@ Each marker is tested for substitution saturation with **PhyKIT** (Steenwyk et a
 
 ### Step 7: Phylogenetic Inference
 
-- **7a IQ-TREE3**: substitution model (`MFP+MERGE` partition model finder by default, or a fixed model), UFBoot2 bootstrap, SH-aLRT test, threads, tree-search settings (independent runs, stopping rule, perturbation strength, seed), `--bnni` and per-gene trees.
+- **7a IQ-TREE3**: substitution model (`MFP+MERGE` partition model finder by default, or a fixed model), UFBoot2 bootstrap, SH-aLRT test, threads, tree-search settings (independent runs, stopping rule, perturbation strength, seed), `--bnni` and per-gene trees (the progress window then shows two stages, the supermatrix tree and the gene trees, and its bar covers both).
 
 ![IQ-TREE settings](GUI/screenshots/08a_iqtree.png)
 

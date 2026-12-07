@@ -118,7 +118,7 @@ class _DelimitationCardState extends State<DelimitationCard> {
         );
 
     final treeCard = card(l10n.delimOnTrees, FA.diagramProject, [
-      Text.rich(TextSpan(style: TextStyle(fontSize: 13, color: t.textMuted, height: 1.5), children: citationSpans(l10n.delimTreesIntro))),
+      Text.rich(TextSpan(style: TextStyle(fontSize: 13, color: t.textMuted, height: 1.5), children: citationSpans(l10n.delimTreesIntro)), textAlign: TextAlign.justify),
       const SizedBox(height: 10),
       missingPanel(ExternalTool.mptp),
       if (_gmyc) missingPanel(ExternalTool.lsd2),
@@ -157,7 +157,7 @@ class _DelimitationCardState extends State<DelimitationCard> {
     ]);
 
     final alignmentCard = card(l10n.delimOnAlignments, FA.alignLeft, [
-      Text.rich(TextSpan(style: TextStyle(fontSize: 13, color: t.textMuted, height: 1.5), children: citationSpans(l10n.delimAlignmentsIntro))),
+      Text.rich(TextSpan(style: TextStyle(fontSize: 13, color: t.textMuted, height: 1.5), children: citationSpans(l10n.delimAlignmentsIntro)), textAlign: TextAlign.justify),
       const SizedBox(height: 10),
       missingPanel(ExternalTool.asap),
       missingPanel(ExternalTool.abgd),
@@ -201,7 +201,7 @@ class _DelimitationCardState extends State<DelimitationCard> {
     ]);
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text.rich(TextSpan(style: TextStyle(fontSize: 13, color: t.textMuted, height: 1.5), children: citationSpans(l10n.delimIntro))),
+      Text.rich(TextSpan(style: TextStyle(fontSize: 13, color: t.textMuted, height: 1.5), children: citationSpans(l10n.delimIntro)), textAlign: TextAlign.justify),
       const SizedBox(height: 12),
       LayoutBuilder(builder: (context, box) {
         if (box.maxWidth < 900) {

@@ -215,8 +215,10 @@ class IqtreeOptions {
   static const rclusterAbove = 50;
 
   /// [partitionCount] partitions in the partition file (0 when none).
-  List<String> args({required String alignment, String? partitions, required String prefix, int partitionCount = 0}) => [
-        '-s', alignment,
+  /// [alignment] null: a mixed matrix, read from its partition file alone
+  /// (one alignment file per data type).
+  List<String> args({required String? alignment, String? partitions, required String prefix, int partitionCount = 0}) => [
+        if (alignment != null) ...['-s', alignment],
         if (partitions != null) ...['-p', partitions],
         '-m', model,
         if (partitions != null && model.contains('MERGE') && partitionCount > rclusterAbove && !extra.contains('rcluster')) ...['--rcluster', '10'],
@@ -344,12 +346,14 @@ class RaxmlOptions {
   /// from it and [model] can be null. With [moose] the model is `DNA`, `AA`
   /// or `auto=<partition file>` and MOOSE selects the models first (the
   /// alignment must then be the PHYLIP file: a `.rba` keeps its models).
-  List<String> allArgs({required String msa, String? model, required String prefix, bool moose = false, String dataType = 'DNA'}) => [
+  /// [dataType] null with MOOSE: a mixed matrix (each partition's type
+  /// comes from its model in the partition file).
+  List<String> allArgs({required String msa, String? model, required String prefix, bool moose = false, String? dataType = 'DNA'}) => [
         '--all',
         if (fast) '--fast',
         '--msa', msa,
         if (model != null) ...['--model', model],
-        if (moose) ...['--data-type', dataType, '--moose-options', 'criterion=${criterion.toLowerCase()}'],
+        if (moose) ...[if (dataType != null) ...['--data-type', dataType], '--moose-options', 'criterion=${criterion.toLowerCase()}'],
         '--prefix', prefix,
         if (startTrees.trim().isNotEmpty) ...['--tree', startTrees.trim()],
         if (needsReplicates) ...['--bs-trees', bootstraps],

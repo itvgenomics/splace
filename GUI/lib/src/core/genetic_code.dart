@@ -34,19 +34,19 @@ const _changes = <int, Map<String, String>>{
 
 /// Names shown in the genetic-code selectors (same list as the HTML app).
 const geneticCodeNames = {
-  1: 'Standard (NCBI 1)',
-  2: 'Vertebrate mitochondrial (NCBI 2)',
-  3: 'Yeast mitochondrial (NCBI 3)',
-  4: 'Mold mitochondrial (NCBI 4)',
-  5: 'Invertebrate mitochondrial (NCBI 5)',
-  6: 'Ciliate nuclear (NCBI 6)',
-  9: 'Echinoderm mitochondrial (NCBI 9)',
-  11: 'Bacterial, archaeal and plant plastid (NCBI 11)',
-  13: 'Ascidian mitochondrial (NCBI 13)',
-  14: 'Alternative flatworm mitochondrial (NCBI 14)',
-  16: 'Chlorophycean mitochondrial (NCBI 16)',
-  21: 'Trematode mitochondrial (NCBI 21)',
-  24: 'Pterobranchia mitochondrial (NCBI 24)',
+  1: '1 · Standard',
+  2: '2 · Vertebrate mitochondrial',
+  3: '3 · Yeast mitochondrial',
+  4: '4 · Mold mitochondrial',
+  5: '5 · Invertebrate mitochondrial',
+  6: '6 · Ciliate nuclear',
+  9: '9 · Echinoderm mitochondrial',
+  11: '11 · Bacterial, archaeal and plant plastid',
+  13: '13 · Ascidian mitochondrial',
+  14: '14 · Alternative flatworm mitochondrial',
+  16: '16 · Chlorophycean mitochondrial',
+  21: '21 · Trematode mitochondrial',
+  24: '24 · Pterobranchia mitochondrial',
 };
 
 final _tables = <int, Map<String, String>>{};
@@ -57,7 +57,9 @@ Map<String, String> codonTable(int code) =>
 
 bool isKnownGeneticCode(int code) => _changes.containsKey(code);
 
-String geneticCodeName(int code) => geneticCodeNames[code] ?? 'NCBI $code';
+/// The name of an NCBI translation table, without its number (the menu
+/// of [geneticCodeNames] shows "2 · Vertebrate mitochondrial").
+String geneticCodeName(int code) => (geneticCodeNames[code] ?? 'NCBI $code').replaceFirst(RegExp(r'^\d+ · '), '');
 
 Set<String> stopCodonsFor(int code) => {
       for (final e in codonTable(code).entries)

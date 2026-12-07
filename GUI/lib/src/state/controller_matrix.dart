@@ -18,6 +18,10 @@ extension MatrixSteps on ProjectController {
 
   bool get proteinData => loci.values.any((l) => l.included && l.isProtein && l.aligned != null);
 
+  /// Amino-acid and DNA alignments together (CDS as amino acids, rRNA as
+  /// DNA): a mixed matrix.
+  bool get mixedData => proteinData && loci.values.any((l) => l.included && !l.isProtein && l.aligned != null);
+
   int get _alignmentsKey => Object.hashAll([
         useTrimmed,
         for (final l in loci.values)
@@ -51,6 +55,39 @@ extension MatrixSteps on ProjectController {
       _notify();
     }
   }
+
+  /// What the matrix depends on besides the alignments: the alignments
+  /// used (trimmed or not), the partitions, exclusions, taxa kept and the
+  /// outgroup.
+  String get _matrixParams {
+    final o = concat;
+    return [
+      useTrimmed,
+      effectiveScheme.name,
+      (o.excludePositions.toList()..sort()).join(','),
+      (o.perLocusExclude.entries.map((e) => '${e.key}:${(e.value.toList()..sort()).join(',')}').toList()..sort()).join(';'),
+      o.minLociPerTaxon,
+      o.missingPolicy.name,
+      o.replaceGapsWithMissing,
+      o.outgroups.join(','),
+    ].join('|');
+  }
+
+  /// The matrix was made with other options: build it again (the trees
+  /// wait).
+  bool get matrixStale =>
+      matrix != null && ((_matrixParamsUsed != null && _matrixParamsUsed != _matrixParams) || !_sameInputs(_matrixInputs, _matrixInputsNow));
+
+  /// The alignment each included marker gives the supermatrix now.
+  Map<String, List<SeqRecord>?> get _matrixInputsNow => {
+        for (final l in loci.values)
+          if (l.included && _aln(l) != null) l.name: _aln(l),
+      };
+
+  /// [used] (what a result was made from) is what there is [now]: the same
+  /// markers, each with the very same alignment.
+  static bool _sameInputs(Map<String, List<SeqRecord>?>? used, Map<String, List<SeqRecord>?> now) =>
+      used == null || (used.length == now.length && used.entries.every((e) => now.containsKey(e.key) && identical(now[e.key], e.value)));
 
   void setConcat(ConcatOptions o) {
     concat = o;
@@ -94,18 +131,23 @@ extension MatrixSteps on ProjectController {
   Future<void> _buildMatrix() => _task(modal: TaskModal(ModalKind.matrix, '')..total = 2, 'Building supermatrix', (_) async {
         final included = loci.values.where((l) => l.included && _aln(l) != null).toList();
         if (included.isEmpty) throw StateError('No alignments available.');
-        final protein = proteinData;
-        if (protein && included.any((l) => !l.isProtein)) {
-          throw StateError('Cannot concatenate protein and DNA alignments together. Re-align all markers in one mode.');
-        }
+        final mixed = mixedData;
+        final protein = proteinData && !mixed;
         final scheme = effectiveScheme;
         if (scheme != concat.scheme) log('Partitions: ${concat.scheme.name} does not apply to these alignments; ${scheme.name} is used');
-        final options = concat.copyWith(dataType: protein ? SeqDataType.protein : SeqDataType.dna, scheme: scheme);
+        if (mixed) {
+          log('Mixed matrix: ${included.where((l) => !l.isProtein).length} DNA marker(s) first, then '
+              '${included.where((l) => l.isProtein).length} amino-acid marker(s); each partition keeps its type '
+              '(IQ-TREE reads one file per type, RAxML-NG one file with a DNA or protein model per partition, MrBayes datatype=mixed)');
+        }
+        final options = concat.copyWith(dataType: mixed ? SeqDataType.mixed : (protein ? SeqDataType.protein : SeqDataType.dna), scheme: scheme);
         final m = await _matrixInIsolate([
           // Loci whose frame was lost in trimming are one partition.
-          for (final l in included) LocusAlignment(l.name, _aln(l)!, coding: codonPositionsUsable(l), frame: _frame(l)),
+          for (final l in included) LocusAlignment(l.name, _aln(l)!, coding: codonPositionsUsable(l), frame: _frame(l), protein: l.isProtein),
         ], options);
         matrix = m;
+        _matrixParamsUsed = _matrixParams;
+        _matrixInputs = _matrixInputsNow;
         _progress(1, 2, 'writing PHYLIP, FASTA, NEXUS and partition files');
         final out = dir('05_matrix');
         final files = {
@@ -121,6 +163,14 @@ extension MatrixSteps on ProjectController {
         await File(files['nexus']!).writeAsString(m.toNexus());
         await File(files['partition']!).writeAsString(m.toPartitionTable());
         await File(files['raxml']!).writeAsString(m.toRaxmlPartitions());
+        // A mixed matrix: IQ-TREE reads one file per type, named in its
+        // partition file (it runs from this folder).
+        if (m.isMixed) {
+          files['phylip_dna'] = p.join(out, 'concatenated_dna.phy');
+          files['phylip_protein'] = p.join(out, 'concatenated_protein.phy');
+          await File(files['phylip_dna']!).writeAsString(m.toPhylipPart(protein: false));
+          await File(files['phylip_protein']!).writeAsString(m.toPhylipPart(protein: true));
+        }
         await File(files['iqtree']!).writeAsString(m.toIqtreePartitions());
         // Bases and gaps of every taxon in every locus (step 7 table).
         files['overview'] = p.join(out, 'matrix_overview.tsv');

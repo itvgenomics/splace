@@ -110,4 +110,24 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(await answer, AppExitResponse.exit);
   });
+
+  test('the folder of a project left is deleted, unless it has an autosave or the user chose it', () async {
+    final docs = p.join(tmp.path, 'Documents', 'SPLACE');
+    Directory folder(String name, {bool autosave = false}) {
+      final d = Directory(p.join(docs, 'projects', name))..createSync(recursive: true);
+      File(p.join(d.path, '01_loci', 'COI.fasta'))
+        ..createSync(recursive: true)
+        ..writeAsStringSync('>a\nACGT\n');
+      if (autosave) File(p.join(d.path, '.splace', 'autosave.json')).createSync(recursive: true);
+      return d;
+    }
+
+    final left = folder('left'), kept = folder('kept', autosave: true), untouched = folder('untouched');
+    final chosen = Directory(p.join(tmp.path, 'elsewhere'))..createSync();
+    expect(markProjectReleased(docs, left.path), isTrue);
+    expect(markProjectReleased(docs, kept.path), isFalse);
+    expect(markProjectReleased(docs, chosen.path), isFalse);
+    expect(await pruneReleasedProjects(docs), 1);
+    expect([left.existsSync(), kept.existsSync(), untouched.existsSync(), chosen.existsSync()], [false, true, true, true]);
+  });
 }

@@ -1,45 +1,16 @@
 LOCUS       NC_022707              16563 bp    DNA     circular VRT 03-APR-2023
-DEFINITION  Trachinotus ovatus mitochondrion, complete genome.
+DEFINITION  NC_022707 Fish mitochondrion genome.
 ACCESSION   NC_022707
 VERSION     NC_022707.1
-DBLINK      BioProject: PRJNA927338
 KEYWORDS    RefSeq.
-SOURCE      mitochondrion Trachinotus ovatus (derbio)
-  ORGANISM  Trachinotus ovatus
-            Eukaryota; Metazoa; Chordata; Craniata; Vertebrata; Euteleostomi;
-            Actinopterygii; Neopterygii; Teleostei; Neoteleostei;
-            Acanthomorphata; Carangaria; Carangiformes; Carangidae;
-            Trachinotus.
-REFERENCE   1  (bases 1 to 16563)
-  AUTHORS   Xie,Z., Li,S., Yao,M., Lu,D., Li,Z., Meng,Z., Zhang,Y. and Lin,H.
-  TITLE     The complete mitochondrial genome of the Trachinotus ovatus
-            (Teleostei, Carangidae)
-  JOURNAL   Mitochondrial DNA (2013) In press
-   PUBMED   24090004
-  REMARK    Publication Status: Available-Online prior to print
-REFERENCE   2  (bases 1 to 16563)
-  CONSRTM   NCBI Genome Project
-  TITLE     Direct Submission
-  JOURNAL   Submitted (01-NOV-2013) National Center for Biotechnology
-            Information, NIH, Bethesda, MD 20894, USA
-REFERENCE   3  (bases 1 to 16563)
-  AUTHORS   Xie,Z.Z., Li,S.S., Yao,M., Lu,D.D., Meng,Z.Z., Zhang,Y. and
-            Lin,H.H.
-  TITLE     Direct Submission
-  JOURNAL   Submitted (05-JUL-2013) State Key Laboratory of Biocontrol,
-            Institute of Aquatic Economic Animals, and the Guangdong Province
-            Key Laboratory for Aquatic Economic Animals, Sun Yat-Sen
-            University, No. 135, Xingang Road(West), HaiZhu District,
-            Guangzhou, Guangdong 510275, P.R. China
-COMMENT     REVIEWED REFSEQ: This record has been curated by NCBI staff. The
-            reference sequence is identical to KF356397.
-            COMPLETENESS: full length.
+SOURCE      .
+  ORGANISM  .
+            .
 FEATURES             Location/Qualifiers
      source          1..16563
-                     /organism="Trachinotus ovatus"
+                     /organism="Fish"
                      /organelle="mitochondrion"
                      /mol_type="genomic DNA"
-                     /db_xref="taxon:173339"
      gene            1..68
                      /gene="trnF(GAA)"
                      /db_xref="GeneID:17427924"
@@ -711,4 +682,3 @@ ORIGIN
     16501 aacccctaga agcttttttc ctcaaaaaat gtgccttatt tataatatta taatattaca
     16561 tat
 //
-

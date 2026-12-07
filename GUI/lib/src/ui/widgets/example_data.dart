@@ -50,6 +50,16 @@ Future<Map<ExampleKind, List<String>>> listExampleAssets() async {
 Future<int> loadExample(ProjectController c, ExampleKind kind, List<String> assets, {Future<void> Function(List<String> paths)? reviewGenBank}) async {
   if (assets.isEmpty) return 0;
   final dir = Directory(p.join(c.documentsDir, 'examples', kind.folder))..createSync(recursive: true);
+  // Copies of an earlier version of the examples go, so the folder holds
+  // exactly the files loaded.
+  final names = {for (final a in assets) p.basename(a)};
+  for (final f in dir.listSync().whereType<File>()) {
+    if (kind.extensions.contains(p.extension(f.path).toLowerCase()) && !names.contains(p.basename(f.path))) {
+      try {
+        f.deleteSync();
+      } catch (_) {}
+    }
+  }
   final paths = <String>[];
   for (final a in assets) {
     final data = await rootBundle.load(a);

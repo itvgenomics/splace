@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import 'kit.dart' show RightDragScroll;
 
 /// Rows × columns of a marker heatmap. `values[row][col]` is the length
 /// (bp) of the marker in that sample, or null when absent.
@@ -15,7 +16,18 @@ class HeatmapData {
     required this.cols,
     required this.values,
     required this.colActive,
+    this.statHeaders = const [],
+    this.rowStats = const [],
+    this.cellNotes,
   });
+
+  /// Summary columns beside the sample names (frozen with them): their
+  /// headers, and the values of each row.
+  final List<String> statHeaders;
+  final List<List<String>> rowStats;
+
+  /// A second line in each cell of the length map (under the length).
+  final List<List<String?>>? cellNotes;
 
   final List<String> rows;
   final List<bool> rowItalic;
@@ -25,15 +37,19 @@ class HeatmapData {
   final List<bool> colActive;
 
   /// Identity for repaint checks.
-  late final String signature = '${rows.length}x${cols.length}:${colActive.map((a) => a ? 1 : 0).join()}:${cols.join('|')}';
+  late final String signature =
+      '${rows.length}x${cols.length}:${colActive.map((a) => a ? 1 : 0).join()}:${cols.join('|')}';
 
   /// Samples carrying each marker.
   late final List<int> colPresent = [
-    for (var c = 0; c < cols.length; c++) values.where((r) => r[c] != null).length,
+    for (var c = 0; c < cols.length; c++)
+      values.where((r) => r[c] != null).length,
   ];
 
   /// Markers present in each sample.
-  late final List<int> rowPresent = [for (final r in values) r.where((v) => v != null).length];
+  late final List<int> rowPresent = [
+    for (final r in values) r.where((v) => v != null).length,
+  ];
 }
 
 enum HeatmapMode {
@@ -49,7 +65,13 @@ enum HeatmapMode {
 /// labels. The hovered row and column are highlighted and described in the
 /// bar above; clicking a marker name toggles it.
 class GeneHeatmap extends StatefulWidget {
-  const GeneHeatmap({super.key, required this.data, this.mode = HeatmapMode.presence, this.onToggleColumn, this.hint = ' '});
+  const GeneHeatmap({
+    super.key,
+    required this.data,
+    this.mode = HeatmapMode.presence,
+    this.onToggleColumn,
+    this.hint = ' ',
+  });
 
   final HeatmapData data;
 
@@ -60,8 +82,25 @@ class GeneHeatmap extends StatefulWidget {
 
   static const present = SplacePalette.blue600;
   static const absent = SplacePalette.red500;
-  static const lengthLow = Color(0xFFEEF0FB);
-  static const lengthHigh = Color(0xFF323795);
+
+  /// Length scale in the app's data palette (light sky to dark blue).
+  static const lengthStops = [
+    SplacePalette.sky100,
+    SplacePalette.sky300,
+    SplacePalette.sky500,
+    SplacePalette.blue600,
+    SplacePalette.blue900,
+  ];
+
+  /// Colour of [k] (0–1) on [lengthStops].
+  /// Width of each summary column ([HeatmapData.statHeaders]).
+  static const statWidth = 78.0;
+
+  static Color lengthColor(double k) {
+    final x = k.clamp(0.0, 1.0) * (lengthStops.length - 1);
+    final i = math.min(x.floor(), lengthStops.length - 2);
+    return Color.lerp(lengthStops[i], lengthStops[i + 1], x - i)!;
+  }
 
   @override
   State<GeneHeatmap> createState() => _GeneHeatmapState();
@@ -84,7 +123,9 @@ class _GeneHeatmapState extends State<GeneHeatmap> {
   }
 
   static void _follow(ScrollController from, ScrollController to) {
-    if (to.hasClients && to.offset != from.offset) to.jumpTo(from.offset.clamp(0, to.position.maxScrollExtent));
+    if (to.hasClients && to.offset != from.offset) {
+      to.jumpTo(from.offset.clamp(0, to.position.maxScrollExtent));
+    }
   }
 
   @override
@@ -99,20 +140,34 @@ class _GeneHeatmapState extends State<GeneHeatmap> {
   double _labelWidth(HeatmapData d) {
     var longest = 0;
     for (var i = 0; i < d.rows.length; i++) {
-      longest = math.max(longest, d.rows[i].length + (d.rowDetail[i]?.length ?? 0) + 3);
+      longest = math.max(
+        longest,
+        d.rows[i].length + (d.rowDetail[i]?.length ?? 0) + 3,
+      );
     }
-    return (longest * 7.2 + 24).clamp(160, 380);
+    return (longest * 7.2 + 24).clamp(160, 380).toDouble() + d.statHeaders.length * GeneHeatmap.statWidth;
   }
 
   /// Mouse wheel over the frozen labels scrolls the grid.
-  void _wheel(PointerSignalEvent e, ScrollController c, {required bool vertical}) {
+  void _wheel(
+    PointerSignalEvent e,
+    ScrollController c, {
+    required bool vertical,
+  }) {
     if (e is! PointerScrollEvent || !c.hasClients) return;
-    final delta = vertical ? e.scrollDelta.dy : (e.scrollDelta.dx != 0 ? e.scrollDelta.dx : e.scrollDelta.dy);
+    final delta = vertical
+        ? e.scrollDelta.dy
+        : (e.scrollDelta.dx != 0 ? e.scrollDelta.dx : e.scrollDelta.dy);
     c.jumpTo((c.offset + delta).clamp(0, c.position.maxScrollExtent));
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) => _build(context, box.maxWidth));
+  Widget build(BuildContext context) => ScrollConfiguration(
+    // Only the grid's own scrollbars: on desktop the header (marker names)
+    // and the sample names, which scroll with the grid, would get one each.
+    behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+    child: LayoutBuilder(builder: (context, box) => _build(context, box.maxWidth)),
+  );
 
   Widget _build(BuildContext context, double width) {
     final d = widget.data;
@@ -122,175 +177,304 @@ class _GeneHeatmapState extends State<GeneHeatmap> {
     // Minimum cell size: square in the presence map, wide enough for
     // "1545" in the length map. Cells then grow to fill the whole width
     // (any screen, ultrawide included) and rows grow a little with them.
-    final small = d.cols.length > 60 ? 20.0 : (d.cols.length > 30 ? 24.0 : 30.0);
-    final minW = length ? 46.0 : small;
+    final small = d.cols.length > 60
+        ? 20.0
+        : (d.cols.length > 30 ? 24.0 : 30.0);
+    final notes = length && d.cellNotes != null;
+    final minW = notes ? 84.0 : (length ? 46.0 : small);
     final room = width - lw - 1 - 14;
     final cw = d.cols.isEmpty ? minW : math.max(minW, room / d.cols.length);
-    final ch = length ? (cw * 0.4).clamp(28.0, 40.0) : (cw * 0.6).clamp(small, 40.0);
+    final ch = notes
+        ? 44.0
+        : length
+        ? (cw * 0.4).clamp(28.0, 40.0)
+        : (cw * 0.6).clamp(small, 40.0);
     final gridSize = Size(cw * d.cols.length, ch * d.rows.length + 4);
-    final maxViewport = math.max(320.0, MediaQuery.sizeOf(context).height * 0.62);
+    final maxViewport = math.max(
+      320.0,
+      MediaQuery.sizeOf(context).height * 0.62,
+    );
     final viewport = math.min(maxViewport, gridSize.height + 14);
 
     String describe((int?, int?) h) {
       final (r, c) = h;
-      if (c != null && r == null) return '${d.cols[c]}: ${d.colPresent[c]} / ${d.rows.length}';
+      if (c != null && r == null) {
+        return '${d.cols[c]}: ${d.colPresent[c]} / ${d.rows.length}';
+      }
       if (r != null && c == null) {
         return '${d.rows[r]}${d.rowDetail[r] == null ? '' : ' (${d.rowDetail[r]})'}: ${d.rowPresent[r]} / ${d.cols.length}';
       }
       if (r != null && c != null) {
         final v = d.values[r][c];
-        return '${d.rows[r]}${d.rowDetail[r] == null ? '' : ' (${d.rowDetail[r]})'} × ${d.cols[c]}: ${v == null ? '—' : '$v bp'}'
+        final note = v == null ? null : d.cellNotes?[r][c];
+        return '${d.rows[r]}${d.rowDetail[r] == null ? '' : ' (${d.rowDetail[r]})'} × ${d.cols[c]}: ${v == null ? '—' : '$v bp${note == null ? '' : ' · $note'}'}'
             '   ·   ${d.cols[c]} ${d.colPresent[c]} / ${d.rows.length}';
       }
       return widget.hint;
     }
 
-    final colors = (text: t.text, muted: t.textFaint, accent: t.accentText, band: t.accentSoft, empty: t.surface3);
+    final colors = (
+      text: t.text,
+      muted: t.textFaint,
+      accent: t.accentText,
+      band: t.accentSoft,
+      empty: t.surface3,
+    );
     int? colAt(double x, ScrollController c) {
       final i = (x + (c.hasClients ? c.offset : 0)) ~/ cw;
       return i >= 0 && i < d.cols.length ? i : null;
     }
 
     return Container(
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: t.border)),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: t.border),
+      ),
       clipBehavior: Clip.antiAlias,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        ValueListenableBuilder<(int?, int?)>(
-          valueListenable: _hover,
-          builder: (context, h, _) => Container(
-            color: t.surface2,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            child: Text(describe(h),
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: h == (null, null) ? t.textMuted : t.text)),
-          ),
-        ),
-        // Frozen header row: corner + marker names.
-        SizedBox(
-          height: headerHeight,
-          child: Row(children: [
-            Container(
-              width: lw,
-              color: t.surface,
-              alignment: Alignment.bottomLeft,
-              padding: const EdgeInsets.fromLTRB(12, 0, 8, 8),
-              child: Text('${d.rows.length} × ${d.cols.length}', style: TextStyle(fontSize: 12, color: t.textMuted)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ValueListenableBuilder<(int?, int?)>(
+            valueListenable: _hover,
+            builder: (context, h, _) => Container(
+              color: t.surface2,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              child: Text(
+                describe(h),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: h == (null, null) ? t.textMuted : t.text,
+                ),
+              ),
             ),
-            const SizedBox(width: 1),
-            Expanded(
-              child: Listener(
-                onPointerSignal: (e) => _wheel(e, _gridH, vertical: false),
-                child: MouseRegion(
-                  onHover: (e) => _hover.value = (null, colAt(e.localPosition.dx, _headH)),
-                  onExit: (_) => _hover.value = (null, null),
-                  cursor: widget.onToggleColumn == null ? MouseCursor.defer : SystemMouseCursors.click,
-                  child: GestureDetector(
-                    onTapUp: (e) {
-                      final c = colAt(e.localPosition.dx, _headH);
-                      if (widget.onToggleColumn != null && c != null) widget.onToggleColumn!(d.cols[c]);
-                    },
-                    child: SingleChildScrollView(
-                      controller: _headH,
-                      scrollDirection: Axis.horizontal,
-                      physics: const NeverScrollableScrollPhysics(),
-                      child: ValueListenableBuilder<(int?, int?)>(
-                        valueListenable: _hover,
-                        builder: (context, h, _) => CustomPaint(
-                          size: Size(gridSize.width + 14, headerHeight),
-                          painter: _HeaderPainter(data: d, cw: cw, hoverCol: h.$2, colors: colors),
+          ),
+          // Frozen header row: corner + marker names.
+          SizedBox(
+            height: headerHeight,
+            child: Row(
+              children: [
+                Container(
+                  width: lw,
+                  color: t.surface,
+                  alignment: Alignment.bottomLeft,
+                  padding: const EdgeInsets.fromLTRB(12, 0, 0, 8),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    Expanded(
+                      child: Text(
+                        '${d.rows.length} × ${d.cols.length}',
+                        style: TextStyle(fontSize: 12, color: t.textMuted),
+                      ),
+                    ),
+                    // The headers of the summary columns.
+                    for (final h in d.statHeaders)
+                      SizedBox(
+                        width: GeneHeatmap.statWidth,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 10),
+                          child: Text(h, textAlign: TextAlign.right, maxLines: 2, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: t.textMuted)),
                         ),
                       ),
-                    ),
-                  ),
+                  ]),
                 ),
-              ),
-            ),
-          ]),
-        ),
-        Divider(height: 1, color: t.border),
-        // Frozen sample names + scrolling grid.
-        SizedBox(
-          height: viewport,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            SizedBox(
-              width: lw,
-              child: Listener(
-                onPointerSignal: (e) => _wheel(e, _gridV, vertical: true),
-                child: MouseRegion(
-                  onHover: (e) {
-                    final r = ((e.localPosition.dy + (_labelV.hasClients ? _labelV.offset : 0)) ~/ ch);
-                    _hover.value = (r >= 0 && r < d.rows.length ? r : null, null);
-                  },
-                  onExit: (_) => _hover.value = (null, null),
-                  child: SingleChildScrollView(
-                    controller: _labelV,
-                    physics: const NeverScrollableScrollPhysics(),
-                    child: ValueListenableBuilder<(int?, int?)>(
-                      valueListenable: _hover,
-                      builder: (context, h, _) => CustomPaint(
-                        size: Size(lw, gridSize.height + 14),
-                        painter: _LabelPainter(data: d, ch: ch, width: lw, hoverRow: h.$1, colors: colors),
+                const SizedBox(width: 1),
+                Expanded(
+                  child: Listener(
+                    onPointerSignal: (e) => _wheel(e, _gridH, vertical: false),
+                    child: MouseRegion(
+                      onHover: (e) => _hover.value = (
+                        null,
+                        colAt(e.localPosition.dx, _headH),
                       ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Container(width: 1, color: t.border),
-            Expanded(
-              child: Scrollbar(
-                controller: _gridV,
-                thumbVisibility: gridSize.height + 14 > viewport + 0.5,
-                child: SingleChildScrollView(
-                  controller: _gridV,
-                  child: Scrollbar(
-                    controller: _gridH,
-                    thumbVisibility: gridSize.width > room + 0.5,
-                    notificationPredicate: (n) => n.depth == 0,
-                    child: SingleChildScrollView(
-                      controller: _gridH,
-                      scrollDirection: Axis.horizontal,
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: 14, bottom: 14),
-                        child: MouseRegion(
-                          onHover: (e) {
-                            final r = e.localPosition.dy ~/ ch, c = e.localPosition.dx ~/ cw;
-                            final hit = r >= 0 && c >= 0 && r < d.rows.length && c < d.cols.length ? (r, c) : (null, null);
-                            if (hit != _hover.value) _hover.value = hit;
-                          },
-                          onExit: (_) => _hover.value = (null, null),
-                          child: Stack(children: [
-                            RepaintBoundary(
-                              child: CustomPaint(size: gridSize, painter: _CellPainter(data: d, mode: widget.mode, cw: cw, ch: ch, empty: t.surface3)),
-                            ),
-                            IgnorePointer(
-                              child: ValueListenableBuilder<(int?, int?)>(
-                                valueListenable: _hover,
-                                builder: (context, h, _) => CustomPaint(size: gridSize, painter: _HoverPainter(hover: h, cw: cw, ch: ch, color: t.text, band: t.accentSoft)),
+                      onExit: (_) => _hover.value = (null, null),
+                      cursor: widget.onToggleColumn == null
+                          ? MouseCursor.defer
+                          : SystemMouseCursors.click,
+                      child: GestureDetector(
+                        onTapUp: (e) {
+                          final c = colAt(e.localPosition.dx, _headH);
+                          if (widget.onToggleColumn != null && c != null) {
+                            widget.onToggleColumn!(d.cols[c]);
+                          }
+                        },
+                        child: SingleChildScrollView(
+                          controller: _headH,
+                          scrollDirection: Axis.horizontal,
+                          physics: const NeverScrollableScrollPhysics(),
+                          child: ValueListenableBuilder<(int?, int?)>(
+                            valueListenable: _hover,
+                            builder: (context, h, _) => CustomPaint(
+                              size: Size(gridSize.width + 14, headerHeight),
+                              painter: _HeaderPainter(
+                                data: d,
+                                cw: cw,
+                                hoverCol: h.$2,
+                                colors: colors,
                               ),
                             ),
-                          ]),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
-          ]),
-        ),
-      ]),
+          ),
+          Divider(height: 1, color: t.border),
+          // Frozen sample names + scrolling grid.
+          SizedBox(
+            height: viewport,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: lw,
+                  child: Listener(
+                    onPointerSignal: (e) => _wheel(e, _gridV, vertical: true),
+                    child: MouseRegion(
+                      onHover: (e) {
+                        final r =
+                            ((e.localPosition.dy +
+                                (_labelV.hasClients ? _labelV.offset : 0)) ~/
+                            ch);
+                        _hover.value = (
+                          r >= 0 && r < d.rows.length ? r : null,
+                          null,
+                        );
+                      },
+                      onExit: (_) => _hover.value = (null, null),
+                      child: SingleChildScrollView(
+                        controller: _labelV,
+                        physics: const NeverScrollableScrollPhysics(),
+                        child: ValueListenableBuilder<(int?, int?)>(
+                          valueListenable: _hover,
+                          builder: (context, h, _) => CustomPaint(
+                            size: Size(lw, gridSize.height + 14),
+                            painter: _LabelPainter(
+                              data: d,
+                              ch: ch,
+                              width: lw,
+                              hoverRow: h.$1,
+                              colors: colors,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Container(width: 1, color: t.border),
+                Expanded(
+                  // Right button held: drag to scroll both ways.
+                  child: RightDragScroll(
+                    horizontal: _gridH,
+                    vertical: _gridV,
+                    child: Scrollbar(
+                      controller: _gridV,
+                      thumbVisibility: gridSize.height + 14 > viewport + 0.5,
+                      child: SingleChildScrollView(
+                        controller: _gridV,
+                        child: Scrollbar(
+                          controller: _gridH,
+                          thumbVisibility: gridSize.width > room + 0.5,
+                          notificationPredicate: (n) => n.depth == 0,
+                          child: SingleChildScrollView(
+                            controller: _gridH,
+                            scrollDirection: Axis.horizontal,
+                            child: Padding(
+                              padding: const EdgeInsets.only(
+                                right: 14,
+                                bottom: 14,
+                              ),
+                              child: MouseRegion(
+                                onHover: (e) {
+                                  final r = e.localPosition.dy ~/ ch,
+                                      c = e.localPosition.dx ~/ cw;
+                                  final hit =
+                                      r >= 0 &&
+                                          c >= 0 &&
+                                          r < d.rows.length &&
+                                          c < d.cols.length
+                                      ? (r, c)
+                                      : (null, null);
+                                  if (hit != _hover.value) _hover.value = hit;
+                                },
+                                onExit: (_) => _hover.value = (null, null),
+                                child: Stack(
+                                  children: [
+                                    RepaintBoundary(
+                                      child: CustomPaint(
+                                        size: gridSize,
+                                        painter: _CellPainter(
+                                          data: d,
+                                          mode: widget.mode,
+                                          cw: cw,
+                                          ch: ch,
+                                          empty: t.surface3,
+                                        ),
+                                      ),
+                                    ),
+                                    IgnorePointer(
+                                      child:
+                                          ValueListenableBuilder<(int?, int?)>(
+                                            valueListenable: _hover,
+                                            builder: (context, h, _) =>
+                                                CustomPaint(
+                                                  size: gridSize,
+                                                  painter: _HoverPainter(
+                                                    hover: h,
+                                                    cw: cw,
+                                                    ch: ch,
+                                                    color: t.text,
+                                                    band: t.accentSoft,
+                                                  ),
+                                                ),
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
-typedef _Colors = ({Color text, Color muted, Color accent, Color band, Color empty});
+typedef _Colors = ({
+  Color text,
+  Color muted,
+  Color accent,
+  Color band,
+  Color empty,
+});
 
-TextPainter _tp(InlineSpan span, double maxWidth) =>
-    TextPainter(text: span, textDirection: TextDirection.ltr, maxLines: 1, ellipsis: '…')..layout(maxWidth: maxWidth);
+TextPainter _tp(InlineSpan span, double maxWidth) => TextPainter(
+  text: span,
+  textDirection: TextDirection.ltr,
+  maxLines: 1,
+  ellipsis: '…',
+)..layout(maxWidth: maxWidth);
 
 /// Rotated marker names; the hovered one is bold on a band.
 class _HeaderPainter extends CustomPainter {
-  _HeaderPainter({required this.data, required this.cw, required this.hoverCol, required this.colors});
+  _HeaderPainter({
+    required this.data,
+    required this.cw,
+    required this.hoverCol,
+    required this.colors,
+  });
   final HeatmapData data;
   final double cw;
   final int? hoverCol;
@@ -300,7 +484,9 @@ class _HeaderPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final d = data;
     const hh = _GeneHeatmapState.headerHeight;
-    if (hoverCol != null) canvas.drawRect(Rect.fromLTWH(hoverCol! * cw, 0, cw, hh), Paint()..color = colors.band);
+    if (hoverCol != null) {
+      canvas.drawRect(Rect.fromLTWH(hoverCol! * cw, 0, cw, hh), Paint()..color = colors.band);
+    }
     for (var c = 0; c < d.cols.length; c++) {
       final hover = c == hoverCol;
       final tp = _tp(
@@ -324,12 +510,22 @@ class _HeaderPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_HeaderPainter old) => old.hoverCol != hoverCol || !identical(old.data, data) || old.cw != cw || old.colors != colors;
+  bool shouldRepaint(_HeaderPainter old) =>
+      old.hoverCol != hoverCol ||
+      !identical(old.data, data) ||
+      old.cw != cw ||
+      old.colors != colors;
 }
 
 /// Sample names (italic species and the accession); hovered one on a band.
 class _LabelPainter extends CustomPainter {
-  _LabelPainter({required this.data, required this.ch, required this.width, required this.hoverRow, required this.colors});
+  _LabelPainter({
+    required this.data,
+    required this.ch,
+    required this.width,
+    required this.hoverRow,
+    required this.colors,
+  });
   final HeatmapData data;
   final double ch, width;
   final int? hoverRow;
@@ -338,36 +534,71 @@ class _LabelPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final d = data;
-    if (hoverRow != null) canvas.drawRect(Rect.fromLTWH(0, hoverRow! * ch, width, ch), Paint()..color = colors.band);
+    if (hoverRow != null) {
+      canvas.drawRect(Rect.fromLTWH(0, hoverRow! * ch, width, ch), Paint()..color = colors.band);
+    }
     for (var r = 0; r < d.rows.length; r++) {
       final tp = _tp(
-        TextSpan(children: [
-          TextSpan(
-            text: d.rows[r].replaceAll('_', ' '),
-            style: TextStyle(
-              fontFamily: 'Montserrat',
-              fontSize: ch >= 28 ? 13 : 12,
-              fontWeight: r == hoverRow ? FontWeight.w700 : FontWeight.w400,
-              fontStyle: d.rowItalic[r] ? FontStyle.italic : FontStyle.normal,
-              color: colors.text,
+        TextSpan(
+          children: [
+            TextSpan(
+              text: d.rows[r].replaceAll('_', ' '),
+              style: TextStyle(
+                fontFamily: 'Montserrat',
+                fontSize: ch >= 28 ? 13 : 12,
+                fontWeight: r == hoverRow ? FontWeight.w700 : FontWeight.w400,
+                fontStyle: d.rowItalic[r] ? FontStyle.italic : FontStyle.normal,
+                color: colors.text,
+              ),
             ),
-          ),
-          if (d.rowDetail[r] != null) TextSpan(text: '  ${d.rowDetail[r]}', style: TextStyle(fontFamily: 'Montserrat', fontSize: 11, color: colors.muted)),
-        ]),
-        width - 20,
+            if (d.rowDetail[r] != null)
+              TextSpan(
+                text: '  ${d.rowDetail[r]}',
+                style: TextStyle(
+                  fontFamily: 'Montserrat',
+                  fontSize: 11,
+                  color: colors.muted,
+                ),
+              ),
+          ],
+        ),
+        width - 20 - d.statHeaders.length * GeneHeatmap.statWidth,
       );
       tp.paint(canvas, Offset(12, r * ch + (ch - tp.height) / 2));
+      // The summary columns, right-aligned.
+      final stats = r < d.rowStats.length ? d.rowStats[r] : const <String>[];
+      for (var k = 0; k < stats.length && k < d.statHeaders.length; k++) {
+        final sp = _tp(
+          TextSpan(
+            text: stats[k],
+            style: TextStyle(fontFamily: 'Montserrat', fontSize: 12, fontWeight: FontWeight.w600, color: colors.text),
+          ),
+          GeneHeatmap.statWidth - 10,
+        );
+        final right = width - (d.statHeaders.length - 1 - k) * GeneHeatmap.statWidth - 10;
+        sp.paint(canvas, Offset(right - sp.width, r * ch + (ch - sp.height) / 2));
+      }
     }
   }
 
   @override
-  bool shouldRepaint(_LabelPainter old) => old.hoverRow != hoverRow || !identical(old.data, data) || old.ch != ch || old.colors != colors;
+  bool shouldRepaint(_LabelPainter old) =>
+      old.hoverRow != hoverRow ||
+      !identical(old.data, data) ||
+      old.ch != ch ||
+      old.colors != colors;
 }
 
 /// The coloured cells (drawn once into their own layer); the length map
 /// writes each length (bp) inside its cell.
 class _CellPainter extends CustomPainter {
-  _CellPainter({required this.data, required this.mode, required this.cw, required this.ch, required this.empty});
+  _CellPainter({
+    required this.data,
+    required this.mode,
+    required this.cw,
+    required this.ch,
+    required this.empty,
+  });
   final HeatmapData data;
   final HeatmapMode mode;
   final double cw, ch;
@@ -377,7 +608,8 @@ class _CellPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final d = data;
     // Per-column ranges for the length mode.
-    final lo = List<int>.filled(d.cols.length, 1 << 30), hi = List<int>.filled(d.cols.length, 0);
+    final lo = List<int>.filled(d.cols.length, 1 << 30),
+        hi = List<int>.filled(d.cols.length, 0);
     for (final row in d.values) {
       for (var c = 0; c < d.cols.length; c++) {
         final v = row[c];
@@ -398,21 +630,46 @@ class _CellPainter extends CustomPainter {
           color = empty;
         } else {
           k = hi[c] == lo[c] ? 1.0 : (v - lo[c]) / (hi[c] - lo[c]);
-          color = Color.lerp(GeneHeatmap.lengthLow, GeneHeatmap.lengthHigh, 0.15 + 0.85 * k)!;
+          color = GeneHeatmap.lengthColor(k);
         }
         if (!d.colActive[c]) color = color.withValues(alpha: 0.25);
-        final rect = Rect.fromLTWH(c * cw + gap, r * ch + gap, cw - 2 * gap, ch - 2 * gap);
-        canvas.drawRRect(RRect.fromRectAndRadius(rect, Radius.circular(math.min(cw, ch) / 7)), Paint()..color = color);
+        final rect = Rect.fromLTWH(
+          c * cw + gap,
+          r * ch + gap,
+          cw - 2 * gap,
+          ch - 2 * gap,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(rect, Radius.circular(math.min(cw, ch) / 7)),
+          Paint()..color = color,
+        );
         if (mode == HeatmapMode.length && v != null) {
           final dark = 0.15 + 0.85 * k > 0.5 && d.colActive[c];
           final tp = _tp(
             TextSpan(
               text: '$v',
-              style: TextStyle(fontFamily: 'Montserrat', fontSize: (ch * 0.36).clamp(10.5, 13.5), fontWeight: FontWeight.w600, color: dark ? Colors.white : GeneHeatmap.lengthHigh),
+              style: TextStyle(
+                fontFamily: 'Montserrat',
+                fontSize: (ch * 0.36).clamp(10.5, 13.5),
+                fontWeight: FontWeight.w600,
+                color: dark ? Colors.white : SplacePalette.blue900,
+              ),
             ),
             rect.width - 2,
           );
-          tp.paint(canvas, Offset(rect.center.dx - tp.width / 2, rect.center.dy - tp.height / 2));
+          final note = d.cellNotes?[r][c];
+          final np = note == null
+              ? null
+              : _tp(
+                  TextSpan(
+                    text: note,
+                    style: TextStyle(fontFamily: 'Montserrat', fontSize: 10, fontWeight: FontWeight.w500, color: dark ? Colors.white : SplacePalette.blue900),
+                  ),
+                  rect.width - 4,
+                );
+          final top = rect.center.dy - (tp.height + (np?.height ?? 0)) / 2;
+          tp.paint(canvas, Offset(rect.center.dx - tp.width / 2, top));
+          np?.paint(canvas, Offset(rect.center.dx - np.width / 2, top + tp.height));
         }
       }
     }
@@ -420,12 +677,22 @@ class _CellPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CellPainter old) =>
-      old.data.signature != data.signature || old.mode != mode || !identical(old.data, data) || old.cw != cw || old.ch != ch;
+      old.data.signature != data.signature ||
+      old.mode != mode ||
+      !identical(old.data, data) ||
+      old.cw != cw ||
+      old.ch != ch;
 }
 
 /// Row/column bands and the outline of the hovered cell.
 class _HoverPainter extends CustomPainter {
-  _HoverPainter({required this.hover, required this.cw, required this.ch, required this.color, required this.band});
+  _HoverPainter({
+    required this.hover,
+    required this.cw,
+    required this.ch,
+    required this.color,
+    required this.band,
+  });
   final (int?, int?) hover;
   final double cw, ch;
   final Color color, band;
@@ -438,7 +705,10 @@ class _HoverPainter extends CustomPainter {
     if (c != null) canvas.drawRect(Rect.fromLTWH(c * cw, 0, cw, size.height), p);
     if (r != null && c != null) {
       canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTWH(c * cw + 1, r * ch + 1, cw - 2, ch - 2), const Radius.circular(5)),
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(c * cw + 1, r * ch + 1, cw - 2, ch - 2),
+          const Radius.circular(5),
+        ),
         Paint()
           ..color = color
           ..style = PaintingStyle.stroke
@@ -448,5 +718,6 @@ class _HoverPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_HoverPainter old) => old.hover != hover || old.cw != cw || old.ch != ch;
+  bool shouldRepaint(_HoverPainter old) =>
+      old.hover != hover || old.cw != cw || old.ch != ch;
 }

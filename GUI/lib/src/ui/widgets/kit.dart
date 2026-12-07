@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryMouseButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter, TextInputFormatter;
@@ -94,7 +95,8 @@ class StepSection extends StatelessWidget {
         if (description != null) ...[
           const SizedBox(height: 10),
           // `[[Tool]]` markers become citation pills.
-          Text.rich(TextSpan(style: TextStyle(fontSize: 14, color: t.textMuted, height: 1.5), children: citationSpans(description!, fontSize: 12.5))),
+          // Justified, like every text under a title.
+          Text.rich(TextSpan(style: TextStyle(fontSize: 14, color: t.textMuted, height: 1.5), children: citationSpans(description!, fontSize: 12.5)), textAlign: TextAlign.justify),
         ],
         const SizedBox(height: 14),
         child,
@@ -173,7 +175,7 @@ class SubPanel extends StatelessWidget {
         ),
         if (body != null) ...[
           const SizedBox(height: 4),
-          Text.rich(TextSpan(style: TextStyle(fontSize: 13, color: t.textMuted, height: 1.6), children: citationSpans(body!, fontSize: 12))),
+          Text.rich(TextSpan(style: TextStyle(fontSize: 13, color: t.textMuted, height: 1.6), children: citationSpans(body!, fontSize: 12)), textAlign: TextAlign.justify),
         ],
         const SizedBox(height: 14),
         child,
@@ -232,7 +234,7 @@ class SubHeading extends StatelessWidget {
             ),
             if (body != null) ...[
               const SizedBox(height: 2),
-              Text(body!, style: TextStyle(fontSize: 13, color: t.textMuted, height: 1.4)),
+              Text(body!, textAlign: TextAlign.justify, style: TextStyle(fontSize: 13, color: t.textMuted, height: 1.4)),
             ],
           ]),
         ),
@@ -727,10 +729,13 @@ class Field extends StatelessWidget {
 
 /// Responsive grid like `grid-template-columns: repeat(auto-fit, minmax(w, 1fr))`.
 class AutoGrid extends StatelessWidget {
-  const AutoGrid({super.key, required this.children, this.minItemWidth = 180, this.spacing = 12});
+  const AutoGrid({super.key, required this.children, this.minItemWidth = 180, this.spacing = 12, this.equalHeight = false});
   final List<Widget> children;
   final double minItemWidth;
   final double spacing;
+
+  /// The items of a row as tall as the tallest (choice cards).
+  final bool equalHeight;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
@@ -738,6 +743,16 @@ class AutoGrid extends StatelessWidget {
         // instead of leaving empty slots on the right.
         final cols = math.max(1, math.min(children.length, ((c.maxWidth + spacing) / (minItemWidth + spacing)).floor()));
         final w = (c.maxWidth - spacing * (cols - 1)) / cols;
+        if (equalHeight && cols > 1) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (var i = 0; i < children.length; i += cols) ...[
+              if (i > 0) SizedBox(height: spacing),
+              EqualHeightRow(gap: spacing, children: [
+                for (var k = i; k < i + cols; k++) k < children.length ? children[k] : const SizedBox.shrink(),
+              ]),
+            ],
+          ]);
+        }
         return Wrap(spacing: spacing, runSpacing: spacing, children: [
           for (final child in children) SizedBox(width: w, child: child),
         ]);
@@ -1188,6 +1203,47 @@ class PreviewBox extends StatelessWidget {
   }
 }
 
+/// Drag with the right mouse button to scroll [horizontal] and [vertical]
+/// (a pan, for tables and heatmaps wider and taller than their box).
+class RightDragScroll extends StatefulWidget {
+  const RightDragScroll({super.key, this.horizontal, this.vertical, required this.child});
+  final ScrollController? horizontal, vertical;
+  final Widget child;
+
+  @override
+  State<RightDragScroll> createState() => _RightDragScrollState();
+}
+
+class _RightDragScrollState extends State<RightDragScroll> {
+  bool _dragging = false;
+
+  static void _move(ScrollController? c, double d) {
+    if (c == null || !c.hasClients || d == 0) return;
+    for (final pos in c.positions) {
+      pos.jumpTo((pos.pixels + d).clamp(pos.minScrollExtent, pos.maxScrollExtent));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+        onPointerDown: (e) {
+          if (e.kind == PointerDeviceKind.mouse && e.buttons & kSecondaryMouseButton != 0) setState(() => _dragging = true);
+        },
+        onPointerMove: (e) {
+          if (!_dragging) return;
+          _move(widget.horizontal, -e.delta.dx);
+          _move(widget.vertical, -e.delta.dy);
+        },
+        onPointerUp: (_) {
+          if (_dragging) setState(() => _dragging = false);
+        },
+        onPointerCancel: (_) {
+          if (_dragging) setState(() => _dragging = false);
+        },
+        child: MouseRegion(cursor: _dragging ? SystemMouseCursors.grabbing : MouseCursor.defer, child: widget.child),
+      );
+}
+
 /// Header + rows table styled like `.records-table` (uppercase header,
 /// zebra rows) inside a bordered, height-limited, virtualized box. With
 /// [resizable], each column can be widened or narrowed by dragging the
@@ -1245,11 +1301,12 @@ class RecordsTable extends StatefulWidget {
 class _RecordsTableState extends State<RecordsTable> {
   /// Widths set by the user, by column name (they survive hiding others).
   final Map<String, double> _widths = {};
-  final _h = ScrollController();
+  final _h = ScrollController(), _v = ScrollController();
 
   @override
   void dispose() {
     _h.dispose();
+    _v.dispose();
     super.dispose();
   }
 
@@ -1310,7 +1367,9 @@ class _RecordsTableState extends State<RecordsTable> {
     final box = BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: t.border));
     if (!w.resizable) {
       Widget sized(int c, Widget child) => Expanded(flex: f[c], child: child);
-      return Container(
+      return RightDragScroll(
+        vertical: _v,
+        child: Container(
         decoration: box,
         clipBehavior: Clip.antiAlias,
         child: Column(children: [
@@ -1319,8 +1378,9 @@ class _RecordsTableState extends State<RecordsTable> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(children: [for (var c = 0; c < w.columns.length; c++) sized(c, _header(context, c))]),
           ),
-          _sized(ListView.builder(itemCount: w.rowCount, itemExtent: w.rowHeight, itemBuilder: (context, r) => _row(context, r, sized))),
+          _sized(ListView.builder(controller: _v, itemCount: w.rowCount, itemExtent: w.rowHeight, itemBuilder: (context, r) => _row(context, r, sized))),
         ]),
+        ),
       );
     }
     return Container(
@@ -1368,14 +1428,18 @@ class _RecordsTableState extends State<RecordsTable> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Row(children: [for (var c = 0; c < w.columns.length; c++) head(c)]),
             ),
-            _sized(ListView.builder(itemCount: w.rowCount, itemExtent: w.rowHeight, itemBuilder: (context, r) => _row(context, r, sized))),
+            _sized(ListView.builder(controller: _v, itemCount: w.rowCount, itemExtent: w.rowHeight, itemBuilder: (context, r) => _row(context, r, sized))),
           ]),
         );
         final wide = content > room + 0.5;
-        return Scrollbar(
-          controller: _h,
-          thumbVisibility: wide,
-          child: SingleChildScrollView(controller: _h, scrollDirection: Axis.horizontal, child: table),
+        return RightDragScroll(
+          horizontal: _h,
+          vertical: _v,
+          child: Scrollbar(
+            controller: _h,
+            thumbVisibility: wide,
+            child: SingleChildScrollView(controller: _h, scrollDirection: Axis.horizontal, child: table),
+          ),
         );
       }),
     );

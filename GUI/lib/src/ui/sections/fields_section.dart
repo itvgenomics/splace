@@ -99,7 +99,7 @@ class _FastaFieldsPanel extends StatelessWidget {
         Wrap(spacing: 8, runSpacing: 8, children: [
           button,
           if (c.lociExportDir != null)
-            ChipButton(label: l10n.openFolder, icon: FA.folderOpen, onPressed: () => c.openFolder(c.lociExportDir!)),
+            ChipButton(style: ChipButtonStyle.soft, label: l10n.openFolder, icon: FA.folderOpen, onPressed: () => c.openFolder(c.lociExportDir!)),
         ]),
       ]),
     );

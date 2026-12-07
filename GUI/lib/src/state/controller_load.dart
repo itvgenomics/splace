@@ -33,8 +33,14 @@ extension LoadData on ProjectController {
       seen.add(r.accession.trim());
       added++;
     }
-    // New records: their specimens are linked again before step 2.
+    // New records: their specimens are linked again before step 2, and the
+    // taxonomy is fetched again (the new records have none): everything
+    // after step 2 waits for it.
     if (added > 0) specimensReviewed = false;
+    if (added > 0 && taxonomyResolved) {
+      taxonomyResolved = false;
+      log('$added new record(s): fetch the taxonomy again (step 2b); the following steps wait for it', level: LogLevel.warn);
+    }
     if (added > 0) _rebuildCatalog(newRecords: true);
     return added;
   }
@@ -603,7 +609,13 @@ extension LoadData on ProjectController {
         for (final r in records) {
           _clearFetchedTaxon(r);
         }
-        var ok = 0, failed = 0, done = 0;
+        var ok = 0, failed = 0, done = 0, higher = 0;
+        // A name found only at a higher rank (genus, family): said once.
+        void lower(String name, String used) {
+          higher++;
+          log('$name: ${identifiedToSpecies(name) ? 'not found as a species' : 'identified to ${openName(name).isFamily ? 'family' : 'genus'} only'}; '
+              'taxonomy from $used (the lowest rank $source has)', source: source);
+        }
         void miss(String name, [Object? e]) {
           failed++;
           log(
@@ -620,7 +632,16 @@ extension LoadData on ProjectController {
               if (cancel.isCancelled) break;
               await Future.wait(names.sublist(i, math.min(i + 5, names.length)).map((name) async {
                 try {
-                  final t = await ncbi.gbif(name);
+                  // From the lowest rank: the species, then its genus (a
+                  // name like "Boana sp." asks the genus alone).
+                  TaxonInfo? t;
+                  for (final q in taxonomyQueries(name)) {
+                    t = await ncbi.gbif(q);
+                    if (t != null) {
+                      if (q != name) lower(name, q);
+                      break;
+                    }
+                  }
                   if (t == null) {
                     miss(name);
                   } else {
@@ -642,7 +663,12 @@ extension LoadData on ProjectController {
               if (cancel.isCancelled) break;
               var id = bySpecies[name]!.map((r) => r.taxId).whereType<String>().firstOrNull;
               try {
-                id ??= await ncbi.ncbiTaxId(name);
+                // From the lowest rank: the name, then its genus.
+                for (final q in taxonomyQueries(name)) {
+                  if (id != null) break;
+                  id = await ncbi.ncbiTaxId(q);
+                  if (id != null && q != name) lower(name, q);
+                }
               } catch (e) {
                 log('NCBI Taxonomy search failed for $name: $e', source: source, level: LogLevel.warn);
               }
@@ -668,6 +694,15 @@ extension LoadData on ProjectController {
             for (var i = 0; i < names.length; i += 3) {
               if (cancel.isCancelled) break;
               await Future.wait(names.sublist(i, math.min(i + 3, names.length)).map((name) async {
+                // SALVE has species sheets only: a name identified to genus
+                // keeps the family of its GenBank lineage.
+                if (!identifiedToSpecies(name)) {
+                  log('$name: identified to genus only; SALVE has species sheets only, so the family comes from the GenBank lineage',
+                      source: source, level: LogLevel.warn);
+                  failed++;
+                  _progress(++done, names.length, name);
+                  return;
+                }
                 try {
                   final t = await ncbi.salve(name, cancel: cancel);
                   if (t == null) {
@@ -689,7 +724,7 @@ extension LoadData on ProjectController {
         }
         taxonomyResolved = true;
         _markersCache = null;
-        final summary = 'Taxonomy fetched: $ok/${names.length} species${failed > 0 ? ', $failed not found' : ''}'
+        final summary = 'Taxonomy fetched: $ok/${names.length} species${higher > 0 ? ' ($higher at genus or family level)' : ''}${failed > 0 ? ', $failed not found' : ''}'
             '${failed > 0 && taxonomySource == TaxonomySource.salve ? ' (SALVE only assesses species of the Brazilian fauna)' : ''}'
             '${names.length < records.length ? ' (${names.length} unique names for ${records.length} records)' : ''}';
         modal?.say(UiText('taxonomyDone', summary, [

@@ -1,15 +1,30 @@
 name: Build SPLACE GUI
 
 # Desktop packages of the SPLACE GUI (GUI/), each with the bundled tools:
-#   Windows  SPLACE-<version>-windows-x64.exe   (portable, no installation)
+#   Windows  SPLACE-<version>-windows-x64.exe        (portable, no installation)
+#            SPLACE-<version>-windows-x64-setup.exe  (installer)
 #   Linux    splace_<version>_amd64.deb and SPLACE-<version>-x86_64.AppImage
 #   macOS    SPLACE-<version>-macos-universal.dmg (Apple silicon and Intel)
-# Run it by hand (Actions > Build SPLACE GUI > Run workflow): the packages
-# are attached to the run as artifacts. Push a version tag to publish them
-# in the GitHub release of that tag:
-#   git tag v4.2.2 && git push origin v4.2.2
+#
+# The version is appVersion in GUI/lib/src/ui/common.dart (pubspec.yaml
+# must agree). Three ways to run it:
+#   - Actions > Build SPLACE GUI > Run workflow: the packages are attached
+#     to the run as artifacts (nothing is published);
+#   - the same with "Publish a release" ticked: the release v<version> is
+#     created (tag included) with the packages and their SHA-256 sums;
+#   - pushing a version tag, which must match appVersion:
+#       git tag v4.2.2 && git push origin v4.2.2
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish a release v<version> with the packages"
+        type: boolean
+        default: false
+      draft:
+        description: "As a draft (published by hand after checking it)"
+        type: boolean
+        default: false
   push:
     tags:
       - "v*"
@@ -19,8 +34,40 @@ env:
   PYTHON_VERSION: "3.12"
 
 jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      publish: ${{ steps.v.outputs.publish }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        name: Read and check the version
+        env:
+          PUBLISH_INPUT: ${{ inputs.publish }}
+        run: |
+          version=$(sed -n "s/^const appVersion = '\(.*\)';/\1/p" GUI/lib/src/ui/common.dart)
+          pubspec=$(sed -n 's/^version: \([^+]*\).*/\1/p' GUI/pubspec.yaml)
+          [ -n "$version" ] || { echo "::error::appVersion not found in GUI/lib/src/ui/common.dart"; exit 1; }
+          [ "$version" = "$pubspec" ] || { echo "::error::appVersion ($version) and pubspec.yaml ($pubspec) differ"; exit 1; }
+          publish=false
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::tag $GITHUB_REF_NAME does not match the app version v$version"; exit 1; }
+            publish=true
+          elif [ "$PUBLISH_INPUT" = true ]; then
+            publish=true
+          fi
+          case "$version" in *-*) prerelease=true ;; *) prerelease=false ;; esac
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+          echo "SPLACE $version · publish: $publish · prerelease: $prerelease" >> "$GITHUB_STEP_SUMMARY"
+
   windows:
     name: Windows (.exe)
+    needs: version
     runs-on: windows-latest
     defaults:
       run:
@@ -35,8 +82,12 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - name: Build the portable program
-        run: powershell -ExecutionPolicy Bypass -File tool\package\windows.ps1
+      - name: Inno Setup (for the installer)
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Build the portable program and the installer
+        run: powershell -ExecutionPolicy Bypass -File tool\package\windows.ps1 -Installer
       - uses: actions/upload-artifact@v4
         with:
           name: SPLACE-windows-x64
@@ -45,6 +96,7 @@ jobs:
 
   linux:
     name: Linux (.deb and .AppImage)
+    needs: version
     runs-on: ubuntu-22.04
     defaults:
       run:
@@ -79,6 +131,7 @@ jobs:
 
   macos:
     name: macOS (.dmg)
+    needs: version
     runs-on: macos-latest
     defaults:
       run:
@@ -104,6 +157,11 @@ jobs:
         run: |
           brew list gcc >/dev/null 2>&1 || brew install gcc
           FC=$(ls $(brew --prefix)/bin/gfortran-* | head -1) sh tool/dating/build.sh mac
+      # MrBayes with MPI and the MPI launcher (MPICH): its chains run in
+      # parallel. Built for the runner's architecture (Apple silicon); Intel
+      # Macs run the independent runs side by side instead.
+      - name: Build MrBayes with MPI
+        run: sh tool/dating/build_mpi.sh mac
       - name: Build the disk image
         run: bash tool/package/macos.sh
       - uses: actions/upload-artifact@v4
@@ -113,18 +171,60 @@ jobs:
           if-no-files-found: error
 
   release:
-    name: Attach to the release
-    needs: [windows, linux, macos]
-    if: startsWith(github.ref, 'refs/tags/v')
+    name: Publish the release
+    needs: [version, windows, linux, macos]
+    if: needs.version.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: packages
           merge-multiple: true
-      - run: ls -la packages
+      - name: Checksums and release notes
+        run: |
+          cd packages
+          ls -la
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}"
+          size() { du -m "$1" | cut -f1; }
+          win="SPLACE-${VERSION}-windows-x64.exe"
+          setup="SPLACE-${VERSION}-windows-x64-setup.exe"
+          deb="splace_${VERSION}_amd64.deb"
+          appimage="SPLACE-${VERSION}-x86_64.AppImage"
+          dmg="SPLACE-${VERSION}-macos-universal.dmg"
+          {
+            echo "## Download SPLACE v${VERSION}"
+            echo
+            echo "Every package carries MAFFT, trimAl, ClipKIT, PhyKIT, IQ-TREE, RAxML-NG and the other bundled tools: nothing else has to be installed."
+            echo
+            echo "| System | File | Size |"
+            echo "|---|---|---|"
+            echo "| Windows 10/11 (portable, double-click) | [${win}](${base}/${win}) | $(size "$win") MB |"
+            echo "| Windows 10/11 (installer) | [${setup}](${base}/${setup}) | $(size "$setup") MB |"
+            echo "| Ubuntu/Debian | [${deb}](${base}/${deb}) | $(size "$deb") MB |"
+            echo "| Any Linux (AppImage) | [${appimage}](${base}/${appimage}) | $(size "$appimage") MB |"
+            echo "| macOS 12+ (Apple silicon and Intel) | [${dmg}](${base}/${dmg}) | $(size "$dmg") MB |"
+            echo
+            echo "- **Windows:** the programs are not code-signed; if SmartScreen warns, choose *More info → Run anyway*."
+            echo "- **Linux:** \`sudo apt install ./${deb}\`, or \`chmod +x ${appimage}\` and run it."
+            echo "- **macOS:** open the .dmg and drag SPLACE to Applications; the first time, right-click SPLACE → *Open* (the app is not notarized)."
+            echo
+            echo "SHA-256 sums: [SHA256SUMS.txt](${base}/SHA256SUMS.txt)."
+          } > ../notes.md
+          cat ../notes.md >> "$GITHUB_STEP_SUMMARY"
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
+          name: SPLACE v${{ env.VERSION }}
+          body_path: notes.md
+          generate_release_notes: true
+          draft: ${{ inputs.draft == true }}
+          prerelease: ${{ needs.version.outputs.prerelease == 'true' }}
+          fail_on_unmatched_files: true
           files: packages/*

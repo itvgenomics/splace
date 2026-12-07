@@ -71,6 +71,12 @@ Each project writes to `Documents/SPLACE/projects/<timestamp>/` (changeable
 in Settings): `01_loci`, `02_aligned`, `03_trimmed`, `04_saturation`,
 `05_matrix`, `06_trees/<engine>_<timestamp>`. Preferences (theme, language,
 NCBI API key, tool paths) are kept in `Documents/SPLACE/settings.json`.
+The folder is deleted when the project is left (new project, another one
+opened, window closed; `ProjectFileX.releaseWorkDir`): a saved project has
+every file in its `.splc`, an unsaved one was given up by the user. A
+folder with an autosave (to recover) or outside `projects/` stays; one that
+could not be deleted (files in use) is marked `.splace/released` and
+deleted at the next start (`pruneReleasedProjects`).
 
 **Project files (`.splc`)**: Save project (Ctrl+S) writes a ZIP with
 `project.json` (every parameter of every step, readable), `state.json`
@@ -153,9 +159,22 @@ Each script builds a release and packs it with the bundled tools into
 again; `NO_PYTHON_TOOLS=1` (`-NoPythonTools`) leaves ClipKIT, PhyKIT and GMYC out.
 
 The workflow [`.github/workflows/build-gui.yml`](../.github/workflows/build-gui.yml)
-builds the four packages on GitHub: run it from the Actions tab, or push a
-version tag (`git tag v4.2.2 && git push origin v4.2.2`) to attach them to
-the release of that tag.
+builds the packages on GitHub (Windows portable and installer, `.deb`,
+AppImage, `.dmg`). The version is `appVersion` in `lib/src/ui/common.dart`,
+which must match `pubspec.yaml`.
+
+- **Actions → Build SPLACE GUI → Run workflow**: the packages are attached
+  to the run as artifacts.
+- The same with **Publish a release** ticked (optionally as a draft): the
+  release `v<version>` is created, tag included, with the packages,
+  `SHA256SUMS.txt` and the release notes (a download table plus the
+  changes since the previous release).
+- Or push the tag, which must match `appVersion`:
+  `git tag v4.2.2 && git push origin v4.2.2`.
+
+To release a new version, change `appVersion` and `version:` in
+`pubspec.yaml`, commit, then run the workflow with *Publish a release*
+(or push the tag).
 
 ## Tests
 
@@ -184,8 +203,11 @@ SPLACE_TUTORIAL_SHOTS=screenshots SPLACE_NETWORK=1 flutter test test/tutorial_sh
 python3 tool/make_tutorial_gifs.py   # assets/tutorial/shots + docs/assets/tutorial/*.gif
 ```
 
-Example data for the buttons of "Before you start" goes in
-`assets/examples/{genbank,loci,barcoding}/` (bundled at build time).
+Example data for the Example buttons of step 1 goes in
+`assets/examples/{genbank,loci,barcoding,barcoding_plants}/` (bundled at
+build time; every folder listed in `pubspec.yaml` must exist, and the
+`.fasta` files there are kept in git despite the repository's `*.fasta`
+rule).
 
 ## About the saturation test
 

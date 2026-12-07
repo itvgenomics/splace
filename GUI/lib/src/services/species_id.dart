@@ -424,15 +424,14 @@ class RecordIdentification {
     return c != null && !c.inGenbank && c.genbank.values.any((e) => e.onlySelf);
   }
 
-  /// Candidates, best first: identity; within 0.5 % the species backed by
-  /// both GenBank and BOLD comes first, then the one with more hits.
+  /// Candidates, the highest identity first; on a tie the species backed
+  /// by both GenBank and BOLD, then the one with more hits.
   List<SpeciesCandidate> get candidates => _candidates.values.toList()
     ..sort((a, b) {
-      if ((a.bestIdentity - b.bestIdentity).abs() >= 0.5) return b.bestIdentity.compareTo(a.bestIdentity);
-      final bySources = b.sourcesAt(minIdentity).compareTo(a.sourcesAt(minIdentity));
-      if (bySources != 0) return bySources;
       final byId = b.bestIdentity.compareTo(a.bestIdentity);
-      return byId != 0 ? byId : b.totalHits.compareTo(a.totalHits);
+      if (byId != 0) return byId;
+      final bySources = b.sourcesAt(minIdentity).compareTo(a.sourcesAt(minIdentity));
+      return bySources != 0 ? bySources : b.totalHits.compareTo(a.totalHits);
     });
 
   /// What the results table shows: the best species of each source (BOLD

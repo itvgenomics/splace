@@ -126,7 +126,12 @@ class MarkersSection extends StatelessWidget {
                 else ...[
                   // The colour scale of the cards, and on it the minimum of
                   // samples per marker: those below it are turned off.
-                  if (n > 1 && lo < hi) ...[_CoverageFilter(total: n, lo: lo, hi: hi, markers: markers.values.toList()), const SizedBox(height: 12)],
+                  // When every marker is in as many samples (complete
+                  // genomes), the scale starts at 1, so it is still there.
+                  if (n > 1 && hi > 1) ...[
+                    _CoverageFilter(total: n, lo: lo < hi ? lo : 1, hi: hi, markers: markers.values.toList()),
+                    const SizedBox(height: 12),
+                  ],
                   AutoGrid(
                     minItemWidth: 230,
                     spacing: 8,
@@ -324,7 +329,7 @@ class MarkersSection extends StatelessWidget {
                     height: 10,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(5),
-                      gradient: const LinearGradient(colors: [GeneHeatmap.lengthLow, GeneHeatmap.lengthHigh]),
+                      gradient: const LinearGradient(colors: GeneHeatmap.lengthStops),
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -1151,95 +1156,113 @@ class _GbDuplicateBlockState extends State<_GbDuplicateBlock> {
       }
       final undecided = chosen < 0;
       final follows = chosen == suggested;
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+      // Everything about this genome in one card: who it is and how its
+      // copies relate (header), the choice, then the alignment.
+      return Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(color: t.surface, borderRadius: BorderRadius.circular(10)),
+        // The border over the content, so the grey header does not cover
+        // it at the corners.
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: undecided ? SplaceTokens.warn.withValues(alpha: 0.55) : t.border, width: undecided ? 1.5 : 1),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                SizedBox(
-                  width: 210,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        r.organismName,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontStyle: FontStyle.italic, fontSize: 13.5, fontWeight: FontWeight.w600, color: t.text),
+            Container(
+              color: t.surface2,
+              padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
+              child: Row(
+                children: [
+                  // Species and accession, then how the copies relate; the
+                  // status on the right.
+                  Expanded(
+                    child: Row(
+                      children: [
+                  Flexible(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(text: r.organismName, style: const TextStyle(fontStyle: FontStyle.italic)),
+                          TextSpan(text: '   ${r.accession}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: t.textMuted)),
+                        ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(r.accession, style: TextStyle(fontSize: 12, color: t.textMuted)),
-                    ],
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: t.text),
+                    ),
                   ),
-                ),
-                // How the copies relate, in the middle of the row.
-                SizedBox(width: 190, child: Center(child: _RelationTag(relation))),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var i = 0; i < hits.length; i++)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: _CopyOption(
-                            length: hits[i].length,
-                            location: r.features[hits[i].feature].location,
-                            diff: avg == null ? null : (hits[i].length - avg).round(),
-                            closest: i == closest,
-                            longest: i == longest,
-                            suggested: i == suggested,
-                            selected: i == chosen,
-                            scale: scale,
-                            ref: avg == null ? null : (lo: ref.lo, hi: ref.hi, avg: avg),
-                            name: l10n.dupCopyName(gene, '${i + 1}'),
-                            // A second click unticks it.
-                            onTap: () => i == chosen ? c.clearDuplicateChoice(r, gene) : c.setDuplicateChoice(r, gene, i),
+                  const SizedBox(width: 12),
+                  _RelationTag(relation),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  if (undecided)
+                    TagChip(l10n.dupStatUndecided, icon: FA.lock, color: SplaceTokens.warn)
+                  else
+                    TagChip(l10n.dupChosen(l10n.dupCopyName(gene, '${chosen + 1}')), icon: FA.check),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Kicker(l10n.dupSectionCopies, color: t.textMuted, size: 11),
+                  const SizedBox(height: 8),
+                  for (var i = 0; i < hits.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: _CopyOption(
+                        length: hits[i].length,
+                        location: r.features[hits[i].feature].location,
+                        diff: avg == null ? null : (hits[i].length - avg).round(),
+                        closest: i == closest,
+                        longest: i == longest,
+                        suggested: i == suggested,
+                        selected: i == chosen,
+                        scale: scale,
+                        ref: avg == null ? null : (lo: ref.lo, hi: ref.hi, avg: avg),
+                        name: l10n.dupCopyName(gene, '${i + 1}'),
+                        // A second click unticks it.
+                        onTap: () => i == chosen ? c.clearDuplicateChoice(r, gene) : c.setDuplicateChoice(r, gene, i),
+                      ),
+                    ),
+                  // The suggestion and why; one click to follow it.
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+                    decoration: BoxDecoration(
+                      color: follows ? t.surface2 : SplaceTokens.warn.withValues(alpha: 0.07),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(FA.lightbulb, size: 12, color: follows ? t.accent : SplaceTokens.warn),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '${l10n.dupSuggestion('${hits[suggested].length}')} ${_suggestionWhy(context, relation, avg != null)}',
+                            style: TextStyle(fontSize: 12.5, color: t.textMuted, height: 1.35),
                           ),
                         ),
-                      // The suggestion and why; one click to follow it.
-                      Container(
-                        padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
-                        decoration: BoxDecoration(
-                          color: follows ? t.surface2 : SplaceTokens.warn.withValues(alpha: 0.07),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(undecided ? FA.lock : FA.lightbulb, size: 12, color: follows ? t.accent : SplaceTokens.warn),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text.rich(
-                                TextSpan(
-                                  children: [
-                                    if (undecided)
-                                      TextSpan(
-                                        text: '${l10n.dupChooseOne} ',
-                                        style: const TextStyle(fontWeight: FontWeight.w600, color: SplaceTokens.warn),
-                                      ),
-                                    TextSpan(text: '${l10n.dupSuggestion('${hits[suggested].length}')} ${_suggestionWhy(context, relation, avg != null)}'),
-                                  ],
-                                ),
-                                style: TextStyle(fontSize: 12.5, color: t.textMuted, height: 1.35),
-                              ),
-                            ),
-                            if (!follows) ...[
-                              const SizedBox(width: 8),
-                              ChipButton(label: l10n.dupUseSuggestion, style: ChipButtonStyle.soft, onPressed: () => c.setDuplicateChoice(r, gene, suggested)),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
+                        if (!follows) ...[
+                          const SizedBox(width: 8),
+                          ChipButton(label: l10n.dupUseSuggestion, style: ChipButtonStyle.soft, onPressed: () => c.setDuplicateChoice(r, gene, suggested)),
+                        ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 16),
+                  Kicker(l10n.dupSectionAlignment, color: t.textMuted, size: 11),
+                  const SizedBox(height: 8),
+                  // The copies aligned (MAFFT) with the reference genomes; the
+                  // bases open by default only in short lists.
+                  _DupAlignmentView(gene: gene, alignment: aligned, record: ri, copies: hits, chosen: chosen, records: c.records, basesOpen: entries.length <= 3),
+                ],
+              ),
             ),
-            // The copies aligned (MAFFT) with the reference genomes.
-            const SizedBox(height: 10),
-            // The bases open by default only in short lists.
-            _DupAlignmentView(gene: gene, alignment: aligned, record: ri, copies: hits, chosen: chosen, records: c.records, basesOpen: entries.length <= 3),
           ],
         ),
       );
@@ -1300,10 +1323,12 @@ class _GbDuplicateBlockState extends State<_GbDuplicateBlock> {
               ],
             ),
           ),
-          for (var i = 0; i < math.min(_shown, entries.length); i++) ...[
-            Divider(height: 1, thickness: 1, color: t.borderSoft),
-            row(entries[i].$1, entries[i].$2),
-          ],
+          // One card per genome.
+          for (var i = 0; i < math.min(_shown, entries.length); i++)
+            Padding(
+              padding: EdgeInsets.fromLTRB(12, 12, 12, i == math.min(_shown, entries.length) - 1 ? 12 : 0),
+              child: row(entries[i].$1, entries[i].$2),
+            ),
           if (entries.length > _shown) ...[
             Divider(height: 1, thickness: 1, color: t.borderSoft),
             Padding(
@@ -1496,14 +1521,8 @@ class _DupAlignmentViewState extends State<_DupAlignmentView> {
     final t = context.tokens;
     final a = widget.alignment;
     final records = widget.records;
-    Widget frame(Widget child) => Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: t.border),
-      ),
-      child: child,
-    );
+    // In the genome's card: no frame of its own.
+    Widget frame(Widget child) => child;
     if (a == null || a.running) {
       return frame(
         Row(
@@ -1813,8 +1832,8 @@ class _ConnectorPainter extends CustomPainter {
     canvas.drawPath(
       Path()
         ..moveTo(tip.dx, tip.dy)
-        ..lineTo(tip.dx - 4, tip.dy - 6)
-        ..lineTo(tip.dx + 4, tip.dy - 6)
+        ..lineTo(tip.dx - 6, tip.dy - 9)
+        ..lineTo(tip.dx + 6, tip.dy - 9)
         ..close(),
       fill,
     );
@@ -1830,13 +1849,13 @@ class _ConnectorPainter extends CustomPainter {
     final start = local(track, Offset(f * track.size.width, track.size.height));
     final stroke = Paint()
       ..color = color
-      ..strokeWidth = 1.6
+      ..strokeWidth = 2.6
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round;
     final under = Paint()
       ..color = halo.withValues(alpha: 0.9)
-      ..strokeWidth = 4.5
+      ..strokeWidth = 6.5
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
     final fill = Paint()..color = color;
@@ -1856,12 +1875,12 @@ class _ConnectorPainter extends CustomPainter {
     final scrolled = scroll.hasClients ? scroll.offset : 0.0;
     final cx = k * w - scrolled;
     final visible = bases != null && cx + w >= 0 && cx <= bases.size.width;
-    canvas.drawCircle(start + const Offset(0, 1), 3.2, fill);
+    canvas.drawCircle(start + const Offset(0, 1), 4.5, fill);
     if (!visible) {
       // No column to show (bases closed or scrolled away): copies →
       // references straight down.
       if (refTop != null) {
-        link([start + const Offset(0, 1), refTop - const Offset(0, 7)]);
+        link([start + const Offset(0, 1), refTop - const Offset(0, 9)]);
         _arrow(canvas, refTop - const Offset(0, 1), fill);
       }
       return;
@@ -1871,7 +1890,7 @@ class _ConnectorPainter extends CustomPainter {
     final xc = topLeft.dx + w / 2, yc = topLeft.dy;
     // Above: down from the click, across just above the bases, down into
     // the column.
-    link([start + const Offset(0, 1), Offset(start.dx, yc - 12), Offset(xc, yc - 12), Offset(xc, yc - 8)]);
+    link([start + const Offset(0, 1), Offset(start.dx, yc - 16), Offset(xc, yc - 16), Offset(xc, yc - 10)]);
     _arrow(canvas, Offset(xc, yc - 2), fill);
     // The column: a box over every row.
     final box = RRect.fromRectAndRadius(Rect.fromLTRB(topLeft.dx - 1.5, yc - 1, topLeft.dx + w + 1.5, bottom + 1), const Radius.circular(3));
@@ -1881,14 +1900,14 @@ class _ConnectorPainter extends CustomPainter {
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
+        ..strokeWidth = 2.6,
     );
     // Below: out of the column, across just above the references, down
     // onto their tracks.
     if (refTop != null && refTop.dy > bottom + 36) {
       // The turn on the divider, above the "Reference genomes" heading.
       final turn = refTop.dy - 31;
-      link([Offset(xc, bottom + 2), Offset(xc, turn), Offset(refTop.dx, turn), Offset(refTop.dx, refTop.dy - 7)]);
+      link([Offset(xc, bottom + 2), Offset(xc, turn), Offset(refTop.dx, turn), Offset(refTop.dx, refTop.dy - 9)]);
       _arrow(canvas, refTop - const Offset(0, 1), fill);
     }
   }
@@ -1977,10 +1996,10 @@ class _BaseViewState extends State<_BaseView> {
 
   /// The highlighted column, and which difference it is (-1: none).
   int _col = -1, _at = -1;
-  static const _row = 24.0;
+  static const _row = 36.0;
   static const rowH = _row;
   // No letter spacing from the theme: [charW] must match the bases drawn.
-  static const _style = TextStyle(fontFamily: monoFont, fontSize: 14, height: 1.25, letterSpacing: 0, wordSpacing: 0);
+  static const _style = TextStyle(fontFamily: monoFont, fontSize: 21, height: 1.3, letterSpacing: 6, wordSpacing: 0);
 
   /// The width of one base (a monospaced font).
   static final double charW = () {
@@ -2053,45 +2072,14 @@ class _BaseViewState extends State<_BaseView> {
     final t = context.tokens;
     final n = widget.rows.isEmpty ? 0 : widget.rows.first.bases.length;
     final current = _col;
-    // A ruler: the position every 10 bases.
-    final ruler = List<String>.filled(n, ' ');
-    for (var k = 9; k < n; k += 10) {
-      final s = '${k + 1}';
-      final start = k - s.length + 1;
-      if (start < 0) continue;
-      for (var i = 0; i < s.length; i++) {
-        ruler[start + i] = s[i];
-      }
-    }
 
     // One row of bases, in runs of the same look.
-    Widget bases(({String label, bool copy, String bases, List<int>? states}) r) {
-      final spans = <TextSpan>[];
-      TextStyle look(int k) {
-        final ch = r.bases[k];
-        final st = r.states?[k];
-        // The current column is boxed by the connector (over every row).
-        if (st == 2) return const TextStyle(color: Colors.white, backgroundColor: SplacePalette.red900);
-        if (st == 3) return const TextStyle(color: Colors.white, backgroundColor: SplacePalette.blue900);
-        if (ch == '-') return TextStyle(color: t.textFaint);
-        return TextStyle(color: r.copy ? t.text : t.textMuted);
-      }
-
-      var start = 0;
-      var cur = n == 0 ? null : look(0);
-      for (var k = 1; k <= n; k++) {
-        final next = k < n ? look(k) : null;
-        if (next != cur) {
-          spans.add(TextSpan(text: r.bases.substring(start, k), style: cur));
-          start = k;
-          cur = next;
-        }
-      }
-      return SizedBox(
-        height: _row,
-        child: Text.rich(TextSpan(children: spans), style: _style, softWrap: false),
-      );
-    }
+    // One row of bases, each in its own cell (a differing base on a red
+    // cell, one only in this copy on a dark blue cell).
+    Widget bases(({String label, bool copy, String bases, List<int>? states}) r) => CustomPaint(
+          size: Size(n * charW, _row),
+          painter: _BaseRowPainter(r.bases, r.states, ink: r.copy ? t.text : t.textMuted, faint: t.textFaint),
+        );
 
     final hasDiff = widget.diffs.isNotEmpty;
     return Column(
@@ -2161,7 +2149,7 @@ class _BaseViewState extends State<_BaseView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(
-                  width: 200,
+                  width: 240,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -2169,8 +2157,10 @@ class _BaseViewState extends State<_BaseView> {
                       for (final r in widget.rows)
                         SizedBox(
                           height: _row,
-                          child: Align(
+                          // A gap before the first base.
+                          child: Container(
                             alignment: Alignment.centerLeft,
+                            padding: const EdgeInsets.only(right: 12),
                             child: Text(
                               r.label,
                               overflow: TextOverflow.ellipsis,
@@ -2194,10 +2184,8 @@ class _BaseViewState extends State<_BaseView> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            SizedBox(
-                              height: _row,
-                              child: Text(ruler.join(), style: _style.copyWith(color: t.textFaint), softWrap: false),
-                            ),
+                            // The position every 10 bases, centred on its column.
+                            CustomPaint(size: Size(n * charW, _row), painter: _BaseRulerPainter(n, charW, ink: t.textFaint)),
                             for (final r in widget.rows) bases(r),
                           ],
                         ),
@@ -2212,6 +2200,79 @@ class _BaseViewState extends State<_BaseView> {
       ],
     );
   }
+}
+
+/// One row of aligned bases, one cell per column: the base centred in it,
+/// on a rounded red cell where the copies differ (2) or a dark blue one
+/// where only this copy has sequence (3). Only the columns in sight are
+/// painted (a gene has thousands).
+class _BaseRowPainter extends CustomPainter {
+  _BaseRowPainter(this.bases, this.states, {required this.ink, required this.faint});
+  final String bases;
+  final List<int>? states;
+  final Color ink, faint;
+
+  /// A laid-out glyph per base and colour (a handful in all).
+  static final Map<(String, int), TextPainter> _glyphs = {};
+
+  static TextPainter _glyph(String ch, Color color) => _glyphs.putIfAbsent(
+        (ch, color.toARGB32()),
+        () => TextPainter(
+          text: TextSpan(text: ch, style: _BaseViewState._style.copyWith(color: color, letterSpacing: 0)),
+          textDirection: TextDirection.ltr,
+        )..layout(),
+      );
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = _BaseViewState.charW, h = size.height, n = bases.length;
+    final clip = canvas.getLocalClipBounds();
+    final from = math.max(0, (clip.left / w).floor() - 1), to = math.min(n, (clip.right / w).ceil() + 1);
+    final red = Paint()..color = SplacePalette.red900, blue = Paint()..color = SplacePalette.blue900;
+    for (var k = from; k < to; k++) {
+      final ch = bases[k];
+      final st = states?[k];
+      final x = k * w;
+      var color = ch == '-' ? faint : ink;
+      if (st == 2 || st == 3) {
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x + 1, 3, w - 2, h - 6), const Radius.circular(3)), st == 2 ? red : blue);
+        color = Colors.white;
+      }
+      final g = _glyph(ch, color);
+      g.paint(canvas, Offset(x + (w - g.width) / 2, (h - g.height) / 2));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BaseRowPainter old) => old.bases != bases || old.states != states || old.ink != ink || old.faint != faint;
+}
+
+/// The ruler over the bases: the number of every tenth position, centred
+/// on its column (not spaced like the bases), with a small tick.
+class _BaseRulerPainter extends CustomPainter {
+  _BaseRulerPainter(this.n, this.charW, {required this.ink});
+  final int n;
+  final double charW;
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final tick = Paint()
+      ..color = ink
+      ..strokeWidth = 1;
+    for (var k = 9; k < n; k += 10) {
+      final x = (k + 0.5) * charW;
+      final tp = TextPainter(
+        text: TextSpan(text: '${k + 1}', style: TextStyle(fontFamily: 'Montserrat', fontSize: 11, color: ink)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, Offset(x - tp.width / 2, 1));
+      canvas.drawLine(Offset(x, size.height - 5), Offset(x, size.height - 1), tick);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BaseRulerPainter old) => old.n != n || old.charW != charW || old.ink != ink;
 }
 
 class _Swatch extends StatelessWidget {

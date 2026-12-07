@@ -318,10 +318,26 @@ TreeNode midpointRoot(TreeNode root) {
 }
 
 /// Orders children by clade size (smaller first when [up], else larger).
-void ladderize(TreeNode root, {bool up = true}) {
+/// With [outgroup], the clade of the outgroup stays the last child of the
+/// root: drawn at the bottom of the tree.
+void ladderize(TreeNode root, {bool up = true, Iterable<String> outgroup = const []}) {
   for (final n in root.nodes) {
     n.children.sort((x, y) => up ? x.tipCount.compareTo(y.tipCount) : y.tipCount.compareTo(x.tipCount));
   }
+  outgroupLast(root, outgroup);
+}
+
+/// Puts the child of the root holding the [outgroup] tips (the most of
+/// them) last, so the outgroup is drawn at the bottom.
+void outgroupLast(TreeNode root, Iterable<String> outgroup) {
+  final names = outgroup.toSet();
+  if (names.isEmpty || root.children.length < 2) return;
+  int score(TreeNode c) => c.tips.where((t) => names.contains(t.name)).length;
+  final best = root.children.reduce((a, b) => score(b) > score(a) ? b : a);
+  if (score(best) == 0) return;
+  root.children
+    ..remove(best)
+    ..add(best);
 }
 
 /// Removes [node] (a tip or a whole clade) from the tree. Its parent, left

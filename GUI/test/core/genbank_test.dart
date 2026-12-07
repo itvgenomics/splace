@@ -75,7 +75,7 @@ void main() {
 
     final r = parseGenBankFile(_record('NC_000001.1', 'Rhinella marina')).first;
     final trnas = r.features.where((f) => f.type == 'tRNA').map(standardizeTrnaName).toList();
-    expect(trnas, ['tRNA-Leu1', 'tRNA-Leu2']);
+    expect(trnas, ['tRNA-Leu-1', 'tRNA-Leu-2']);
     expect(detectOrganelleType([r]), OrganelleType.mt);
   });
 

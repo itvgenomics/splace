@@ -6,6 +6,7 @@ library;
 import 'fasta.dart';
 import 'genbank.dart';
 import 'genetic_code.dart';
+import 'open_nomenclature.dart';
 import 'syngenes.dart';
 
 const markerFeatureTypes = ['CDS', 'rRNA', 'tRNA'];
@@ -113,8 +114,8 @@ GeneCatalog buildGeneCatalog(
         // Two copies with the same name in one genome: the second is the
         // other Ser/Leu isoacceptor.
         if (trnas.contains(name)) {
-          if (name == 'tRNA-Ser1') name = 'tRNA-Ser2';
-          if (name == 'tRNA-Leu1') name = 'tRNA-Leu2';
+          if (name == 'tRNA-Ser-1') name = 'tRNA-Ser-2';
+          if (name == 'tRNA-Leu-1') name = 'tRNA-Leu-2';
         }
         trnas.add(name);
       } else if (!isKnownGeneName(name) && !overrides.containsValue(name)) {
@@ -136,11 +137,14 @@ GeneCatalog buildGeneCatalog(
 
 const headerFieldKeys = ['species', 'accession', 'specimen', 'kingdom', 'phylum', 'class', 'order', 'family', 'genus', 'authorship'];
 
-String headerFieldValue(GbRecord r, String key) {
+/// [needId]: nothing else in the header tells two samples apart (no
+/// accession, no specimen), so a name identified only to genus gets the
+/// accession too (see [openSpeciesLabel]).
+String headerFieldValue(GbRecord r, String key, {bool needId = false}) {
   final t = r.taxonomy;
   String na(String v) => v.trim().isEmpty ? 'NA' : v.trim();
   return switch (key) {
-    'species' => (r.organismName.isEmpty ? 'Unknown' : r.organismName).replaceAll(RegExp(r'\s+'), '_'),
+    'species' => (r.organismName.isEmpty ? 'Unknown' : openSpeciesLabel(r, needId: needId)).replaceAll(RegExp(r'\s+'), '_'),
     'accession' => na(r.accession),
     // Records of one specimen share it; a record of no known specimen is
     // a specimen of its own.
@@ -161,7 +165,13 @@ class HeaderTemplate {
   final List<String> fields;
   final String separator;
 
-  String build(GbRecord r) => sanitizeTaxonName(fields.map((k) => headerFieldValue(r, k)).join(separator));
+  String build(GbRecord r) {
+    // Specimens named only to genus ("Boana sp.") are told apart by their
+    // voucher, or by the accession when the header has nothing else that
+    // does (open nomenclature).
+    final needId = !fields.contains('accession') && !fields.contains('specimen');
+    return sanitizeTaxonName(fields.map((k) => headerFieldValue(r, k, needId: needId)).join(separator));
+  }
 
   /// Headers shared by more than one record.
   Map<String, List<String>> duplicates(List<GbRecord> records) {

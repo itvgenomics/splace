@@ -8,7 +8,10 @@ import 'fasta.dart';
 import 'saturation.dart';
 
 class LocusAlignment {
-  LocusAlignment(this.name, this.records, {this.coding = true, this.frame = 0});
+  LocusAlignment(this.name, this.records, {this.coding = true, this.frame = 0, this.protein = false});
+
+  /// An amino-acid alignment (in a mixed matrix, beside DNA loci).
+  final bool protein;
 
   final String name;
   final List<SeqRecord> records;
@@ -85,7 +88,12 @@ enum MissingDataPolicy {
 
 enum PartitionScheme { none, byLocus, byLocusAndCodon, byCodonPosition }
 
-enum SeqDataType { dna, protein }
+/// [mixed]: DNA loci and amino-acid loci in one matrix (the CDS aligned as
+/// amino acids, rRNA as DNA): the DNA columns come first, each partition
+/// knows its type. IQ-TREE reads it as one file per type (NEXUS partition
+/// file), RAxML-NG as one file with a DNA or protein model per partition,
+/// MrBayes as `datatype=mixed(DNA:…,PROTEIN:…)`.
+enum SeqDataType { dna, protein, mixed }
 
 class ConcatOptions {
   const ConcatOptions({
@@ -152,10 +160,13 @@ class CharRange {
 }
 
 class Partition {
-  Partition(this.name, this.ranges, {this.coding = false});
+  Partition(this.name, this.ranges, {this.coding = false, this.protein = false});
   final String name;
   final List<CharRange> ranges;
   final bool coding;
+
+  /// Amino acids (always in a protein matrix; some partitions of a mixed one).
+  final bool protein;
 
   String get rangeString => ranges.map((r) => r.format()).join(', ');
 }
@@ -170,7 +181,12 @@ class Supermatrix {
     required this.droppedTaxa,
     this.dataType = SeqDataType.dna,
     this.outgroups = const [],
+    this.dnaLength = 0,
   });
+
+  /// Mixed matrix: the DNA columns are 1..[dnaLength], the amino acids
+  /// after them.
+  final int dnaLength;
 
   final List<String> taxa;
   final Map<String, String> sequences;
@@ -184,6 +200,22 @@ class Supermatrix {
   final List<String> outgroups;
 
   bool get isProtein => dataType == SeqDataType.protein;
+  bool get isMixed => dataType == SeqDataType.mixed;
+
+  /// Whether partition [p] holds amino acids.
+  bool proteinPartition(Partition p) => isProtein || p.protein;
+
+  /// The DNA (or amino-acid) columns of a mixed matrix as their own PHYLIP
+  /// file (IQ-TREE reads a mixed matrix as one file per type).
+  String toPhylipPart({required bool protein}) {
+    final from = protein ? dnaLength : 0, to = protein ? length : dnaLength;
+    final b = StringBuffer('${taxa.length} ${to - from}\n');
+    final width = taxa.fold<int>(0, (a, t) => t.length > a ? t.length : a) + 2;
+    for (final t in taxa) {
+      b.writeln('${t.padRight(width)}${sequences[t]!.substring(from, to)}');
+    }
+    return b.toString();
+  }
 
   int get length => sequences.isEmpty ? 0 : sequences.values.first.length;
 
@@ -218,7 +250,7 @@ class Supermatrix {
   String toNexus({bool includeSets = true}) {
     final b = StringBuffer('#NEXUS\n\nBEGIN DATA;\n')
       ..writeln('  DIMENSIONS NTAX=${taxa.length} NCHAR=$length;')
-      ..writeln('  FORMAT DATATYPE=${isProtein ? 'PROTEIN' : 'DNA'} GAP=- MISSING=?;')
+      ..writeln('  FORMAT DATATYPE=${isMixed ? 'MIXED(DNA:1-$dnaLength,PROTEIN:${dnaLength + 1}-$length)' : isProtein ? 'PROTEIN' : 'DNA'} GAP=- MISSING=?;')
       ..writeln('  MATRIX');
     final width = taxa.fold<int>(0, (a, t) => t.length > a ? t.length : a) + 4;
     for (final t in taxa) {
@@ -242,14 +274,16 @@ class Supermatrix {
   /// Partition table in the RAxML/IQ-TREE `DNA, name = range` style (the
   /// "Save partition table" file of the HTML app).
   String toPartitionTable() =>
-      partitions.map((p) => '${isProtein ? 'AA' : 'DNA'}, ${p.name} = ${p.rangeString}').join('\n');
+      partitions.map((p) => '${proteinPartition(p) ? 'AA' : 'DNA'}, ${p.name} = ${p.rangeString}').join('\n');
 
   /// RAxML-NG partition file. [models] maps partition name to a RAxML-NG
   /// model string; missing entries use [defaultModel].
-  String toRaxmlPartitions({Map<String, String> models = const {}, String? defaultModel}) {
+  /// A mixed matrix: [defaultModel] is for the DNA partitions,
+  /// [defaultProteinModel] for the amino-acid ones.
+  String toRaxmlPartitions({Map<String, String> models = const {}, String? defaultModel, String defaultProteinModel = 'LG+G'}) {
     final b = StringBuffer();
-    final fallback = defaultModel ?? (isProtein ? 'LG+G' : 'GTR+G');
     for (final p in partitions) {
+      final fallback = proteinPartition(p) ? (isProtein ? (defaultModel ?? defaultProteinModel) : defaultProteinModel) : (defaultModel ?? 'GTR+G');
       b.writeln('${models[p.name] ?? fallback}, ${p.name} = ${p.rangeString}');
     }
     return b.toString();
@@ -258,13 +292,24 @@ class Supermatrix {
   /// NEXUS partition file for IQ-TREE (`-p`/`-q`/`-Q`). With [models] a
   /// charpartition fixes the model of each partition; otherwise IQ-TREE's
   /// ModelFinder chooses them.
-  String toIqtreePartitions({Map<String, String> models = const {}}) {
+  ///
+  /// A mixed matrix: each charset points at its file ([dnaFile] or
+  /// [proteinFile], names as IQ-TREE finds them from where it runs) with
+  /// the columns of that file.
+  String toIqtreePartitions({Map<String, String> models = const {}, String dnaFile = 'concatenated_dna.phy', String proteinFile = 'concatenated_protein.phy'}) {
     final b = StringBuffer('#nexus\nbegin sets;\n');
     for (final p in partitions) {
-      b.writeln('  charset ${p.name} = ${p.ranges.map((r) => r.format()).join(' ')};');
+      if (isMixed) {
+        final prot = p.protein;
+        final shift = prot ? dnaLength : 0;
+        final ranges = p.ranges.map((r) => CharRange(r.start - shift, r.end - shift, r.stride).format()).join(' ');
+        b.writeln('  charset ${p.name} = ${prot ? proteinFile : dnaFile}: $ranges;');
+      } else {
+        b.writeln('  charset ${p.name} = ${p.ranges.map((r) => r.format()).join(' ')};');
+      }
     }
     if (models.isNotEmpty) {
-      final parts = partitions.map((p) => '${models[p.name] ?? (isProtein ? 'LG+G4' : 'GTR+F+G4')}: ${p.name}').join(', ');
+      final parts = partitions.map((p) => '${models[p.name] ?? (proteinPartition(p) ? 'LG+G4' : 'GTR+F+G4')}: ${p.name}').join(', ');
       b.writeln('  charpartition splace = $parts;');
     }
     b.writeln('end;');
@@ -311,8 +356,20 @@ Supermatrix buildSupermatrix(List<LocusAlignment> loci, [ConcatOptions options =
   var offset = 0;
 
   final protein = options.dataType == SeqDataType.protein;
+  final mixed = options.dataType == SeqDataType.mixed;
+  // A mixed matrix: the DNA loci first, then the amino-acid ones (one
+  // block of each type).
+  if (mixed) {
+    final dna = [for (final l in kept) if (!l.protein) l], aa = [for (final l in kept) if (l.protein) l];
+    kept
+      ..clear()
+      ..addAll([...dna, ...aa]);
+  }
+  var dnaLength = 0;
+  final pooled = <bool, List<CharRange>>{false: [], true: []};
   for (final l in kept) {
-    final coding = l.coding && !protein;
+    final isAa = protein || (mixed && l.protein);
+    final coding = l.coding && !isAa;
     final excluded = coding
         ? {...options.excludePositions, ...?options.perLocusExclude[l.name]}
         : <int>{};
@@ -346,6 +403,7 @@ Supermatrix buildSupermatrix(List<LocusAlignment> loci, [ConcatOptions options =
 
     final name = sanitizeTaxonName(l.name);
     locusRanges[l.name] = CharRange(offset + 1, offset + columns.length);
+    if (mixed && !isAa) dnaLength = offset + columns.length;
     final usesCodons = coding && (options.scheme == PartitionScheme.byLocusAndCodon || options.scheme == PartitionScheme.byCodonPosition);
     if (usesCodons) {
       for (final pos in {1, 2, 3}.difference(excluded)) {
@@ -358,7 +416,10 @@ Supermatrix buildSupermatrix(List<LocusAlignment> loci, [ConcatOptions options =
         }
       }
     } else if (options.scheme != PartitionScheme.none) {
-      partitions.add(Partition(name, [locusRanges[l.name]!]));
+      partitions.add(Partition(name, [locusRanges[l.name]!], protein: mixed && isAa));
+    } else if (mixed) {
+      // No scheme in a mixed matrix: still one partition per type.
+      pooled[isAa]!.add(locusRanges[l.name]!);
     }
     offset += columns.length;
   }
@@ -370,11 +431,17 @@ Supermatrix buildSupermatrix(List<LocusAlignment> loci, [ConcatOptions options =
     ]);
   }
 
+  if (mixed && options.scheme == PartitionScheme.none) {
+    if (pooled[false]!.isNotEmpty) partitions.add(Partition('dna', pooled[false]!));
+    if (pooled[true]!.isNotEmpty) partitions.add(Partition('protein', pooled[true]!, protein: true));
+  }
+
   String finish(String s) => options.replaceGapsWithMissing ? s.replaceAll('-', '?') : s;
   return Supermatrix(
     taxa: taxa,
     sequences: {for (final t in taxa) t: finish(buffers[t].toString())},
     dataType: options.dataType,
+    dnaLength: dnaLength,
     outgroups: options.outgroups,
     partitions: partitions,
     locusRanges: locusRanges,
@@ -415,7 +482,7 @@ List<CharRange> _rangesFor(List<int> positions, int pos, int offset) {
 /// What each taxon has in each locus of a supermatrix (like the main table
 /// of SequenceMatrix): bases and gaps per cell, a missing locus has no base.
 class MatrixOverview {
-  MatrixOverview._(this.taxa, this.loci, this.lengths, this.bases, this.gaps);
+  MatrixOverview._(this.taxa, this.loci, this.lengths, this.bases, this.gaps, this.ns, this.others, this.protein);
 
   final List<String> taxa;
 
@@ -426,6 +493,15 @@ class MatrixOverview {
   /// [taxon][locus]: characters that are not `-` or `?`, and gaps (`-`).
   final List<Int32List> bases;
   final List<Int32List> gaps;
+
+  /// [taxon][locus]: N of a DNA locus (X of a protein one), counted in
+  /// [bases]; and the other characters that are not A, C, G, T/U (IUPAC
+  /// ambiguity codes; none counted in protein loci).
+  final List<Int32List> ns;
+  final List<Int32List> others;
+
+  /// Each locus is in amino acids.
+  final List<bool> protein;
 
   bool present(int taxon, int locus) => bases[taxon][locus] > 0;
 
@@ -450,10 +526,10 @@ class MatrixOverview {
 
   /// One row per taxon × locus, for spreadsheets.
   String toTsv() {
-    final b = StringBuffer('taxon\tlocus\tlocus_length\tbases\tgaps\tstatus\n');
+    final b = StringBuffer('taxon\tlocus\tlocus_length\tbases\tgaps\tN\tother_bases\tstatus\n');
     for (var t = 0; t < taxa.length; t++) {
       for (var l = 0; l < loci.length; l++) {
-        b.writeln('${taxa[t]}\t${loci[l]}\t${lengths[l]}\t${bases[t][l]}\t${gaps[t][l]}\t${present(t, l) ? 'present' : 'missing'}');
+        b.writeln('${taxa[t]}\t${loci[l]}\t${lengths[l]}\t${bases[t][l]}\t${gaps[t][l]}\t${ns[t][l]}\t${others[t][l]}\t${present(t, l) ? 'present' : 'missing'}');
       }
     }
     return b.toString();
@@ -462,22 +538,34 @@ class MatrixOverview {
 
 MatrixOverview matrixOverview(Supermatrix m) {
   final ranges = m.locusRanges.entries.toList()..sort((a, b) => a.value.start.compareTo(b.value.start));
-  final bases = <Int32List>[], gaps = <Int32List>[];
+  final bases = <Int32List>[], gaps = <Int32List>[], ns = <Int32List>[], others = <Int32List>[];
+  // Protein loci: all of a protein matrix, or past the DNA of a mixed one.
+  final protein = [for (final e in ranges) m.isProtein || (m.isMixed && e.value.start > m.dnaLength)];
   for (final taxon in m.taxa) {
     final s = m.sequences[taxon] ?? '';
-    final b = Int32List(ranges.length), g = Int32List(ranges.length);
+    final b = Int32List(ranges.length), g = Int32List(ranges.length), n = Int32List(ranges.length), o = Int32List(ranges.length);
     for (final (i, e) in ranges.indexed) {
+      final aa = protein[i];
       for (var c = e.value.start - 1; c < e.value.end && c < s.length; c++) {
-        final u = s.codeUnitAt(c);
+        final u = s.codeUnitAt(c) | 0x20; // lower case
         if (u == 0x2D) {
           g[i]++;
         } else if (u != 0x3F) {
           b[i]++;
+          if (aa) {
+            if (u == 0x78) n[i]++; // x
+          } else if (u == 0x6E) {
+            n[i]++; // n
+          } else if (u != 0x61 && u != 0x63 && u != 0x67 && u != 0x74 && u != 0x75) {
+            o[i]++; // not a, c, g, t, u
+          }
         }
       }
     }
     bases.add(b);
     gaps.add(g);
+    ns.add(n);
+    others.add(o);
   }
   return MatrixOverview._(
     m.taxa,
@@ -485,5 +573,8 @@ MatrixOverview matrixOverview(Supermatrix m) {
     [for (final e in ranges) e.value.end - e.value.start + 1],
     bases,
     gaps,
+    ns,
+    others,
+    protein,
   );
 }

@@ -104,6 +104,8 @@ datasets/
 Dockerfile/
 test_singularity.sh
 *.fasta
+# The example data bundled with the app (its asset folders must exist).
+!GUI/assets/examples/**/*.fasta
 
 # SPLACE GUI (Flutter desktop app in GUI/)
 GUI/build/

@@ -78,7 +78,7 @@ class _ToolsDialog extends StatelessWidget {
               },
             ),
             const SizedBox(width: 8),
-            ChipButton(label: l10n.openFolder, icon: FA.folderOpen, onPressed: () => c.openFolder(c.dir(''))),
+            ChipButton(style: ChipButtonStyle.soft, label: l10n.openFolder, icon: FA.folderOpen, onPressed: () => c.openFolder(c.dir(''))),
           ]),
         ),
       ]),

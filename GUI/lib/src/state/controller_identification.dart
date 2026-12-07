@@ -34,41 +34,10 @@ extension Identification on ProjectController {
     return out;
   }
 
-  File get _idCacheFile => File(p.join(documentsDir, 'cache', 'species_id.json'));
-
-  Map<String, List<IdHit>> get _speciesIdCache {
-    if (_idCache != null) return _idCache!;
-    final cache = <String, List<IdHit>>{};
-    try {
-      if (_idCacheFile.existsSync()) {
-        final json = jsonDecode(_idCacheFile.readAsStringSync()) as Map<String, dynamic>;
-        for (final e in json.entries) {
-          if (SpeciesIdentifier.staleCacheKey(e.key)) continue;
-          cache[e.key] = [for (final h in e.value as List) IdHit.fromJson((h as Map).cast<String, dynamic>())];
-        }
-      }
-    } catch (e) {
-      debugPrint('Species identification cache could not be read: $e');
-    }
-    return _idCache = cache;
-  }
-
-  Future<void> _saveSpeciesIdCache() async {
-    final cache = _idCache;
-    if (cache == null) return;
-    await _idCacheFile.parent.create(recursive: true);
-    await _idCacheFile.writeAsString(jsonEncode({
-      for (final e in cache.entries)
-        e.key: [
-          for (final (i, h) in (List.of(e.value)..sort((a, b) => b.identity.compareTo(a.identity))).indexed) h.toJson(withAlignment: i < ProjectController._cachedAlignments),
-        ],
-    }));
-  }
-
   /// The alignment of a BOLD hit with [query]: BOLD returns where they
   /// align, not the aligned sequences, so the hit's sequence is fetched
   /// from the BOLD portal (by process id) and that stretch is aligned to
-  /// the query here. Kept in the hit (and the cache) once done.
+  /// the query here. Kept in the hit once done.
   Future<void> loadBoldAlignment(IdHit hit, String query) async {
     if (hit.hasAlignment || hit.source != IdSource.bold) return;
     final rows = await boldPortal.records(['ids:processid:${hit.accession}'], const {});
@@ -88,7 +57,6 @@ extension Identification on ProjectController {
     hit
       ..qseq = qa
       ..hseq = ha;
-    await _saveSpeciesIdCache();
   }
 
   void setSpeciesIdOptions(SpeciesIdOptions o) {
@@ -107,39 +75,16 @@ extension Identification on ProjectController {
     }
   }
 
-  /// How many queries for [genes] are already in the cache, per source
-  /// (GenBank, BOLD) and how many would be sent.
-  ({int cached, int total}) speciesIdCacheCoverage(List<String> genes) {
-    final cache = _speciesIdCache;
-    var cached = 0, total = 0;
-    final seqs = catalog == null ? const <String, Map<String, String>>{} : _geneSequences(genes);
-    for (final e in seqs.entries) {
-      for (final g in e.value.entries) {
-        if (g.value.length < 100) continue;
-        for (final s in [IdSource.genbank, if (speciesIdOptions.boldAccepts(g.key)) IdSource.bold]) {
-          total++;
-          if (cache.containsKey(SpeciesIdentifier.cacheKey(s, e.key, g.key, g.value, speciesIdOptions))) cached++;
-        }
-      }
-    }
-    return (cached: cached, total: total);
-  }
-
-  int get speciesIdCacheSize => _speciesIdCache.length;
-
-  Future<void> clearSpeciesIdCache() async {
-    _idCache = {};
-    try {
-      if (_idCacheFile.existsSync()) await _idCacheFile.delete();
-    } catch (_) {}
-    log('Species identification cache cleared');
-    _notify();
-  }
-
-  /// Sends [genes] of every record to GenBank (BLAST) and COI to BOLD;
-  /// answers already in the cache are reused.
+  /// Sends [genes] of every record to GenBank (BLAST) and COI to BOLD.
+  /// Nothing is cached: every run asks again, as the databases change.
   Future<bool> identifySpecies(List<String> genes) async {
     if (catalog == null || genes.isEmpty) return false;
+    // Answers were once saved here and reused; the databases change, so
+    // that file is dropped.
+    try {
+      final old = File(p.join(documentsDir, 'cache', 'species_id.json'));
+      if (old.existsSync()) old.deleteSync();
+    } catch (_) {}
     final o = speciesIdOptions;
     final toBold = genes.any(o.boldAccepts);
     final ok = await _task('Identifying species with GenBank${toBold ? ' and BOLD' : ''} (${genes.join(', ')})', (cancel) async {
@@ -161,24 +106,17 @@ extension Identification on ProjectController {
         log('Species identification: ${records.length} record(s), genes ${genes.join(', ')}; '
             'GenBank BLAST (${o.blastProgram}, ${o.blastDatabase}, e ≤ ${o.expect}, ${o.hitlistSize} hits${o.entrezQuery.trim().isEmpty ? '' : ', ${o.entrezQuery.trim()}'})'
             '${toBold ? ' and BOLD ID engine (${o.boldDatabase}, ≥ ${(o.boldMinIdentity * 100).round()} %, ${o.boldMaxHits} hits)' : ''}');
-        final cache = _speciesIdCache;
-        try {
-          speciesIds = await id.identify(records, _geneSequences(genes),
-              cancel: cancel, log: (m) => log(m, level: LogLevel.warn), cache: cache);
-        } finally {
-          // Answers received before a cancel or failure are kept too.
-          await _saveSpeciesIdCache();
-        }
+        speciesIds = await id.identify(records, _geneSequences(genes),
+            cancel: cancel, log: (m) => log(m, level: LogLevel.warn));
         modal?.current = 'GBIF synonyms';
         await _mergeIdSynonyms(speciesIds.values);
-        if (id.reused > 0) log('Species identification: ${id.reused} quer${id.reused == 1 ? 'y' : 'ies'} reused from the cache, ${id.sent} sent');
         speciesIdGenes = genes;
         speciesIdFailures = Map.of(id.failures);
         final disagree = speciesIds.values.where((r) => r.disagrees).length;
         modal?.say(UiText(
           'speciesIdDone',
-          '$disagree of ${speciesIds.length} record(s) may be misidentified${id.reused == 0 ? '' : ' · ${id.reused} result(s) reused from the cache'}',
-          ['$disagree', '${speciesIds.length}', '${id.reused}'],
+          '$disagree of ${speciesIds.length} record(s) may be misidentified',
+          ['$disagree', '${speciesIds.length}'],
         ));
         log(modal!.result!, level: disagree == 0 ? LogLevel.success : LogLevel.warn);
         return true;
@@ -335,13 +273,8 @@ extension Identification on ProjectController {
           for (final sample in seqs.keys)
             GbRecord(accession: sample, organism: barcodeNames[sample] ?? '', lineage: '', definition: '', features: const [], sequence: seqs[sample]!),
         ];
-        final cache = _speciesIdCache;
-        try {
-          barcodeIds = await id.identify(records, {for (final e in seqs.entries) e.key: {gene: e.value}},
-              cancel: cancel, log: (m) => log(m, level: LogLevel.warn), cache: cache);
-        } finally {
-          await _saveSpeciesIdCache();
-        }
+        barcodeIds = await id.identify(records, {for (final e in seqs.entries) e.key: {gene: e.value}},
+            cancel: cancel, log: (m) => log(m, level: LogLevel.warn));
         modal?.current = 'GBIF synonyms';
         await _mergeIdSynonyms(barcodeIds.values);
         speciesIdFailures = Map.of(id.failures);
@@ -394,8 +327,7 @@ extension Identification on ProjectController {
   }
 
   /// Identifies [tips] with their [marker] sequence: GenBank BLAST and, for
-  /// the markers BOLD identifies, BOLD (the options of step 2; answers in
-  /// the cache are reused). The record a tip came from is not evidence.
+  /// the markers BOLD identifies, BOLD (the options of step 2). The record a tip came from is not evidence.
   /// [onProgress] gets the share done and what is being done (the tree
   /// editor covers the progress window). Null when it could not run.
   Future<Map<String, RecordIdentification>?> identifyTips(List<String> tips, String marker, {void Function(double share, String status)? onProgress}) async {
@@ -443,21 +375,14 @@ extension Identification on ProjectController {
             }(),
         ];
         log('Tree identification: ${seqs.length} tip(s), $marker; GenBank BLAST (${o.blastProgram}, ${o.blastDatabase})${toBold ? ' and BOLD (${o.boldDatabase})' : ''}');
-        final cache = _speciesIdCache;
-        Map<String, RecordIdentification> ids;
-        try {
-          ids = await id.identify(queryRecords, {for (final e in seqs.entries) e.key: {gene: e.value}},
-              cancel: cancel, log: (m) => log(m, level: LogLevel.warn), cache: cache);
-        } finally {
-          await _saveSpeciesIdCache();
-        }
+        final ids = await id.identify(queryRecords, {for (final e in seqs.entries) e.key: {gene: e.value}},
+            cancel: cancel, log: (m) => log(m, level: LogLevel.warn));
         onProgress?.call(1, 'GBIF synonyms');
         await _mergeIdSynonyms(ids.values);
         speciesIdFailures = Map.of(id.failures);
         tipIds.putIfAbsent(marker, () => {}).addAll(ids);
         final disagree = ids.values.where((r) => r.disagrees).length;
-        log('Tree identification ($marker): $disagree of ${ids.length} tip(s) may be another species'
-            '${id.reused == 0 ? '' : ' · ${id.reused} reused from the cache'}', level: disagree == 0 ? LogLevel.success : LogLevel.warn);
+        log('Tree identification ($marker): $disagree of ${ids.length} tip(s) may be another species', level: disagree == 0 ? LogLevel.success : LogLevel.warn);
         return ids;
       } finally {
         id.close();

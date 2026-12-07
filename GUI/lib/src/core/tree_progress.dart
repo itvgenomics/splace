@@ -108,6 +108,23 @@ class TreeProgress {
       _update();
       return before != (stage, modelsDone, bestModel, iteration, startsDone, bootDone, bootTotal, generation, asdsf, _fraction);
     }
+    // MrBayes: the other lines are IQ-TREE's ModelFinder, run before the
+    // MCMC. They move the ModelFinder stage only: its "results written"
+    // must not read as the end of the run (the bar reached 100% before the
+    // MCMC started).
+    if (mcmc) {
+      if ((m = _mfStart.firstMatch(line)) != null) {
+        _enter(TreeStage.modelFinder);
+        modelsTotal = int.parse(m!.group(1)!);
+      } else if (stage == TreeStage.modelFinder && (m = _mfLine.firstMatch(line)) != null) {
+        modelsDone = math.max(modelsDone ?? 0, int.parse(m!.group(1)!));
+      } else if ((m = _bestFit.firstMatch(line)) != null) {
+        bestModel = m!.group(1);
+        modelsDone = modelsTotal;
+      }
+      _update();
+      return before != (stage, modelsDone, bestModel, iteration, startsDone, bootDone, bootTotal, generation, asdsf, _fraction);
+    }
     if ((m = _mfStart.firstMatch(line)) != null) {
       _enter(TreeStage.modelFinder);
       modelsTotal = int.parse(m!.group(1)!);

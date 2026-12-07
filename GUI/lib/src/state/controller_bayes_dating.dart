@@ -8,14 +8,49 @@ extension BayesDatingSteps on ProjectController {
   // ----------------------------------------------------------- MrBayes ---
 
   /// The commands MrBayes will run (its `mrbayes` block), for the card.
-  String mrbayesCommandPreview(MrBayesOptions o) {
-    final exe = tools[ExternalTool.mrbayes]?.executable ?? 'mb';
-    return [
-      '${p.basename(exe)} splace.nex',
-      '  mcmcp ngen=${o.generations} nruns=${o.runs} nchains=${o.chains} samplefreq=${o.sampleFreq}',
-      '        burninfrac=${o.burnin}${o.stopRule ? ' stoprule=yes stopval=${o.stopValue}' : ''} seed=${o.seed}',
-      '  mcmc; sump; sumt conformat=simple',
-    ].join('\n');
+  /// How MrBayes will run: with the bundled MPI (one process per chain), its
+  /// independent runs side by side (one MrBayes each, joined by sump/sumt) or
+  /// one process.
+  ({({String mpiexec, String mb})? mpi, int procs, bool parallel}) mrbayesPlan(ResolvedTool? mb, MrBayesOptions o) {
+    final mpi = mb == null ? null : _mrbayesMpi(mb);
+    return (
+      mpi: mpi,
+      procs: math.max(1, math.min(o.runs * o.chains, Platform.numberOfProcessors)),
+      parallel: mpi == null && o.runs > 1 && !o.stopRule,
+    );
+  }
+
+  /// The commands MrBayes runs with [o], then its MrBayes block ([block]:
+  /// the one written; otherwise a summary of the options).
+  String mrbayesCommandPreview(MrBayesOptions o, {String? block}) {
+    final mb = tools[ExternalTool.mrbayes];
+    final plan = mrbayesPlan(mb, o);
+    final exe = p.basename(mb?.executable ?? 'mb');
+    final lines = <String>[
+      if (plan.mpi case final mpi?)
+        '${p.basename(mpi.mpiexec)} -n ${plan.procs} ${p.basename(mpi.mb)} splace.nex    # MPI: ${plan.procs} processes (${o.runs} runs × ${o.chains} chains)'
+      else if (plan.parallel) ...[
+        for (var i = 1; i <= o.runs; i++) '$exe splace_r$i.nex    # run $i (seed ${o.seed + 7919 * (i - 1)}), all at the same time',
+        '$exe splace.nex    # sump + sumt of the ${o.runs} runs',
+      ] else
+        '$exe splace.nex',
+      '',
+      block?.trim() ??
+          [
+            'begin mrbayes;',
+            '  mcmcp ngen=${o.generations} nruns=${o.runs} nchains=${o.chains} samplefreq=${o.sampleFreq}',
+            '        burninfrac=${o.burnin}${o.stopRule ? ' stoprule=yes stopval=${o.stopValue}' : ''} seed=${o.seed}',
+            '  mcmc; sump; sumt conformat=simple;',
+            'end;',
+          ].join('\n'),
+    ];
+    return lines.join('\n');
+  }
+
+  /// The `begin mrbayes; … end;` block of a NEXUS text.
+  static String _mbBlock(String nexus) {
+    final i = nexus.toLowerCase().indexOf('begin mrbayes;');
+    return i < 0 ? '' : nexus.substring(i).trim();
   }
 
   /// Bayesian tree of the supermatrix with MrBayes. With
@@ -38,7 +73,9 @@ extension BayesDatingSteps on ProjectController {
     return _task(modal: modal, 'MrBayes', (cancel) async {
       final mb = await _require(ExternalTool.mrbayes);
       if (matrix == null || matrixFiles['fasta'] == null) throw StateError('Build the supermatrix first.');
-      final run = TreeRun('MrBayes', _runDir('mrbayes'))..mrbayes = options;
+      final run = TreeRun('MrBayes', _runDir('mrbayes'))
+        ..mrbayes = options
+        ..data = runData;
       treeRuns.insert(0, run);
       _notify();
       await _failRun(run, () => _mrbayesBody(mb, run, options, cancel));
@@ -65,7 +102,14 @@ extension BayesDatingSteps on ProjectController {
     var partitions = <MbPartition>[];
     var single = mrbayesModelFromIqtree(options.fixedModel) ?? const MrBayesModel();
 
-    if (options.models == MrBayesModels.modelFinder && !protein) {
+    // ModelFinder's scheme of a mixed matrix counts each file apart: the
+    // partitions of the matrix are used (DNA: the fixed model; amino acids:
+    // aamodelpr=mixed).
+    final mixed = matrix!.isMixed;
+    if (mixed && options.models == MrBayesModels.modelFinder) {
+      mlog('Mixed DNA + amino-acid matrix: one partition per marker, the DNA ones with ${single.source}, the amino-acid ones with aamodelpr=mixed');
+    }
+    if (options.models == MrBayesModels.modelFinder && !protein && !mixed) {
       final iq = await _require(ExternalTool.iqtree);
       final prefix = p.join(run.directory, 'modelfinder');
       final args = IqtreeOptions(
@@ -102,36 +146,93 @@ extension BayesDatingSteps on ProjectController {
         ?..modelsDone = modal?.tree?.modelsTotal
         ..bestModel = partitions.isEmpty ? (run.bestModel ?? single.source) : null;
     } else if (_partitioned) {
-      partitions = [for (final e in matrix!.partitions) MbPartition(e.name, e.rangeString, single)];
+      partitions = [for (final e in matrix!.partitions) MbPartition(e.name, e.rangeString, single, protein: matrix!.proteinPartition(e))];
     }
 
     final aln = [for (final r in parseFasta(await File(matrixFiles['fasta']!).readAsString())) (r.header.split(RegExp(r'\s')).first, r.sequence)];
     final nex = p.join(run.directory, 'splace.nex');
-    await File(nex).writeAsString(mrbayesNexus(alignment: aln, options: o, partitions: partitions, single: single, protein: protein));
-    run.command = '${mb.description} splace.nex';
-    run.commandDisplay = mrbayesCommandPreview(o);
+    String nexus(MrBayesOptions opts, {String prefix = 'splace', bool summarize = true, int? summaryOfRuns}) => mrbayesNexus(
+          alignment: aln,
+          options: opts,
+          partitions: partitions,
+          single: single,
+          protein: protein,
+          mixedDnaLength: mixed ? matrix!.dnaLength : 0,
+          prefix: prefix,
+          summarize: summarize,
+          summaryOfRuns: summaryOfRuns,
+        );
+    // Several runs (and no stop rule, which compares them while they run):
+    // each run is its own MrBayes process, all at the same time, joined at
+    // the end by sump and sumt (ASDSF, PSRF and ESS across the runs).
+    // MrBayes with MPI bundled next to mb (mb_mpi and its mpiexec): one
+    // process per chain, the runs compared as they go (the stop rule works).
+    final plan = mrbayesPlan(mb, o);
+    final (:mpi, :procs, :parallel) = plan;
+    final mainNexus = parallel ? nexus(o, summaryOfRuns: o.runs) : nexus(o);
+    await File(nex).writeAsString(mainNexus);
+    // One run's NEXUS when they run side by side (each its own seed).
+    String runNexus(int i) => nexus(o.copyWith(runs: 1, seed: o.seed + 7919 * i, stopRule: false), prefix: 'splace_r${i + 1}', summarize: false);
+    final mainTool = mpi == null ? mb : ResolvedTool(mb.tool, mpi.mpiexec, mb.runtime, version: mb.version);
+    final mainArgs = mpi == null ? ['splace.nex'] : ['-n', '$procs', mpi.mb, 'splace.nex'];
+    if (mpi != null) mlog('MPI: $procs process(es) (${o.runs} run(s) × ${o.chains} chain(s)) with the bundled MPI');
+    run
+      ..command = '${mainTool.description} ${mainArgs.join(' ')}'
+      ..execution = mpi != null ? 'mpi:$procs' : (parallel ? 'parallel:${o.runs}' : 'single')
+      ..commandDisplay = mrbayesCommandPreview(o,
+          block: parallel ? '${_mbBlock(runNexus(0))}\n\n# splace.nex\n${_mbBlock(mainNexus)}' : _mbBlock(mainNexus));
     modal?.tree?.stage = TreeStage.search;
     _notify();
     final logFile = File(p.join(run.directory, 'mrbayes.log')).openWrite();
     final out = StringBuffer();
+    void onLine(String m, {bool progress = true, String? tag}) {
+      logFile.writeln(tag == null ? m : '[$tag] $m');
+      out.writeln(m);
+      final changed = progress && (modal?.tree?.add(m) ?? false);
+      // The modal shows all that MrBayes prints (of the first run when they
+      // run side by side).
+      if (progress) modal?.addTail(m);
+      if (mrbayesGeneration(m) == null) {
+        if (m.contains('Average standard deviation') || m.contains('Error') || m.contains('error')) {
+          log(tag == null ? m : '[$tag] $m', source: 'MrBayes');
+        }
+        run.addTail(m);
+      }
+      if (changed) _notifySoon();
+    }
+
+    if (parallel) {
+      mlog('${o.runs} independent runs at the same time (one MrBayes each), joined at the end by sump and sumt');
+      final runs = await Future.wait([
+        for (var i = 0; i < o.runs; i++)
+          () async {
+            final name = 'splace_r${i + 1}.nex';
+            await File(p.join(run.directory, name)).writeAsString(runNexus(i));
+            // The progress follows the first run (they run side by side).
+            return runTool(mb, [name], workingDirectory: run.directory, cancel: cancel, onLog: (m) => onLine(m, progress: i == 0, tag: 'run ${i + 1}'));
+          }(),
+      ]);
+      final failed = runs.where((r) => !r.ok).toList();
+      if (failed.isNotEmpty) {
+        await logFile.close();
+        throw StateError(failed.first.cancelled ? 'cancelled' : 'MrBayes ${failed.first.describe}');
+      }
+      // run i → splace.run<i>.t/.p, what sump and sumt of nruns read.
+      for (var i = 1; i <= o.runs; i++) {
+        for (final ext in const ['t', 'p']) {
+          final f = File(p.join(run.directory, 'splace_r$i.$ext'));
+          if (f.existsSync()) await f.copy(p.join(run.directory, 'splace.run$i.$ext'));
+        }
+      }
+      modal?.tree?.add('Summarizing trees');
+      _notifySoon();
+    }
     final res = await runTool(
-      mb,
-      ['splace.nex'],
+      mainTool,
+      mainArgs,
       workingDirectory: run.directory,
       cancel: cancel,
-      onLog: (m) {
-        logFile.writeln(m);
-        out.writeln(m);
-        final changed = modal?.tree?.add(m) ?? false;
-        if (mrbayesGeneration(m) != null) {
-          modal?.addTail(m);
-        } else if (m.contains('Average standard deviation') || m.contains('Error') || m.contains('error')) {
-          mlog(m);
-        } else {
-          run.addTail(m);
-        }
-        if (changed) _notifySoon();
-      },
+      onLog: onLine,
     );
     await logFile.close();
     _collectOutputs(run, {'conTre': 'splace.con.tre', 'pstat': 'splace.pstat', 'trprobs': 'splace.trprobs', 'log': 'mrbayes.log', 'nexus': 'splace.nex'});
@@ -263,7 +364,7 @@ extension BayesDatingSteps on ProjectController {
 
   Future<void> _mcmctreeRun(DatingRun d, McmctreeOptions o, CancelToken cancel) async {
     final mcmctree = await _require(ExternalTool.mcmctree);
-    if (matrix!.isProtein) throw StateError('MCMCtree is run here on nucleotide matrices only.');
+    if (matrix!.isProtein || matrix!.isMixed) throw StateError('MCMCtree is run here on nucleotide matrices only.');
     final (tree, aln) = await _datingInput(d.source);
     final rootAge = rootAgeGuess(tree, d.calibrations, o.rootMaxAge);
     if (rootAge == null) throw StateError('Give at least one calibration or a maximum age for the root.');
@@ -472,5 +573,17 @@ extension BayesDatingSteps on ProjectController {
       source: 'r8s',
     );
     _notify();
+  }
+
+  /// MrBayes built with MPI and the MPI launcher, bundled next to [mb]
+  /// (tool/dating/build_mpi.sh): null when either is missing.
+  ({String mpiexec, String mb})? _mrbayesMpi(ResolvedTool mb) {
+    if (mb.runtime != ToolRuntime.native) return null;
+    // The macOS build is for Apple silicon only (the CI runner).
+    if (Platform.isMacOS && Abi.current() != Abi.macosArm64) return null;
+    final dir = p.dirname(mb.executable);
+    final exe = Platform.isWindows ? '.exe' : '';
+    final launcher = p.join(dir, 'mpiexec$exe'), mbMpi = p.join(dir, 'mb_mpi$exe');
+    return File(launcher).existsSync() && File(mbMpi).existsSync() ? (mpiexec: launcher, mb: mbMpi) : null;
   }
 }

@@ -414,7 +414,11 @@ class _SpeciesIdCard extends StatelessWidget {
       badge: '2a',
       title: l10n.siCardTitle,
       subtitle: Text(l10n.siCardBody, style: TextStyle(fontSize: 13, color: t.textMuted, height: 1.6)),
-      trailing: TagChip(l10n.siCardOptional, color: t.textMuted),
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+        TagChip(l10n.siCardOptional, color: t.textMuted),
+        const SizedBox(width: 6),
+        TagChip(l10n.siCardRecommended, icon: FA.circleCheck, color: t.accent),
+      ]),
       body: ids.isEmpty
           ? null
           : Wrap(

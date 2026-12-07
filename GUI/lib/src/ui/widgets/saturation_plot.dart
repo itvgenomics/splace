@@ -34,7 +34,17 @@ class ScatterPlot extends StatelessWidget {
     this.identityLine = false,
     this.trend = true,
     this.subtitle,
+    this.zones,
   });
+
+  /// The verdict zones behind the points, from the origin: above the
+  /// [moderate] slope no saturation (green), down to the [saturated] slope
+  /// attention (yellow), below it saturated (red). The verdict is PhyKIT's
+  /// slope of p on the tree distance, so a cloud of points sits in the
+  /// zone of its verdict.
+  final ({double moderate, double saturated})? zones;
+
+  static const zoneOk = Color(0xFF1A9850), zoneAttention = Color(0xFFF2C230), zoneSaturated = Color(0xFFD73027);
 
   final String title;
   final String? subtitle;
@@ -82,6 +92,22 @@ class ScatterPlot extends StatelessWidget {
             const SizedBox(width: 5),
             Text('y = x', style: TextStyle(fontSize: 12, color: t.textMuted)),
           ]),
+        // The background zones.
+        if (zones != null)
+          for (final (color, v) in [
+            (zoneOk, SaturationVerdict.ok),
+            (zoneAttention, SaturationVerdict.moderate),
+            (zoneSaturated, SaturationVerdict.saturated),
+          ])
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Container(
+                width: 14,
+                height: 10,
+                decoration: BoxDecoration(color: color.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(2), border: Border.all(color: color.withValues(alpha: 0.5))),
+              ),
+              const SizedBox(width: 5),
+              Text(verdictLabel(context, v), style: TextStyle(fontSize: 12, color: t.textMuted)),
+            ]),
       ]),
       const SizedBox(height: 4),
       AspectRatio(
@@ -91,6 +117,7 @@ class ScatterPlot extends StatelessWidget {
             series: series,
             identityLine: identityLine,
             trend: trend,
+            zones: zones,
             xLabel: xLabel,
             yLabel: yLabel,
             axis: t.textMuted,
@@ -132,8 +159,10 @@ class _ScatterPainter extends CustomPainter {
     required this.axis,
     required this.axisLine,
     required this.grid,
+    this.zones,
   });
 
+  final ({double moderate, double saturated})? zones;
   final List<PlotSeries> series;
   final bool identityLine, trend;
   final String xLabel, yLabel;
@@ -193,6 +222,24 @@ class _ScatterPainter extends CustomPainter {
 
     canvas.save();
     canvas.clipRect(plot);
+    // The verdict zones, as wedges from the origin (under everything).
+    final z = zones;
+    if (z != null) {
+      final far = xMax * 100, high = yMax * 100;
+      Path wedge(List<(double, double)> pts) {
+        final p = Path()..moveTo(map(pts.first.$1, pts.first.$2).dx, map(pts.first.$1, pts.first.$2).dy);
+        for (final (x, y) in pts.skip(1)) {
+          final o = map(x, y);
+          p.lineTo(o.dx, o.dy);
+        }
+        return p..close();
+      }
+
+      canvas
+        ..drawPath(wedge([(0, 0), (0, high), (far, high), (far, z.moderate * far)]), Paint()..color = ScatterPlot.zoneOk.withValues(alpha: 0.10))
+        ..drawPath(wedge([(0, 0), (far, z.moderate * far), (far, z.saturated * far)]), Paint()..color = ScatterPlot.zoneAttention.withValues(alpha: 0.16))
+        ..drawPath(wedge([(0, 0), (far, z.saturated * far), (far, 0)]), Paint()..color = ScatterPlot.zoneSaturated.withValues(alpha: 0.10));
+    }
     if (identityLine) {
       final m = math.min(xMax, yMax);
       final a = map(0, 0), b = map(m, m);
@@ -251,7 +298,7 @@ class _ScatterPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ScatterPainter old) => old.series != series || old.axis != axis || old.grid != grid || old.trend != trend;
+  bool shouldRepaint(_ScatterPainter old) => old.series != series || old.axis != axis || old.grid != grid || old.trend != trend || old.zones != zones;
 }
 
 /// The two classic saturation plots for one codon-position subset.
@@ -263,9 +310,18 @@ List<PlotSeries> transitionsTransversions(SubsetSaturation s, String ts, String 
       PlotSeries(tv, plotBlue, [for (final p in s.points) (p.distance, p.tv)]),
     ];
 
-/// p of each codon position against the all-positions distance.
-List<PlotSeries> positionsVsDistance(SaturationReport r, String first, String second, String third) => [
-      PlotSeries(first, codonPositionColors[0], [for (final p in r.positionPairs) (p.distance, p.p1)]),
-      PlotSeries(second, codonPositionColors[1], [for (final p in r.positionPairs) (p.distance, p.p2)]),
-      PlotSeries(third, codonPositionColors[2], [for (final p in r.positionPairs) (p.distance, p.p3)]),
-    ];
+/// p of each codon position against the all-positions distance. With
+/// [color] (the colour of a verdict) each position is drawn in the colour
+/// of its own verdict (green, amber, red); otherwise in its codon colour.
+List<PlotSeries> positionsVsDistance(SaturationReport r, String first, String second, String third, {Color Function(SaturationVerdict)? color}) {
+  Color c(CodonSubset s, int i) {
+    final v = r.subsets[s]?.verdict;
+    return color == null || v == null ? codonPositionColors[i] : color(v);
+  }
+
+  return [
+    PlotSeries(first, c(CodonSubset.pos1, 0), [for (final p in r.positionPairs) (p.distance, p.p1)]),
+    PlotSeries(second, c(CodonSubset.pos2, 1), [for (final p in r.positionPairs) (p.distance, p.p2)]),
+    PlotSeries(third, c(CodonSubset.pos3, 2), [for (final p in r.positionPairs) (p.distance, p.p3)]),
+  ];
+}

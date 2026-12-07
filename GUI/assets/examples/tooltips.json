@@ -1,14 +1,19 @@
 {
   "_help": "Tooltips of the Example buttons of step 1. Edit the text of each language (en, pt, es; a missing language uses en). HTML is accepted: <b>bold</b>, <i>italic</i>, <u>underlined</u>, <br> for a new line. Rebuild the app after editing (flutter run or the packaging scripts): assets are bundled at build time.",
+  "1a": {
+    "en": "Fills the taxonomic search with <b>Carangidae</b>, mitochondrion, <b>Complete</b> genomes only and <b>RefSeq</b> only.",
+    "pt": "Preenche a busca taxonômica com <b>Carangidae</b>, mitocôndria, somente genomas <b>Completos</b> e somente <b>RefSeq</b>.",
+    "es": "Rellena la búsqueda taxonómica con <b>Carangidae</b>, mitocondria, solo genomas <b>Completos</b> y solo <b>RefSeq</b>."
+  },
   "1b": {
-    "en": "Fills the box with <b>four mitochondrial genomes</b> of carangid fishes (<i>Caranx</i>, <i>Selene</i>…) to try the download. Click <b>Fetch</b>: NCBI shows the records to review before the download.",
-    "pt": "Preenche a caixa com <b>quatro genomas mitocondriais</b> de peixes carangídeos (<i>Caranx</i>, <i>Selene</i>…) para testar o download. Clique em <b>Buscar</b>: o NCBI mostra os registros para revisar antes do download.",
-    "es": "Rellena el cuadro con <b>cuatro genomas mitocondriales</b> de peces carángidos (<i>Caranx</i>, <i>Selene</i>…) para probar la descarga. Haga clic en <b>Descargar</b>: el NCBI muestra los registros para revisar antes de la descarga."
+    "en": "Fills the box with the <b>13 mitochondrial genomes</b> of the phylogeny of Trachinotinae of <b>Balcázar et al. (2026)</b>, <i>Diversity</i> 18(2): 88 (six <i>Trachinotus</i> species and the outgroups <i>Caranx</i> and <i>Selar</i>). Click <b>Fetch</b>: NCBI shows the records to review before the download.",
+    "pt": "Preenche a caixa com os <b>13 genomas mitocondriais</b> da filogenia de Trachinotinae de <b>Balcázar et al. (2026)</b>, <i>Diversity</i> 18(2): 88 (seis espécies de <i>Trachinotus</i> e os grupos externos <i>Caranx</i> e <i>Selar</i>). Clique em <b>Buscar</b>: o NCBI mostra os registros para revisar antes do download.",
+    "es": "Rellena el cuadro con los <b>13 genomas mitocondriales</b> de la filogenia de Trachinotinae de <b>Balcázar et al. (2026)</b>, <i>Diversity</i> 18(2): 88 (seis especies de <i>Trachinotus</i> y los grupos externos <i>Caranx</i> y <i>Selar</i>). Haga clic en <b>Descargar</b>: el NCBI muestra los registros para revisar antes de la descarga."
   },
   "1c": {
-    "en": "Loads the <b>GenBank files</b> of the example folder (<i>assets/examples/genbank</i>): annotated records, as if they came from your computer; they are shown for review before they are added.",
-    "pt": "Carrega os <b>arquivos GenBank</b> da pasta de exemplo (<i>assets/examples/genbank</i>): registros anotados, como se viessem do seu computador; eles são mostrados para revisão antes de serem adicionados.",
-    "es": "Carga los <b>archivos GenBank</b> de la carpeta de ejemplo (<i>assets/examples/genbank</i>): registros anotados, como si vinieran de su equipo; se muestran para revisar antes de añadirlos."
+    "en": "Loads the same <b>13 mitochondrial genomes</b> of <b>Balcázar et al. (2026)</b> as GenBank files (<i>assets/examples/genbank</i>), <b>without the species names</b>: SPLACE identifies them later, like samples of unknown species. They are shown for review before they are added.",
+    "pt": "Carrega os mesmos <b>13 genomas mitocondriais</b> de <b>Balcázar et al. (2026)</b> como arquivos GenBank (<i>assets/examples/genbank</i>), <b>sem os nomes das espécies</b>: o SPLACE os identifica mais adiante, como amostras de espécie desconhecida. Eles são mostrados para revisão antes de serem adicionados.",
+    "es": "Carga los mismos <b>13 genomas mitocondriales</b> de <b>Balcázar et al. (2026)</b> como archivos GenBank (<i>assets/examples/genbank</i>), <b>sin los nombres de las especies</b>: SPLACE los identifica más adelante, como muestras de especie desconocida. Se muestran para revisar antes de añadirlos."
   },
   "1d_loci": {
     "en": "Loads the <b>FASTA files of loci</b> of the example folder (<i>assets/examples/loci</i>), e.g. one file per sample with one sequence per locus; the <b>Sample and marker</b> dialog opens.",
@@ -16,13 +21,13 @@
     "es": "Carga los <b>archivos FASTA de loci</b> de la carpeta de ejemplo (<i>assets/examples/loci</i>), por ejemplo un archivo por muestra con una secuencia por locus; se abre el diálogo <b>Muestra y marcador</b>."
   },
   "1d_barcoding": {
-    "en": "Loads <b>46 COI barcodes of fishes</b> (Carangidae) of the example folder (<i>assets/examples/barcoding</i>) with <b>These sequences are DNA barcodes</b> on: identify each specimen and export the BOLD sheet.",
-    "pt": "Carrega <b>46 barcodes de COI de peixes</b> (Carangidae) da pasta de exemplo (<i>assets/examples/barcoding</i>) com <b>Estas sequências são DNA barcodes</b> ligado: identifique cada espécime e exporte a planilha do BOLD.",
-    "es": "Carga <b>46 barcodes de COI de peces</b> (Carangidae) de la carpeta de ejemplo (<i>assets/examples/barcoding</i>) con <b>Estas secuencias son DNA barcodes</b> activado: identifique cada espécimen y exporte la planilla de BOLD."
+    "en": "Loads <b>46 COI barcodes of fishes</b> (16 species of Carangidae from Mozambique) of <b>Muhala et al. (2024)</b>, <i>PLOS ONE</i> 19(2): e0293345, with <b>These sequences are DNA barcodes</b> on: identify each specimen and export the BOLD sheet.",
+    "pt": "Carrega <b>46 barcodes de COI de peixes</b> (16 espécies de Carangidae de Moçambique) de <b>Muhala et al. (2024)</b>, <i>PLOS ONE</i> 19(2): e0293345, com <b>Estas sequências são DNA barcodes</b> ligado: identifique cada espécime e exporte a planilha do BOLD.",
+    "es": "Carga <b>46 barcodes de COI de peces</b> (16 especies de Carangidae de Mozambique) de <b>Muhala et al. (2024)</b>, <i>PLOS ONE</i> 19(2): e0293345, con <b>Estas secuencias son DNA barcodes</b> activado: identifique cada espécimen y exporte la planilla de BOLD."
   },
   "1d_barcoding_plants": {
-    "en": "Loads <b>42 <i>matK</i> barcodes of plants</b> (16 species of <i>Passiflora</i>) of the example folder (<i>assets/examples/barcoding_plants</i>) with <b>These sequences are DNA barcodes</b> on: identify each specimen and export the BOLD sheet.",
-    "pt": "Carrega <b>42 barcodes de <i>matK</i> de plantas</b> (16 espécies de <i>Passiflora</i>) da pasta de exemplo (<i>assets/examples/barcoding_plants</i>) com <b>Estas sequências são DNA barcodes</b> ligado: identifique cada espécime e exporte a planilha do BOLD.",
-    "es": "Carga <b>42 barcodes de <i>matK</i> de plantas</b> (16 especies de <i>Passiflora</i>) de la carpeta de ejemplo (<i>assets/examples/barcoding_plants</i>) con <b>Estas secuencias son DNA barcodes</b> activado: identifique cada espécimen y exporte la planilla de BOLD."
+    "en": "Loads <b>36 <i>rbcL</i> barcodes of plants</b> (13 species of Fabaceae from the canga of Carajás) of <b>Vasconcelos et al. (2021)</b>, <i>Ecology and Evolution</i> 11(19): 13348–13362, with <b>These sequences are DNA barcodes</b> on: identify each specimen and export the BOLD sheet.",
+    "pt": "Carrega <b>36 barcodes de <i>rbcL</i> de plantas</b> (13 espécies de Fabaceae da canga de Carajás) de <b>Vasconcelos et al. (2021)</b>, <i>Ecology and Evolution</i> 11(19): 13348–13362, com <b>Estas sequências são DNA barcodes</b> ligado: identifique cada espécime e exporte a planilha do BOLD.",
+    "es": "Carga <b>36 barcodes de <i>rbcL</i> de plantas</b> (13 especies de Fabaceae de la canga de Carajás) de <b>Vasconcelos et al. (2021)</b>, <i>Ecology and Evolution</i> 11(19): 13348–13362, con <b>Estas secuencias son DNA barcodes</b> activado: identifique cada espécimen y exporte la planilla de BOLD."
   }
 }

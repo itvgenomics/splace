@@ -14,7 +14,7 @@ import 'package:splace/src/core/genbank_markers.dart';
 import 'package:splace/src/core/marker_search.dart';
 import 'package:splace/src/core/supermatrix.dart';
 import 'package:splace/src/state/project_controller.dart';
-import 'package:splace/src/ui/widgets/matrix_table.dart';
+import 'package:splace/src/ui/widgets/gene_heatmap.dart';
 
 /// A marker search with hundreds of records (Caranx COI: ~800 sequences,
 /// many of them partial), through every step with the real tools, timing
@@ -204,7 +204,7 @@ void main() {
     await _settle(tester);
     await shot('s7b_matrix_table');
     // The table scrolls inside itself: the page does not grow with the taxa.
-    expect(tester.getSize(find.byType(MatrixOverviewTable)).height, lessThan(560));
+    expect(tester.getSize(find.byType(GeneHeatmap)).height, lessThan(560));
     await goTo('Phylogenetic Inference', 's8_inference');
     // A rebuild (every controller change) and a scroll frame.
     for (var i = 0; i < 3; i++) {

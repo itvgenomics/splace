@@ -18,6 +18,7 @@ import '../ui_text_l10n.dart';
 import '../fa.dart';
 import '../theme.dart';
 import '../widgets/accession_field.dart';
+import '../widgets/citations.dart';
 import '../widgets/example_data.dart';
 import '../widgets/html_text.dart';
 import '../widgets/kit.dart';
@@ -239,10 +240,6 @@ class _LoadSectionState extends State<LoadSection> {
       if (dir != null) await c.addDirectory(dir);
     }
 
-    Widget example(VoidCallback onTap, String tooltip) => SplaceTooltip(
-          message: tooltip,
-          child: ChipButton(label: l10n.example, icon: FA.wandMagicSparkles, style: ChipButtonStyle.soft, onPressed: onTap),
-        );
     final lang = Localizations.localeOf(context).languageCode;
 
     /// Beside each option's button: how many records of the project came
@@ -300,7 +297,7 @@ class _LoadSectionState extends State<LoadSection> {
       title: l10n.taxTitle,
       info: l10n.taxInfo,
       text: l10n.taxBody,
-      action: example(() {
+      action: editableExample('1a', l10n.example, () {
         setState(() {
           _taxon.text = 'Carangidae';
           _organelle = Organelle.mitochondrion;
@@ -466,6 +463,10 @@ class _LoadSectionState extends State<LoadSection> {
                 ),
             ]),
           ),
+          const SizedBox(height: 8),
+          // The gene names come from SynGenes: cited by whoever uses them
+          // (the style of the other citations, as in 2b).
+          Text.rich(TextSpan(style: TextStyle(fontSize: 13, color: t.textMuted, height: 1.6), children: citationSpans(l10n.markerSynGenesNote))),
           const SizedBox(height: 12),
           // BOLD Systems: COI and the plant barcodes of the chloroplast.
           SwitchBox(

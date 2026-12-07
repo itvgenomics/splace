@@ -140,7 +140,7 @@ class _BarcodingCardState extends State<BarcodingCard> {
                   final sample = seqs.keys.elementAt(i);
                   final id = c.barcodeIds[sample];
                   final cands = id?.shortlist(perSource: 3) ?? const <SpeciesCandidate>[];
-                  String pct(double v) => '${v.toStringAsFixed(1)}%';
+                  String pct(double v) => '${v.toStringAsFixed(2)}%';
                   final summary = cands.isEmpty
                       ? (id == null ? '—' : l10n.barcodingNoMatch)
                       : cands.take(3).map((k) {

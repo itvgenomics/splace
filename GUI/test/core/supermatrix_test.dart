@@ -151,7 +151,15 @@ void main() {
     expect(o.gaps[t2][0], 2);
     expect(o.taxaWith(1), 1);
     expect(o.gapFraction(0), closeTo(3 / 10, 1e-9));
-    expect(o.toTsv(), contains('t2\tB\t3\t0\t0\tmissing'));
+    expect(o.toTsv(), contains('t2\tB\t3\t0\t0\t0\t0\tmissing'));
+  });
+
+  test('overview: Ns and other bases besides ACGT', () {
+    final a = LocusAlignment('A', [SeqRecord('t1', 'ACNnRY-T'), SeqRecord('t2', 'ACGTACGT')]);
+    final o = matrixOverview(buildSupermatrix([a], const ConcatOptions(scheme: PartitionScheme.byLocus)));
+    final t1 = o.taxa.indexOf('t1'), t2 = o.taxa.indexOf('t2');
+    expect([o.ns[t1][0], o.others[t1][0], o.gaps[t1][0]], [2, 2, 1]);
+    expect([o.ns[t2][0], o.others[t2][0], o.gaps[t2][0]], [0, 0, 0]);
   });
 
   test('sanitizeTaxonName', () {

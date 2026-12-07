@@ -234,7 +234,7 @@ class _Results extends StatelessWidget {
           TipVerdict.noMatch => (l10n.treeIdNoMatch(formatIdentity(c.speciesIdOptions.sameSpeciesIdentity)), t.textMuted, FA.circleInfo),
           TipVerdict.none => (l10n.treeIdNone, t.textFaint, FA.minus),
         };
-    String pct(double v) => '${v.toStringAsFixed(1)} %';
+    String pct(double v) => '${v.toStringAsFixed(2)} %';
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Wrap(spacing: 8, runSpacing: 6, children: [

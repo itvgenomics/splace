@@ -83,13 +83,26 @@ class _SplaceShellState extends State<SplaceShell> {
     _scroll.addListener(_trackActiveStep);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final c = ProjectScope.read(context);
+      _requests = c.showSubRequest..addListener(_showRequested);
       if (c.logs.isEmpty) c.log(context.l10n.logWelcome);
       if (c.autoDetectTools) unawaited(c.detectTools());
     });
   }
 
+  /// "Go to 4b" from a button elsewhere ([ProjectController.showSub]).
+  ValueNotifier<String?>? _requests;
+
+  void _showRequested() {
+    final id = _requests?.value;
+    if (id == null || id.isEmpty) return;
+    _requests!.value = null;
+    final step = int.tryParse(id[0]);
+    if (step != null) unawaited(_goTo(step, id));
+  }
+
   @override
   void dispose() {
+    _requests?.removeListener(_showRequested);
     _scroll.dispose();
     super.dispose();
   }
@@ -185,6 +198,14 @@ class _SplaceShellState extends State<SplaceShell> {
     final namesBlocked = gb && c.headerBlocked;
     // Duplicated genes without a chosen copy: nothing after step 3.
     final dupBlocked = gb && c.duplicatesBlocked;
+    // The data changed after the alignment: nothing after step 4 until it
+    // is aligned again.
+    final stale = c.analysesStale;
+    // Parameters changed after a step ran: the steps after it wait for it
+    // to run again (trimming → 5 on; saturation → 6 on; matrix → 7 on).
+    final after4 = stale || c.trimStale || c.trimIncomplete;
+    final after5 = after4 || c.saturationStale;
+    final after6 = after5 || c.matrixStale;
     return [
       _Step(1, l10n.step1, loaded && !pending, false,
           meta: loaded ? [if (gb) l10n.metaRecords('${c.records.length}'), if (fa) l10n.metaFastaFiles('${c.inputs.length}')].join(' · ') : null,
@@ -214,16 +235,18 @@ class _SplaceShellState extends State<SplaceShell> {
             if (selected > 0) _Sub(step3Sub(c, 'presence'), l10n.heatmapTitle, selected > 0),
             if (selected > 0) _Sub(step3Sub(c, 'length'), l10n.lengthHeatmapTitle, selected > 0),
           ]),
-      _Step(4, l10n.step5, allAligned, selected == 0 || pending || dupBlocked,
-          meta: c.loci.isEmpty ? null : l10n.metaAligned('$aligned', '${c.loci.length}') + (trimmed > 0 ? ' · ${l10n.metaTrimmed('$trimmed')}' : ''),
+      _Step(4, l10n.step5, allAligned && !stale, selected == 0 || pending || dupBlocked || !typesVisible,
+          meta: stale
+              ? l10n.metaRealign
+              : (c.loci.isEmpty ? null : l10n.metaAligned('$aligned', '${c.loci.length}') + (trimmed > 0 ? ' · ${l10n.metaTrimmed('$trimmed')}' : '')),
           subs: [
             if (gb) _Sub('4a', l10n.panelHeader, (c.headerConfirmed || anyAligned) && !c.headerBlocked),
             if (c.alignPanelVisible('4b')) _Sub('4b', l10n.panelSeqType, anyAligned),
             if (c.alignPanelVisible('4c')) _Sub('4c', l10n.panelMafft, anyAligned),
             if (c.alignPanelVisible('4d')) _Sub('4d', l10n.panelTrimal, trimmed > 0 || c.trimSkipped),
-            if (anyAligned && !c.headerBlocked) _Sub('4e', l10n.resultsTitle, anyAligned),
+            if (anyAligned && !c.headerBlocked && !stale) _Sub('4e', l10n.resultsTitle, anyAligned),
           ]),
-      _Step(5, l10n.step6, saturationRan, !anyAligned || namesBlocked || dupBlocked || pending,
+      _Step(5, l10n.step6, saturationRan, !anyAligned || namesBlocked || dupBlocked || after4 || pending,
           subs: [
             _Sub('5a', l10n.subRunSaturation, saturationRan),
             if (saturationRan) _Sub('5b', l10n.saturationHeatmapTitle, true),
@@ -237,7 +260,7 @@ class _SplaceShellState extends State<SplaceShell> {
                   RecommendationKind.useAminoAcids => l10n.metaSatAmino,
                   RecommendationKind.undetermined => l10n.verdictInsufficient,
                 }),
-      _Step(6, l10n.step7, m != null, pending || namesBlocked || dupBlocked || (m == null && (!anyAligned || (saturationApplies && !saturationRan))),
+      _Step(6, l10n.step7, m != null, pending || namesBlocked || dupBlocked || after5 || (m == null && (!anyAligned || (saturationApplies && !saturationRan))),
           meta: m == null ? null : l10n.metaMatrix('${m.taxa.length}', '${m.length}'),
           subs: [
             _Sub('6a', l10n.concatBlockSource, m != null),
@@ -245,16 +268,18 @@ class _SplaceShellState extends State<SplaceShell> {
             _Sub('6c', l10n.concatBlockOutgroup, c.concat.outgroups.isNotEmpty),
             if (c.concat.outgroups.isNotEmpty || m != null) _Sub('6d', l10n.subBuildMatrix, m != null),
           ]),
-      _Step(7, l10n.step8, trees > 0, m == null || namesBlocked || dupBlocked || pending, meta: c.treeRuns.isEmpty ? null : l10n.metaTrees('$trees'), subs: [
+      _Step(7, l10n.step8, trees > 0, m == null || namesBlocked || dupBlocked || after6 || pending, meta: c.treeRuns.isEmpty ? null : l10n.metaTrees('$trees'), subs: [
         _Sub('7a', 'IQ-TREE', ranWith('IQ-TREE')),
         _Sub('7b', 'RAxML-NG', ranWith('RAxML-NG')),
         _Sub('7c', l10n.bothTitle, ranWith('IQ-TREE') && ranWith('RAxML-NG')),
         _Sub('7d', 'MrBayes', ranWith('MrBayes')),
         if (c.treeRuns.isNotEmpty) _Sub('7e', l10n.runs, trees > 0),
-        if (c.treeRuns.isNotEmpty && (c.delimitableRuns.isNotEmpty || c.delimitableAlignments.isNotEmpty)) _Sub('7f', l10n.delimTitle, c.delimitationsDone.isNotEmpty),
+        if (c.barcodingMode && c.treeRuns.isNotEmpty && (c.delimitableRuns.isNotEmpty || c.delimitableAlignments.isNotEmpty))
+          _Sub('7f', l10n.delimTitle, c.delimitationsDone.isNotEmpty),
         if (c.datableRuns.isNotEmpty) _Sub('7g', l10n.datingTitle, c.datingRuns.any((d) => d.status == StepStatus.done)),
       ]),
-      _Step(8, l10n.step9, trees > 0, trees == 0 || namesBlocked || dupBlocked || pending, meta: trees == 0 ? null : l10n.metaViewable('${c.viewableTrees.length}'), subs: [
+      // The trees wait for the supermatrix too (gone when the data changed).
+      _Step(8, l10n.step9, trees > 0, trees == 0 || m == null || namesBlocked || dupBlocked || after6 || pending, meta: trees == 0 ? null : l10n.metaViewable('${c.viewableTrees.length}'), subs: [
         _Sub('8a', l10n.subTree, trees > 0),
         if (c.treeRuns.isNotEmpty) _Sub('8b', l10n.zipTitle, c.zipSaved),
         _Sub('8c', l10n.howToCite, trees > 0),

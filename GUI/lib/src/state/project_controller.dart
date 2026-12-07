@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ffi' show Abi;
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
@@ -34,6 +35,7 @@ import '../core/supermatrix.dart';
 import '../core/syngenes.dart';
 import '../core/taxonomy_sources.dart';
 import '../core/newick.dart';
+import '../core/open_nomenclature.dart';
 import '../core/outgroup.dart';
 import '../core/pairwise.dart' show alignPair;
 import '../core/phykit.dart';
@@ -192,8 +194,68 @@ class _AlignSnapshot {
   }
 }
 
+/// The data a tree run used (the supermatrix and its options when it ran),
+/// shown next to the run so runs with other data or parameters compare.
+class RunData {
+  const RunData({
+    required this.taxa,
+    required this.sites,
+    required this.partitions,
+    required this.loci,
+    required this.dataType,
+    required this.scheme,
+    required this.trimmed,
+    this.excluded = const {},
+    this.perLocusExcluded = 0,
+    this.outgroups = const [],
+  });
+  final int taxa, sites, partitions;
+  final List<String> loci;
+  final SeqDataType dataType;
+  final PartitionScheme scheme;
+  final bool trimmed;
+
+  /// Codon positions left out (all coding markers), or how many markers
+  /// have their own.
+  final Set<int> excluded;
+  final int perLocusExcluded;
+  final List<String> outgroups;
+
+  Map<String, dynamic> toJson() => {
+        'taxa': taxa,
+        'sites': sites,
+        'partitions': partitions,
+        'loci': loci,
+        'dataType': dataType.name,
+        'scheme': scheme.name,
+        'trimmed': trimmed,
+        'excluded': excluded.toList()..sort(),
+        'perLocusExcluded': perLocusExcluded,
+        'outgroups': outgroups,
+      };
+
+  static RunData fromJson(Map<String, dynamic> j) => RunData(
+        taxa: (j['taxa'] as num?)?.toInt() ?? 0,
+        sites: (j['sites'] as num?)?.toInt() ?? 0,
+        partitions: (j['partitions'] as num?)?.toInt() ?? 0,
+        loci: [for (final x in (j['loci'] as List? ?? const [])) '$x'],
+        dataType: SeqDataType.values.asNameMap()[j['dataType']] ?? SeqDataType.dna,
+        scheme: PartitionScheme.values.asNameMap()[j['scheme']] ?? PartitionScheme.none,
+        trimmed: j['trimmed'] == true,
+        excluded: {for (final x in (j['excluded'] as List? ?? const [])) (x as num).toInt()},
+        perLocusExcluded: (j['perLocusExcluded'] as num?)?.toInt() ?? 0,
+        outgroups: [for (final x in (j['outgroups'] as List? ?? const [])) '$x'],
+      );
+}
+
 class TreeRun {
   TreeRun(this.engine, this.directory, {DateTime? started}) : started = started ?? DateTime.now();
+
+  /// The data it used; null for runs saved before this was kept.
+  RunData? data;
+
+  /// MrBayes: how it ran (`mpi:<processes>`, `parallel:<runs>`, `single`).
+  String? execution;
   final String engine;
   final String directory;
   final DateTime started;
@@ -363,6 +425,13 @@ class TaskModal {
   /// One line per item (alignment/trimming: per marker), in order.
   final Map<String, ModalItem> items = {};
 
+  /// Trimming: the markers each command trims (coding genes in whole
+  /// codons, the others column by column).
+  List<({bool coding, String command, List<String> names})> groups = const [];
+
+  /// Saturation test: the markers left out (not protein-coding).
+  List<String> excluded = const [];
+
   /// Tree inference: stage and numbers read from IQ-TREE / RAxML-NG.
   TreeProgress? tree;
 
@@ -379,9 +448,11 @@ class TaskModal {
     final l = line.trimRight();
     // Blank lines and the boxes IQ-TREE draws with - and |.
     if (l.trim().isEmpty || RegExp(r'^[\s|=*-]*$').hasMatch(l) || RegExp(r'^\s*\|.*\|\s*$').hasMatch(l)) return;
-    final list = program != null && trees.containsKey(program) ? tails.putIfAbsent(program, () => []) : tail;
+    final shared = program != null && trees.containsKey(program);
+    final list = shared ? tails.putIfAbsent(program, () => []) : tail;
     list.add(l);
-    if (list.length > 6) list.removeAt(0);
+    // Both programs: a few lines each; one program: its log fills the modal.
+    if (list.length > (shared ? 6 : 400)) list.removeAt(0);
   }
 
   /// Final message; the modal shows it briefly before closing.
@@ -651,7 +722,7 @@ class ProjectController extends ChangeNotifier {
     unsaved.value = false;
   }
 
-  /// Opens [file] as a new project (this one stays in [workDir]).
+  /// Opens [file] as a new project (this one's folder is deleted).
   Future<void> requestOpenProject(String file) async {
     if (busy) return;
     // The user confirmed leaving this project: its autosave goes too.
@@ -668,12 +739,12 @@ class ProjectController extends ChangeNotifier {
 
   /// Starts a new project: the app builds a new controller (same settings
   /// and tools, empty analysis, new project folder) and disposes this one.
-  /// The files of this project stay in [workDir].
+  /// The folder of this project is deleted (see [ProjectFileX.releaseWorkDir]).
   void requestNewProject() {
     if (busy) return;
     // The user confirmed leaving this project: its autosave goes too.
     dropAutosave();
-    log('New project; the previous one stays in $workDir');
+    log('New project');
     newProjectHandler?.call();
   }
 
@@ -695,6 +766,33 @@ class ProjectController extends ChangeNotifier {
   // notify through their own listenable instead of rebuilding every page.
   final List<LogEntry> logs = [];
   final ValueNotifier<int> logTick = ValueNotifier(0);
+
+  /// Progress inside the open modal (bars, notes, counts): only the modal
+  /// listens, so a running task does not rebuild the whole window many
+  /// times a second (with many markers that froze the app).
+  final ValueNotifier<int> modalTick = ValueNotifier(0);
+
+  /// The window is in front (not minimised, not behind another): set by
+  /// the app. A long task that ends while it is not gets a system notice.
+  bool appActive = true;
+
+  /// Called when a task of more than a few seconds ends while the window
+  /// is not in front ([kind]: its modal; [failed]/[cancelled]: how it ended).
+  void Function(String label, TaskModal? modal, bool failed, Duration took)? onTaskDone;
+
+  /// A lettered part of a step ("4b") the window should scroll to (a
+  /// button elsewhere asks; the shell does it and clears it).
+  final ValueNotifier<String?> showSubRequest = ValueNotifier(null);
+
+  /// Scrolls the window to the part [id] ("4b").
+  void showSub(String id) => showSubRequest.value = id;
+  Timer? _modalTickTimer;
+
+  /// Refreshes the modal, at most about eight times a second.
+  void _modalSoon() {
+    if (_modalTickTimer?.isActive ?? false) return;
+    _modalTickTimer = Timer(const Duration(milliseconds: 120), () => modalTick.value++);
+  }
   static const _maxLogs = 20000;
 
   String? busyTask;
@@ -956,6 +1054,11 @@ class ProjectController extends ChangeNotifier {
         ..failed = true;
       return null;
     } finally {
+      // Minimised or behind another window: a notice of the system.
+      final cancelled = _cancel?.isCancelled ?? false;
+      if (!appActive && !cancelled && watch.elapsed.inSeconds >= 3) {
+        onTaskDone?.call(label, modal, modal?.failed ?? false, watch.elapsed);
+      }
       // Like the HTML modal: show the outcome briefly, then close.
       // Per-marker lists stay open when a marker failed or was skipped, so
       // the user can read why.
@@ -986,8 +1089,12 @@ class ProjectController extends ChangeNotifier {
       ?..done = done
       ..total = total
       ..current = detail ?? modal!.current;
-    // The last step is shown at once; the others are gathered.
-    if (done >= total) {
+    // With the modal open only the modal follows (the window is redrawn
+    // when the task ends); otherwise the last step is shown at once and
+    // the others are gathered.
+    if (modal != null) {
+      _modalSoon();
+    } else if (done >= total) {
       notifyListeners();
     } else {
       _notifySoon();
@@ -1089,9 +1196,10 @@ class ProjectController extends ChangeNotifier {
   /// the marker. Cleared by [applyOrganizer] or [dismissOrganizerReview].
   bool organizerReview = false;
 
-  /// The user chose a trimming tool or method (4d). Until then the
-  /// example shows the default, not a choice.
-  bool trimChosen = false;
+  /// The trimming tool and method of 4d count as chosen from the start:
+  /// the default (trimAl, whole codons) is shown as the choice in the
+  /// example, without a click on it.
+  bool trimChosen = true;
 
   /// FASTA files read but not confirmed yet: they join [inputs] only when
   /// the user confirms them in the "Sample and marker" dialog
@@ -1161,14 +1269,6 @@ class ProjectController extends ChangeNotifier {
 
   /// Sources that failed in the last identification, with the error.
   Map<IdSource, String> speciesIdFailures = {};
-
-  /// BLAST/BOLD answers already received (see [SpeciesIdentifier.cacheKey]),
-  /// kept on disk: running again with another gene only sends what is new.
-  Map<String, List<IdHit>>? _idCache;
-
-  /// Hits kept with their aligned sequences in the cache, per query (the
-  /// others keep the numbers only, so the file stays small).
-  static const _cachedAlignments = 15;
 
   /// Parameters of BLAST and the BOLD ID engine (saved with the settings).
   SpeciesIdOptions speciesIdOptions = const SpeciesIdOptions();
@@ -1324,6 +1424,11 @@ class ProjectController extends ChangeNotifier {
 
   String? _lociBuiltFrom;
 
+  /// The parameters the alignment, the trimming and the matrix were made
+  /// with: changed since, the step must run again and the steps after it
+  /// are locked.
+  String? _alignParamsUsed, _trimParamsUsed, _matrixParamsUsed;
+
   /// Runs MAFFT on [input] ([sequences] records); [onProgress] gets the
   /// fraction read from MAFFT's counters. Only notable lines are logged
   /// (the strategy, warnings and errors), or the last lines on failure.
@@ -1349,6 +1454,11 @@ class ProjectController extends ChangeNotifier {
   bool satExcludeGaps = false;
 
   String? _satParamsUsed;
+
+  /// The alignments (by identity) the supermatrix and the saturation
+  /// results were made from: other alignments (a marker added and aligned,
+  /// a marker aligned again) make them stale.
+  Map<String, List<SeqRecord>?>? _matrixInputs, _satInputs;
 
   Map<String, TipInfo>? _tipInfo;
   int? _tipInfoKey;
@@ -1429,10 +1539,13 @@ class ProjectController extends ChangeNotifier {
   void dispose() {
     _modalTimer?.cancel();
     _notifyTimer?.cancel();
+    _modalTickTimer?.cancel();
     _organizeDebounce?.cancel();
     _unsavedTimer?.cancel();
     _ncbi?.close();
     logTick.dispose();
+    modalTick.dispose();
+    showSubRequest.dispose();
     unsaved.dispose();
     super.dispose();
   }

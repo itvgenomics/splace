@@ -75,7 +75,7 @@ class TreeSection extends StatelessWidget {
           const SizedBox(width: 12),
           Padding(
             padding: const EdgeInsets.only(top: 22),
-            child: ChipButton(label: l10n.openFolder, onPressed: () => c.openFolder(chosen.run.directory)),
+            child: ChipButton(style: ChipButtonStyle.soft, label: l10n.openFolder, onPressed: () => c.openFolder(chosen.run.directory)),
           ),
         ]),
         const SizedBox(height: 6),
@@ -159,7 +159,7 @@ class ResultsZipCard extends StatelessWidget {
           ]),
         ),
         Row(mainAxisSize: MainAxisSize.min, children: [
-          ChipButton(label: l10n.openFolder, icon: FA.folderOpen, onPressed: () => c.openFolder(c.workDir)),
+          ChipButton(style: ChipButtonStyle.soft, label: l10n.openFolder, icon: FA.folderOpen, onPressed: () => c.openFolder(c.workDir)),
           const SizedBox(width: 8),
           PrimaryButton(
             label: l10n.saveZip,

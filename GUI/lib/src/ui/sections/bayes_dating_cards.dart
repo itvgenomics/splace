@@ -94,7 +94,7 @@ class _MrBayesCardState extends State<MrBayesCard> {
         _missing(context, c, ExternalTool.mrbayes),
         Kicker(l10n.mrbayesModelsHeading),
         const SizedBox(height: 8),
-        AutoGrid(minItemWidth: 320, children: [
+        AutoGrid(minItemWidth: 320, equalHeight: true, children: [
           RadioCard<MrBayesModels>(
             value: MrBayesModels.modelFinder,
             group: _models,
@@ -252,7 +252,7 @@ class _DatingCardState extends State<DatingCard> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       OptionCard(
         badge: '7g',
-        title: 'MCMCtree · r8s',
+        title: '${l10n.datingTitle} · MCMCtree · r8s',
         info: l10n.datingInfo,
         footer: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const SizedBox(height: 12),
@@ -283,7 +283,7 @@ class _DatingCardState extends State<DatingCard> {
               ),
             ),
           const SizedBox(height: 14),
-          AutoGrid(minItemWidth: 320, children: [
+          AutoGrid(minItemWidth: 320, equalHeight: true, children: [
             RadioCard<_Program>(
               value: _Program.mcmctree,
               group: _program,

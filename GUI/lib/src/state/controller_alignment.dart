@@ -119,6 +119,49 @@ extension AlignmentSteps on ProjectController {
 
   bool get _anyAligned => loci.values.any((l) => l.aligned != null);
 
+  /// The data changed after the alignment (records added or removed,
+  /// taxonomy or names, markers, feature types, chosen copies…): the
+  /// alignments and everything built on them belong to the old data set.
+  /// Step 4 says so and the steps after it are locked until it is aligned
+  /// again.
+  bool get analysesStale =>
+      _anyAligned &&
+      ((_lociBuiltFrom != null && _lociBuiltFrom != _lociSignature) || (_alignParamsUsed != null && _alignParamsUsed != _alignParams));
+
+  /// What the alignment depends on besides the data: the sequence type, the
+  /// MAFFT options (not the threads), the genetic code and the translation
+  /// options.
+  String get _alignParams {
+    final args = mafft.args('').where((a) => a.isNotEmpty).toList();
+    final t = args.indexOf('--thread');
+    if (t >= 0) args.removeRange(t, t + 2);
+    return [seqMode.name, args.join(' '), if (seqMode != SeqMode.nucleotide) geneticCode, allowPseudo, allowInternalStops, allowBacktranslationWarnings].join('|');
+  }
+
+  /// What the trimming depends on: the tool, its method and options.
+  String get _trimParams => [trimTool.name, trimal.flags.join(' '), clipkitMode].join('|');
+
+  /// The trimming was made with other parameters: trim again (the steps
+  /// after it are locked).
+  bool get trimStale =>
+      !analysesStale && loci.values.any((l) => l.trimmed != null) && _trimParamsUsed != null && _trimParamsUsed != _trimParams;
+
+  /// Some markers are trimmed and others, aligned since (a marker added),
+  /// are not: trim them too (the steps after it are locked until then).
+  bool get trimIncomplete =>
+      !analysesStale &&
+      !trimStale &&
+      loci.values.any((l) => l.included && l.trimmed != null) &&
+      loci.values.any((l) => l.included && l.aligned != null && l.trimmed == null && l.trimStatus != StepStatus.error);
+
+  /// GenBank markers chosen in 3b that are not protein-coding (rRNA,
+  /// tRNA…): they cannot be translated in the amino-acid mode.
+  List<String> get nonCodingMarkers => [
+        if (records.isNotEmpty)
+          for (final m in activeMarkers)
+            if ((markers[m]?.sources ?? const <String>{}).isNotEmpty && !markers[m]!.sources.contains('CDS')) m,
+      ];
+
   /// Panels 5a–5c show together with their defaults, so aligning takes
   /// one click (the run button ends 5c); 5d (trimming parameters) appears
   /// when the user chooses to trim after aligning, or once something was
@@ -128,6 +171,9 @@ extension AlignmentSteps on ProjectController {
         // The rest waits while 5a has repeated names.
         _ when headerBlocked => false,
         '4b' || '4c' => true,
+        // The data changed: the trimming of the old alignments is hidden
+        // (it comes back if the change is undone).
+        _ when analysesStale => false,
         _ => _anyAligned && (trimOpen || loci.values.any((l) => l.trimmed != null)),
       };
 
@@ -365,6 +411,11 @@ extension AlignmentSteps on ProjectController {
   /// more than 24 markers the updates are gathered and shown about ten
   /// times a second.
   void _notifySoon() {
+    // A task with its modal open: only the modal is refreshed.
+    if (modal != null) {
+      _modalSoon();
+      return;
+    }
     if ((modal?.items.length ?? 0) <= 24) {
       _notify();
       return;
@@ -375,8 +426,12 @@ extension AlignmentSteps on ProjectController {
 
   /// Runs MAFFT for every included marker in the selected sequence mode.
   /// Markers whose sequences and settings did not change since their last
-  /// alignment are taken from the cache.
-  Future<void> alignAll() async {
+  /// alignment are taken from the cache, unless [replace]: then every
+  /// marker is aligned again and its files overwritten.
+  ///
+  /// [nucleotideForNonCoding] (amino-acid mode): the non-coding markers are
+  /// aligned as nucleotides instead of left out.
+  Future<void> alignAll({bool replace = false, bool nucleotideForNonCoding = false}) async {
     if (headerRequired && !headerConfirmed) confirmHeader();
     if (!_namesOk('Alignment')) return;
     if (duplicatesBlocked) {
@@ -394,10 +449,17 @@ extension AlignmentSteps on ProjectController {
     await _task(modal: modal, 'MAFFT alignment (${seqMode.name})', (cancel) async {
       final tool = await _require(ExternalTool.mafft);
       final keys = {for (final l in included) l.name: _alignKey(l)};
-      // Unchanged markers come from the cache.
+      // Unchanged markers come from the cache (none when replacing).
+      if (replace) {
+        log('Replacing the existing alignments: every marker is aligned again', source: 'MAFFT');
+        // The matrix was built from the old alignments.
+        matrix = null;
+        overview = null;
+      }
       final cached = [
-        for (final l in included)
-          if (_alignCache[l.name]?.key == keys[l.name]) l,
+        if (!replace)
+          for (final l in included)
+            if (_alignCache[l.name]?.key == keys[l.name]) l,
       ];
       for (final l in cached) {
         _alignCache[l.name]!.restore(l);
@@ -407,10 +469,9 @@ extension AlignmentSteps on ProjectController {
       }
       final items = included.where((l) => !cached.contains(l)).toList();
       final cores = math.max(1, Platform.numberOfProcessors - 2);
-      // Many markers: one thread each and as many at once as there are
-      // cores (MAFFT gains little from threads on small alignments, and
-      // each run has a fixed start-up cost).
-      final perJob = items.length >= cores ? 1 : math.max(1, mafft.threads);
+      // The threads per job of 4c, and as many jobs at once as the cores
+      // allow with them (what 4c shows: cores ÷ threads).
+      final perJob = math.max(1, math.min(mafft.threads, cores));
       _mafftThreads = perJob;
       final jobs = math.max(1, math.min(math.max(1, items.length), cores ~/ perJob));
       if (cached.isNotEmpty) {
@@ -436,6 +497,9 @@ extension AlignmentSteps on ProjectController {
         try {
           switch (seqMode) {
             case SeqMode.nucleotide:
+              await _alignNucleotide(tool, l, cancel, stage);
+            case SeqMode.aminoAcid when nucleotideForNonCoding && l.sources.isNotEmpty && !l.sources.contains('CDS'):
+              // Not protein-coding: aligned as DNA, as the user chose.
               await _alignNucleotide(tool, l, cancel, stage);
             case SeqMode.aminoAcid:
               await _alignProtein(tool, l, cancel, backTranslate: false, logLines: codonLog, stage: stage);
@@ -465,6 +529,10 @@ extension AlignmentSteps on ProjectController {
         ..say(UiText('alignedDone', 'Aligned $ok of ${included.length} marker(s)${cached.isEmpty ? '' : ' (${cached.length} from the cache)'}',
             ['$ok', '${included.length}', '${cached.length}']))
         ..failed = ok == 0;
+      // What these alignments were made with (a change later asks for a
+      // new alignment).
+      _alignParamsUsed = _alignParams;
+      _lociBuiltFrom = _lociSignature;
       trimPrompt = ok > 0 && included.any((l) => l.trimmed == null && l.alignStatus == StepStatus.done);
       log('Aligned $ok/${included.length} marker(s) → ${dir('02_aligned')}', source: 'MAFFT', level: ok == included.length ? LogLevel.success : LogLevel.warn);
     });
@@ -503,7 +571,7 @@ extension AlignmentSteps on ProjectController {
     final progress = MafftProgress(sequences);
     final tail = <String>[];
     var strategy = false;
-    final out = await runTool(tool, mafft.copyWith(amino: amino, threads: _mafftThreads ?? mafft.threads).args(input),
+    final out = await runTool(tool, mafft.copyWith(amino: amino, threads: _mafftThreads ?? mafft.threads, maxIterate: math.min(mafft.maxIterate, 1000)).args(input),
         workingDirectory: dir('02_aligned'), captureStdout: true, cancel: cancel, onLog: (m) {
       if (MafftProgress.isProgressLine(m)) {
         if (progress.add(m)) onProgress?.call(progress.value);

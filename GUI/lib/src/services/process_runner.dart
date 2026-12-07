@@ -137,7 +137,12 @@ Future<ProcessOutcome> runTool(
     _clean(scratch);
     rethrow;
   }
-  cancel?._onCancel(() => process.kill(ProcessSignal.sigterm));
+  cancel?._onCancel(() {
+    // On Windows a killed launcher (mpiexec, cmd) leaves its children
+    // running: end the whole tree.
+    if (Platform.isWindows) Process.run('taskkill', ['/PID', '${process.pid}', '/T', '/F']).ignore();
+    process.kill(ProcessSignal.sigterm);
+  });
 
   final stdoutBuffer = StringBuffer();
   final stdoutDone = captureStdout

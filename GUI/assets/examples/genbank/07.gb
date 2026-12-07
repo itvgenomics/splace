@@ -1,30 +1,16 @@
 LOCUS       PX528615               16545 bp    DNA     linear   VRT 30-JAN-2026
-DEFINITION  Trachinotus mookalee mitochondrion, partial genome.
+DEFINITION  PX528615 Fish mitochondrion genome.
 ACCESSION   PX528615
 VERSION     PX528615.1
 KEYWORDS    .
-SOURCE      mitochondrion Trachinotus mookalee (Indian pompano)
-  ORGANISM  Trachinotus mookalee
-            Eukaryota; Metazoa; Chordata; Craniata; Vertebrata; Euteleostomi;
-            Actinopterygii; Neopterygii; Teleostei; Neoteleostei;
-            Acanthomorphata; Carangaria; Carangiformes; Carangidae;
-            Trachinotus.
-REFERENCE   1  (bases 1 to 16545)
-  AUTHORS   Rabelo,L., Balcazar,O., Gomes,G., Sampaio,I. and Vallinoto,M.
-  TITLE     Direct Submission
-  JOURNAL   Submitted (17-OCT-2025) Laboratorio de Evolucao (LEVO),
-            Universidade Federal do Para, Alameda Leandro Ribeiro, Braganca
-            68600000, Brazil
-COMMENT     ##Assembly-Data-START##
-            Assembly Method       :: NOVOPlasty v. 4.3.5
-            Sequencing Technology :: Illumina
-            ##Assembly-Data-END##
+SOURCE      .
+  ORGANISM  .
+            .
 FEATURES             Location/Qualifiers
      source          1..16545
-                     /organism="Trachinotus mookalee"
+                     /organism="Fish"
                      /organelle="mitochondrion"
                      /mol_type="genomic DNA"
-                     /db_xref="taxon:1771288"
      tRNA            1..68
                      /product="tRNA-Phe"
      rRNA            69..1018
@@ -553,4 +539,3 @@ ORIGIN
     16441 cctaagatct ctaagactcc tgaaaacccc ccggaaacag gaaaacccct agaagctttt
     16501 ttcctcaaaa aaatgacttc tttataagct cccatgccta aaaac
 //
-

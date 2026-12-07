@@ -3,13 +3,14 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/saturation.dart';
 import '../../core/supermatrix.dart';
 import '../common.dart';
 import '../fa.dart';
 import '../theme.dart';
 import '../widgets/examples.dart';
+import '../widgets/gene_heatmap.dart';
 import '../widgets/kit.dart';
-import '../widgets/matrix_table.dart';
 
 /// Step 7 — Concatenate & Generate NEXUS (`#concatSection`).
 class ConcatSection extends StatefulWidget {
@@ -77,6 +78,16 @@ class _ConcatSectionState extends State<ConcatSection> {
       description: l10n.step7Intro,
       active: active,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // The options changed after the matrix was built: build it again.
+        if (c.matrixStale) ...[
+          TonePanel(
+            tone: PanelTone.danger,
+            icon: FA.lock,
+            title: l10n.matrixStaleTitle,
+            child: Text(l10n.matrixStaleBody, style: const TextStyle(fontSize: 13, height: 1.4)),
+          ),
+          const SizedBox(height: 14),
+        ],
         _HowItWorks(loci: [for (final l in c.loci.values) if (l.included && l.aligned != null) l.name]),
         const SizedBox(height: 16),
         // 1. Which alignments.
@@ -159,10 +170,43 @@ class _ConcatSectionState extends State<ConcatSection> {
             const SizedBox(height: 2),
             Text(l10n.codonExclusionHelp, style: TextStyle(fontSize: 12.5, color: t.textMuted)),
             const SizedBox(height: 8),
+            // What the saturation test (5c) recommended.
+            if (c.pooledSaturation != null) ...[
+              Builder(builder: (context) {
+                final rec = c.pooledSaturation!.recommendation;
+                final text = switch (rec.kind) {
+                  RecommendationKind.excludePositions => l10n.codonRecExclude(codonPositions(context, rec.exclude)),
+                  RecommendationKind.keepAll => l10n.codonRecKeepAll,
+                  RecommendationKind.useAminoAcids => l10n.codonRecAmino,
+                  RecommendationKind.undetermined => l10n.codonRecUndetermined,
+                };
+                final follows = (rec.kind == RecommendationKind.excludePositions || rec.kind == RecommendationKind.keepAll) &&
+                    rec.exclude.length == o.excludePositions.length &&
+                    rec.exclude.containsAll(o.excludePositions);
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                  decoration: BoxDecoration(color: t.accentSoft, borderRadius: BorderRadius.circular(8), border: Border.all(color: t.accentSoftBorder)),
+                  child: Row(children: [
+                    Icon(FA.chartLine, size: 12, color: t.accentText),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: t.accentText))),
+                    if (rec.kind == RecommendationKind.excludePositions || rec.kind == RecommendationKind.keepAll)
+                      follows
+                          ? TagChip(l10n.codonRecApplied, icon: FA.check)
+                          : ChipButton(label: l10n.codonRecApply, style: ChipButtonStyle.accent, onPressed: () => c.setConcat(copy(exclude: {...rec.exclude})))
+                    else if (rec.kind == RecommendationKind.useAminoAcids)
+                      ChipButton(label: l10n.recGoTo4b, icon: FA.arrowRight, keepIcon: true, style: ChipButtonStyle.soft, onPressed: () => c.showSub('4b')),
+                  ]),
+                );
+              }),
+            ],
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final pos in [1, 2, 3])
                 MarkerChipLike(
-                  label: l10n.excludePosition('$pos'),
+                  label: c.pooledSaturation?.recommendation.exclude.contains(pos) ?? false
+                      ? '${l10n.excludePosition('$pos')} · ${l10n.codonRecTag}'
+                      : l10n.excludePosition('$pos'),
                   selected: o.excludePositions.contains(pos),
                   onTap: () => c.setConcat(copy(
                     exclude: o.excludePositions.contains(pos) ? ({...o.excludePositions}..remove(pos)) : {...o.excludePositions, pos},
@@ -283,6 +327,7 @@ class _ConcatSectionState extends State<ConcatSection> {
                 child: ChipButton(
                   label: l10n.openFolder,
                   icon: FA.folderOpen,
+                  style: ChipButtonStyle.soft,
                   onPressed: () => c.openFolder(p.dirname(c.matrixFiles.values.first)),
                 ),
               ),
@@ -291,9 +336,9 @@ class _ConcatSectionState extends State<ConcatSection> {
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 8, children: [
             ChipButton(label: l10n.saveNexus, icon: FA.fileArrowDown, style: ChipButtonStyle.accent, onPressed: () => _save('nexus', 'concatenated.nex')),
-            ChipButton(label: l10n.savePartition, icon: FA.fileArrowDown, onPressed: () => _save('partition', 'partitions.txt')),
-            ChipButton(label: l10n.saveFasta, icon: FA.fileArrowDown, onPressed: () => _save('fasta', 'concatenated.fasta')),
-            ChipButton(label: l10n.savePhylip, icon: FA.fileArrowDown, onPressed: () => _save('phylip', 'concatenated.phy')),
+            ChipButton(label: l10n.savePartition, icon: FA.fileArrowDown, style: ChipButtonStyle.soft, onPressed: () => _save('partition', 'partitions.txt')),
+            ChipButton(label: l10n.saveFasta, icon: FA.fileArrowDown, style: ChipButtonStyle.soft, onPressed: () => _save('fasta', 'concatenated.fasta')),
+            ChipButton(label: l10n.savePhylip, icon: FA.fileArrowDown, style: ChipButtonStyle.soft, onPressed: () => _save('phylip', 'concatenated.phy')),
           ]),
           const SizedBox(height: 12),
           PreviewBox(label: l10n.outputFiles, text: c.matrixFiles.values.join('\n'), maxHeight: 120),
@@ -303,7 +348,59 @@ class _ConcatSectionState extends State<ConcatSection> {
             const SizedBox(height: 4),
             Text(l10n.mtIntro, style: TextStyle(fontSize: 12.5, color: t.textMuted, height: 1.4)),
             const SizedBox(height: 8),
-            MatrixOverviewTable(overview: c.overview!),
+            // The same heatmap as 3d: taxa × markers, the bases of each cell
+            // (darker = more complete), "—" when missing.
+            Builder(builder: (context) {
+              final o = c.overview!;
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text('min', style: TextStyle(fontSize: 12, color: t.textMuted)),
+                  const SizedBox(width: 6),
+                  Container(
+                    width: 90,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(5),
+                      gradient: const LinearGradient(colors: GeneHeatmap.lengthStops),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text('max', style: TextStyle(fontSize: 12, color: t.textMuted)),
+                  const SizedBox(width: 16),
+                  Flexible(child: Text(l10n.mtNoteLegend, style: TextStyle(fontSize: 12, color: t.textMuted))),
+                ]),
+                const SizedBox(height: 8),
+                GeneHeatmap(
+                  mode: HeatmapMode.length,
+                  hint: l10n.heatmapHoverHint,
+                  data: HeatmapData(
+                    rows: o.taxa,
+                    rowItalic: [for (final _ in o.taxa) false],
+                    rowDetail: [for (final _ in o.taxa) null],
+                    // Total length and markers of each sample, in columns.
+                    statHeaders: [l10n.mtColLength, l10n.mtColMarkers],
+                    rowStats: [
+                      for (var i = 0; i < o.taxa.length; i++) ['${o.basesOf(i)}', '${o.lociOf(i)}/${o.loci.length}'],
+                    ],
+                    // Ns (X in proteins), other bases and gaps of each cell.
+                    cellNotes: [
+                      for (var i = 0; i < o.taxa.length; i++)
+                        [
+                          for (var j = 0; j < o.loci.length; j++)
+                            o.protein[j]
+                                ? 'X ${o.ns[i][j]} · – ${o.gaps[i][j]}'
+                                : 'N ${o.ns[i][j]} · ≈ ${o.others[i][j]} · – ${o.gaps[i][j]}',
+                        ],
+                    ],
+                    cols: o.loci,
+                    values: [
+                      for (var i = 0; i < o.taxa.length; i++) [for (var j = 0; j < o.loci.length; j++) o.present(i, j) ? o.bases[i][j] : null],
+                    ],
+                    colActive: [for (final _ in o.loci) true],
+                  ),
+                ),
+              ]);
+            }),
           ],
           const SizedBox(height: 16),
           Kicker(l10n.mtPartitions),
@@ -328,8 +425,9 @@ class _Block extends StatelessWidget {
     return SubAnchor(
       id: badge,
       child: Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: t.surface2, borderRadius: BorderRadius.circular(14), border: Border.all(color: t.border)),
+      // White, like the cards of the other steps.
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+      decoration: BoxDecoration(color: t.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: t.border)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           StepBadge(badge, size: 26),
@@ -512,7 +610,7 @@ class _PartitionTable extends StatelessWidget {
           0 => Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
           1 => Text(p.rangeString, style: const TextStyle(fontFamily: monoFont, fontSize: 12)),
           2 => Text('${size(p)}', style: TextStyle(color: t.textMuted)),
-          _ => Text(matrix.isProtein ? 'AA' : 'DNA', style: TextStyle(color: t.textMuted)),
+          _ => Text(matrix.proteinPartition(p) ? 'AA' : 'DNA', style: TextStyle(color: t.textMuted)),
         };
       },
     );

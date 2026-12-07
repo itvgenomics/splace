@@ -261,7 +261,7 @@ void main() {
       await shot('07d_alignment_modal');
       c.closeModal();
       await tester.pump();
-      await goTo('Run Alignment', '08_trim_prompt');
+      await view(find.textContaining('trim poorly aligned regions'), '08_trim_prompt');
       if (find.text('Yes, set up trimming').evaluate().isNotEmpty) {
         await tester.tap(find.text('Yes, set up trimming').first);
         await settle();
@@ -289,7 +289,7 @@ void main() {
       });
       c.closeModal();
       await tester.pump();
-      await tester.ensureVisible(find.text('Alignment Results'));
+      await tester.ensureVisible(find.text('Alignment Results').first);
       await settle();
       await tester.tap(find.byWidgetPredicate((w) => w is SplaceTooltip && w.message == 'Show alignment').first);
       await settle();

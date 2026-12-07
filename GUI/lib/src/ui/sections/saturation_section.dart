@@ -60,7 +60,7 @@ class _SaturationSectionState extends State<SaturationSection> {
           const _SaturationParams(),
           const SizedBox(height: 12),
           if (c.saturationStale) ...[
-            TonePanel(tone: PanelTone.warn, icon: FA.rotateLeft, child: Text(l10n.satParamsStale, style: const TextStyle(fontSize: 13))),
+            TonePanel(tone: PanelTone.danger, icon: FA.lock, child: Text(l10n.satParamsStale, style: const TextStyle(fontSize: 13, height: 1.4))),
             const SizedBox(height: 12),
           ],
           Align(
@@ -125,7 +125,7 @@ class _SaturationSectionState extends State<SaturationSection> {
     final l10n = context.l10n;
     final l = c.loci[r.name];
     if (l == null || l.aligned == null) return null;
-    if (!c.useTrimmed || l.trimmed == null) return l10n.satSourceMafft;
+    if (!c.saturationOnTrimmed(l)) return l10n.satSourceMafft;
     if (l.proteinAligned != null && l.trimmedColumns == null) return l10n.satSourceClipkit;
     final cols = l.trimmedColumns;
     if (cols == null) return null;
@@ -257,7 +257,13 @@ class _SaturationSectionState extends State<SaturationSection> {
                   xLabel: l10n.patristicDistance,
                   yLabel: 'p',
                   identityLine: true,
-                  series: observedVsCorrected(s),
+                  // The points in the colour of the verdict, over the zones of
+                  // the verdicts (the slopes of 5a).
+                  series: observedVsCorrected(s, verdictColor(s.verdict)),
+                  zones: (
+                    moderate: ProjectScope.read(context).saturationThresholds.slopeModerate,
+                    saturated: ProjectScope.read(context).saturationThresholds.slopeSaturated,
+                  ),
                 ),
                 if (r.positionPairs.isNotEmpty)
                   ScatterPlot(
@@ -266,7 +272,14 @@ class _SaturationSectionState extends State<SaturationSection> {
                     xLabel: '${l10n.patristicDistance} (${l10n.allPositions})',
                     yLabel: 'p',
                     identityLine: true,
-                    series: positionsVsDistance(r, '1st', '2nd', '3rd'),
+                    // Each position in the colour of its verdict, named with it.
+                    series: positionsVsDistance(
+                      r,
+                      '1st · ${verdictLabel(context, r.subsets[CodonSubset.pos1]?.verdict ?? SaturationVerdict.insufficient)}',
+                      '2nd · ${verdictLabel(context, r.subsets[CodonSubset.pos2]?.verdict ?? SaturationVerdict.insufficient)}',
+                      '3rd · ${verdictLabel(context, r.subsets[CodonSubset.pos3]?.verdict ?? SaturationVerdict.insufficient)}',
+                      color: verdictColor,
+                    ),
                   ),
               ];
               // All plots in one row (same size), or one per row on narrow
@@ -409,9 +422,10 @@ class _Recommendation extends StatelessWidget {
       );
     }
 
+    // White, like the cards of the other steps.
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: t.surface2, borderRadius: BorderRadius.circular(16), border: Border.all(color: t.border)),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+      decoration: BoxDecoration(color: t.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: t.border)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           const StepBadge('5c', size: 26),
@@ -482,6 +496,9 @@ class _Recommendation extends StatelessWidget {
                 onPressed: () => c.applySaturationRecommendation(perLocus: true),
               ),
             ),
+          // Amino acids suggested: their switch is in 4b.
+          if (rec.kind == RecommendationKind.useAminoAcids)
+            ChipButton(label: l10n.recGoTo4b, icon: FA.arrowRight, keepIcon: true, style: ChipButtonStyle.accent, onPressed: () => c.showSub('4b')),
           Text(_status(context), style: TextStyle(fontSize: 12.5, color: t.textMuted)),
         ]),
         if (differing.isNotEmpty) ...[

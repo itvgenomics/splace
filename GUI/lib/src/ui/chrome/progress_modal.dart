@@ -30,9 +30,15 @@ class _ProgressModalState extends State<ProgressModal> {
   /// Refreshes the elapsed time of long runs.
   Timer? _clock;
 
+  void _tick() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    // The task's progress refreshes the modal alone.
+    widget.controller.modalTick.addListener(_tick);
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
       final m = widget.controller.modal;
       if (mounted && m != null && !m.finished) setState(() {});
@@ -41,6 +47,7 @@ class _ProgressModalState extends State<ProgressModal> {
 
   @override
   void dispose() {
+    widget.controller.modalTick.removeListener(_tick);
     _clock?.cancel();
     super.dispose();
   }
@@ -54,7 +61,10 @@ class _ProgressModalState extends State<ProgressModal> {
     final ncbi = m.kind == ModalKind.ncbiSearch || m.kind == ModalKind.ncbiFetch || m.subject == 'NCBI';
     final tree = m.tree;
     final fraction = tree != null
-        ? tree.fraction
+        // With per-gene trees the supermatrix tree is half of the run (its
+        // sites are those of all the genes), the gene trees the other half:
+        // the bar does not reach the end before the gene trees start.
+        ? (m.items.isEmpty ? tree.fraction : (tree.fraction + _itemsFraction(m.items)) / 2)
         : m.trees.isNotEmpty
         ? m.trees.values.map((p) => p.fraction).fold(0.0, (a, b) => a + b) / m.trees.length
         // One bar for the whole run: every marker's own progress
@@ -168,17 +178,37 @@ class _ProgressModalState extends State<ProgressModal> {
                               ),
                             )
                           else if (tree != null) ...[
-                            _TreeStages(progress: tree, finished: m.finished && !m.failed),
+                            if (m.items.isNotEmpty) ...[
+                              Kicker(l10n.geneTreesStageMatrix, size: 11),
+                              const SizedBox(height: 8),
+                            ],
+                            _TreeStages(
+                              progress: tree,
+                              // The supermatrix tree is done once the gene trees start.
+                              finished: (m.finished || m.items.values.any((i) => i.state != ItemState.queued)) && !m.failed,
+                            ),
                             const SizedBox(height: 12),
                             _treeDetail(context, tree),
-                            if (m.tail.isNotEmpty) ...[const SizedBox(height: 12), _Tail(lines: m.tail)],
                             if (m.items.isNotEmpty) ...[
+                              if (m.tail.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                _Tail(lines: m.tail.length > 6 ? m.tail.sublist(m.tail.length - 6) : m.tail),
+                              ],
                               const SizedBox(height: 14),
-                              Kicker(l10n.geneTreesProgress, size: 11),
+                              Kicker(
+                                l10n.geneTreesStageGenes(
+                                  '${m.items.values.where((i) => i.state != ItemState.queued && i.state != ItemState.running).length}',
+                                  '${m.items.length}',
+                                ),
+                                size: 11,
+                              ),
                               const SizedBox(height: 8),
                               Expanded(child: _ItemList(items: m.items)),
-                            ] else
-                              const Spacer(),
+                            ] else ...[
+                              // One program: its log takes the rest of the modal.
+                              const SizedBox(height: 12),
+                              Expanded(child: _Tail(lines: m.tail, fill: true)),
+                            ],
                           ] else if (m.items.isNotEmpty)
                             Expanded(
                               child: m.markerSearch != null
@@ -188,7 +218,30 @@ class _ProgressModalState extends State<ProgressModal> {
                                       labelFor: (name) => _searchLabel(l10n, name),
                                       statusFor: (name, it) => _searchStatus(l10n, m.markerSearch!, name, it),
                                     )
-                                  : _ItemList(items: m.items, noteFor: m.kind == ModalKind.saturation ? (name) => _saturationNote(context, c, name) : null),
+                                  : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                                      // Trimming: who each command trims.
+                                      if (m.groups.isNotEmpty) ...[_TrimGroups(groups: m.groups), const SizedBox(height: 10)],
+                                      // Saturation: only CDS; the others are named.
+                                      if (m.kind == ModalKind.saturation && m.excluded.isNotEmpty) ...[
+                                        Container(
+                                          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                                          decoration: BoxDecoration(color: t.surface2, borderRadius: BorderRadius.circular(8), border: Border.all(color: t.border)),
+                                          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                            Padding(padding: const EdgeInsets.only(top: 2), child: Icon(FA.circleInfo, size: 12, color: t.accent)),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: Text(l10n.satModalExcluded('${m.excluded.length}', m.excluded.join(', ')),
+                                                  style: TextStyle(fontSize: 12.5, height: 1.4, color: t.text)),
+                                            ),
+                                          ]),
+                                        ),
+                                        const SizedBox(height: 10),
+                                      ],
+                                      Expanded(
+                                        child: _ItemList(
+                                            items: m.items, noteFor: m.kind == ModalKind.saturation ? (name) => _saturationNote(context, c, name) : null),
+                                      ),
+                                    ]),
                             )
                           else
                             Text(
@@ -498,8 +551,12 @@ class _ProgramRow extends StatelessWidget {
 
 /// Last lines printed by the program (monospace).
 class _Tail extends StatelessWidget {
-  const _Tail({required this.lines});
+  const _Tail({required this.lines, this.fill = false});
   final List<String> lines;
+
+  /// Fills the height it is given and scrolls, the newest line at the
+  /// bottom.
+  final bool fill;
 
   @override
   Widget build(BuildContext context) {
@@ -512,18 +569,29 @@ class _Tail extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: t.border),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final l in lines)
-            Text(
-              l,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontFamily: monoFont, fontSize: 11.5, color: t.textMuted, height: 1.45),
+      child: fill
+          ? ListView.builder(
+              reverse: true,
+              itemCount: lines.length,
+              itemBuilder: (_, i) => Text(
+                lines[lines.length - 1 - i],
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontFamily: monoFont, fontSize: 11.5, color: t.textMuted, height: 1.45),
+              ),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final l in lines)
+                  Text(
+                    l,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontFamily: monoFont, fontSize: 11.5, color: t.textMuted, height: 1.45),
+                  ),
+              ],
             ),
-        ],
-      ),
     );
   }
 }
@@ -705,5 +773,45 @@ class _ItemList extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+/// The trimming groups: coding genes in whole codons and the other markers
+/// column by column, each with its command and its markers.
+class _TrimGroups extends StatelessWidget {
+  const _TrimGroups({required this.groups});
+  final List<({bool coding, String command, List<String> names})> groups;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final t = context.tokens;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final g in groups)
+        Container(
+          margin: const EdgeInsets.only(bottom: 6),
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+          decoration: BoxDecoration(color: t.surface2, borderRadius: BorderRadius.circular(8), border: Border.all(color: t.border)),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(g.coding ? FA.dna : FA.tableColumns, size: 12, color: g.coding ? t.accent : SplacePalette.orange),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Text(g.coding ? l10n.trimGroupCdsTitle : l10n.trimGroupRnaTitle,
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: t.text)),
+                  Text(g.command, style: TextStyle(fontFamily: monoFont, fontSize: 12, color: t.accentText)),
+                  Text(l10n.trimGroupCount('${g.names.length}'), style: TextStyle(fontSize: 12, color: t.textMuted)),
+                ]),
+                const SizedBox(height: 2),
+                Text(g.names.join(', '), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: t.textMuted)),
+              ]),
+            ),
+          ]),
+        ),
+    ]);
   }
 }

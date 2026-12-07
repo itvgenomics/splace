@@ -554,7 +554,12 @@ class _Writer {
     final m = c.matrix;
     if (m == null) return null;
     final loci = m.locusRanges.length;
-    final sites = m.isProtein ? tr('amino-acid sites', 'sítios de aminoácidos', 'sitios de aminoácidos') : tr('nucleotide sites', 'sítios de nucleotídeos', 'sitios de nucleótidos');
+    final sites = m.isMixed
+        ? tr('sites (${m.dnaLength} nucleotide, ${m.length - m.dnaLength} amino-acid)', 'sítios (${m.dnaLength} de nucleotídeos, ${m.length - m.dnaLength} de aminoácidos)',
+            'sitios (${m.dnaLength} de nucleótidos, ${m.length - m.dnaLength} de aminoácidos)')
+        : m.isProtein
+            ? tr('amino-acid sites', 'sítios de aminoácidos', 'sitios de aminoácidos')
+            : tr('nucleotide sites', 'sítios de nucleotídeos', 'sitios de nucleótidos');
     final one = loci == 1;
     final s = StringBuffer(one
         ? tr(

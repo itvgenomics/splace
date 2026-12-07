@@ -1300,6 +1300,438 @@ abstract class AppLocalizations {
   /// **'Show {n} more genome(s)'**
   String dupShowMore(Object n);
 
+  /// No description provided for @dupSectionCopies.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the copy'**
+  String get dupSectionCopies;
+
+  /// No description provided for @dupSectionAlignment.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare the copies'**
+  String get dupSectionAlignment;
+
+  /// No description provided for @dupChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'{copy} chosen'**
+  String dupChosen(Object copy);
+
+  /// No description provided for @alignReplaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the existing alignment?'**
+  String get alignReplaceTitle;
+
+  /// No description provided for @alignReplaceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} marker(s) are already aligned. Align every marker again with the current settings and overwrite the alignments? Their trimming and saturation test are redone too.'**
+  String alignReplaceBody(Object n);
+
+  /// No description provided for @alignReplaceConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get alignReplaceConfirm;
+
+  /// No description provided for @trimReplaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the existing trimming?'**
+  String get trimReplaceTitle;
+
+  /// No description provided for @trimReplaceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} marker(s) are already trimmed. Trim every marker again with the current settings and overwrite the trimmed alignments? Their saturation test is redone too.'**
+  String trimReplaceBody(Object n);
+
+  /// No description provided for @notifyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{step} finished'**
+  String notifyDone(Object step);
+
+  /// No description provided for @notifyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{step} failed'**
+  String notifyFailed(Object step);
+
+  /// No description provided for @recGoTo4b.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to 4b (sequence type)'**
+  String get recGoTo4b;
+
+  /// No description provided for @codonRecExclude.
+  ///
+  /// In en, this message translates to:
+  /// **'Saturation test (5c) recommends excluding {positions}'**
+  String codonRecExclude(Object positions);
+
+  /// No description provided for @codonRecKeepAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Saturation test (5c) recommends keeping every codon position'**
+  String get codonRecKeepAll;
+
+  /// No description provided for @codonRecAmino.
+  ///
+  /// In en, this message translates to:
+  /// **'Saturation test (5c) recommends the amino-acid alignment (step 4b) instead of excluding positions'**
+  String get codonRecAmino;
+
+  /// No description provided for @codonRecUndetermined.
+  ///
+  /// In en, this message translates to:
+  /// **'Saturation test (5c) could not decide (too few sites or pairs)'**
+  String get codonRecUndetermined;
+
+  /// No description provided for @codonRecApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get codonRecApply;
+
+  /// No description provided for @codonRecApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'applied'**
+  String get codonRecApplied;
+
+  /// No description provided for @codonRecTag.
+  ///
+  /// In en, this message translates to:
+  /// **'recommended'**
+  String get codonRecTag;
+
+  /// No description provided for @notifySeeLog.
+  ///
+  /// In en, this message translates to:
+  /// **'See the log in SPLACE for the details.'**
+  String get notifySeeLog;
+
+  /// No description provided for @trimGroupCdsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein-coding genes (CDS)'**
+  String get trimGroupCdsTitle;
+
+  /// No description provided for @trimGroupCdsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Trimmed in whole codons: a codon goes or stays as a unit, so the reading frame and the codon positions (for the saturation test and the partitions) are kept.'**
+  String get trimGroupCdsBody;
+
+  /// No description provided for @trimGroupRnaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ribosomal and non-coding markers'**
+  String get trimGroupRnaTitle;
+
+  /// No description provided for @trimGroupRnaBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Trimmed column by column: there are no codons to keep.'**
+  String get trimGroupRnaBody;
+
+  /// No description provided for @trimGroupRnaCodingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Coding genes marked ⚠ are here too: their reading frame is not known (hover for why).'**
+  String get trimGroupRnaCodingNote;
+
+  /// No description provided for @trimGroupCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} marker(s)'**
+  String trimGroupCount(Object n);
+
+  /// No description provided for @staleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The data changed after the alignment'**
+  String get staleTitle;
+
+  /// No description provided for @staleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Records, names, taxonomy, markers or chosen copies changed since these markers were aligned: the alignments, trimming and everything after them belong to the old data set. Align again; the steps after this one stay locked until then.'**
+  String get staleBody;
+
+  /// No description provided for @nonCodingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Non-coding markers in the amino-acid mode'**
+  String get nonCodingTitle;
+
+  /// No description provided for @nonCodingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} marker(s) chosen in 3b are not protein-coding (rRNA, tRNA…) and cannot be translated into amino acids:'**
+  String nonCodingBody(Object n);
+
+  /// No description provided for @nonCodingOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Take them out of the markers (3b) and align only the protein-coding genes, or align them anyway as nucleotides: the CDS as amino acids and these as DNA. Step 6 then builds a mixed matrix (DNA and amino-acid partitions), which IQ-TREE, RAxML-NG and MrBayes analyse each partition with its own type of model.'**
+  String get nonCodingOptions;
+
+  /// No description provided for @nonCodingAlignNt.
+  ///
+  /// In en, this message translates to:
+  /// **'Align as DNA'**
+  String get nonCodingAlignNt;
+
+  /// No description provided for @nonCodingDeselect.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove and align'**
+  String get nonCodingDeselect;
+
+  /// No description provided for @satModalExcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Only protein-coding genes (CDS) are tested. Left out ({n}): {names}.'**
+  String satModalExcluded(Object n, Object names);
+
+  /// No description provided for @metaRealign.
+  ///
+  /// In en, this message translates to:
+  /// **'data changed · align again'**
+  String get metaRealign;
+
+  /// No description provided for @trimStaleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The trimming parameters changed'**
+  String get trimStaleTitle;
+
+  /// No description provided for @trimStaleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The markers were trimmed with other parameters (tool, method or options). Trim again; the saturation test and the steps after it stay locked until then.'**
+  String get trimStaleBody;
+
+  /// No description provided for @matrixStaleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The supermatrix is out of date'**
+  String get matrixStaleTitle;
+
+  /// No description provided for @matrixStaleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The supermatrix was built from other alignments (markers added, aligned or trimmed again) or with other options (partitions, exclusions, taxa or outgroup). Build it again; the tree steps stay locked until then.'**
+  String get matrixStaleBody;
+
+  /// No description provided for @runDataUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Data used'**
+  String get runDataUsed;
+
+  /// No description provided for @runParameters.
+  ///
+  /// In en, this message translates to:
+  /// **'Parameters'**
+  String get runParameters;
+
+  /// No description provided for @runTaxa.
+  ///
+  /// In en, this message translates to:
+  /// **'Taxa'**
+  String get runTaxa;
+
+  /// No description provided for @runDataType.
+  ///
+  /// In en, this message translates to:
+  /// **'Data type'**
+  String get runDataType;
+
+  /// No description provided for @runDataProtein.
+  ///
+  /// In en, this message translates to:
+  /// **'Amino acids'**
+  String get runDataProtein;
+
+  /// No description provided for @runDataMixed.
+  ///
+  /// In en, this message translates to:
+  /// **'DNA + amino acids'**
+  String get runDataMixed;
+
+  /// No description provided for @runAlignments.
+  ///
+  /// In en, this message translates to:
+  /// **'Alignments'**
+  String get runAlignments;
+
+  /// No description provided for @runTrimmedYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Trimmed'**
+  String get runTrimmedYes;
+
+  /// No description provided for @runTrimmedNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Untrimmed'**
+  String get runTrimmedNo;
+
+  /// No description provided for @runExecution.
+  ///
+  /// In en, this message translates to:
+  /// **'Execution'**
+  String get runExecution;
+
+  /// No description provided for @runExecMpi.
+  ///
+  /// In en, this message translates to:
+  /// **'MPI · {n} processes'**
+  String runExecMpi(Object n);
+
+  /// No description provided for @runExecParallel.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} runs side by side'**
+  String runExecParallel(Object n);
+
+  /// No description provided for @runExecSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'One process'**
+  String get runExecSingle;
+
+  /// No description provided for @runSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{taxa} taxa · {sites} sites · {partitions} partitions'**
+  String runSummary(Object taxa, Object sites, Object partitions);
+
+  /// No description provided for @runNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'Data not recorded (run made with an earlier version)'**
+  String get runNoData;
+
+  /// No description provided for @runPerLocusExcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Own per marker ({n})'**
+  String runPerLocusExcluded(Object n);
+
+  /// No description provided for @runSampleFreq.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample every'**
+  String get runSampleFreq;
+
+  /// No description provided for @runStopRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop rule (ASDSF)'**
+  String get runStopRule;
+
+  /// No description provided for @runTemperature.
+  ///
+  /// In en, this message translates to:
+  /// **'Heating'**
+  String get runTemperature;
+
+  /// No description provided for @runBestModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Best model'**
+  String get runBestModel;
+
+  /// No description provided for @runStartTrees.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting trees'**
+  String get runStartTrees;
+
+  /// No description provided for @runAdaptive.
+  ///
+  /// In en, this message translates to:
+  /// **'adaptive'**
+  String get runAdaptive;
+
+  /// No description provided for @runOff.
+  ///
+  /// In en, this message translates to:
+  /// **'off'**
+  String get runOff;
+
+  /// No description provided for @trimIncompleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Markers without trimming'**
+  String get trimIncompleteTitle;
+
+  /// No description provided for @trimIncompleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Markers aligned after the trimming (added since) are not trimmed yet. Trim them (the ones already trimmed are kept); the saturation test and the next steps stay locked until then.'**
+  String get trimIncompleteBody;
+
+  /// No description provided for @siCardRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get siCardRecommended;
+
+  /// No description provided for @markerSynGenesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Gene names and their synonyms used in these searches come from [[SynGenes]]; please cite it when you use these data.'**
+  String get markerSynGenesNote;
+
+  /// No description provided for @trimWhatIs.
+  ///
+  /// In en, this message translates to:
+  /// **'What is trimming?'**
+  String get trimWhatIs;
+
+  /// No description provided for @trimWhatHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the example'**
+  String get trimWhatHide;
+
+  /// No description provided for @mtColLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Total (bp)'**
+  String get mtColLength;
+
+  /// No description provided for @mtColMarkers.
+  ///
+  /// In en, this message translates to:
+  /// **'Markers'**
+  String get mtColMarkers;
+
+  /// No description provided for @mtNoteLegend.
+  ///
+  /// In en, this message translates to:
+  /// **'Under each length: N = Ns (X in proteins) · ≈ = other bases besides A, C, G, T (IUPAC codes) · – = gaps.'**
+  String get mtNoteLegend;
+
+  /// No description provided for @geneTreesStageMatrix.
+  ///
+  /// In en, this message translates to:
+  /// **'Supermatrix tree (1 of 2)'**
+  String get geneTreesStageMatrix;
+
+  /// No description provided for @geneTreesStageGenes.
+  ///
+  /// In en, this message translates to:
+  /// **'Gene trees (2 of 2): {done}/{total}'**
+  String geneTreesStageGenes(String done, String total);
+
   /// No description provided for @heatmapAbsent.
   ///
   /// In en, this message translates to:
@@ -3346,7 +3778,7 @@ abstract class AppLocalizations {
   /// No description provided for @geneticCodeInfo.
   ///
   /// In en, this message translates to:
-  /// **'Used for translation, frame detection and the saturation test. GenBank /transl_table qualifiers take precedence.'**
+  /// **'Number and name of the NCBI translation table (the tables NCBI defines for each group of organisms; the /transl_table of a GenBank record uses these numbers). Used for the translation, the reading frame and the saturation test; a record\'s own /transl_table wins.'**
   String get geneticCodeInfo;
 
   /// No description provided for @translationInfo.
@@ -4591,24 +5023,6 @@ abstract class AppLocalizations {
   /// **'Sequences'**
   String get viewerNames;
 
-  /// No description provided for @siCacheInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'{cached} of {total} searches were already done before and will be reused; only {todo} will be sent.'**
-  String siCacheInfo(String cached, String total, String todo);
-
-  /// No description provided for @siCacheAll.
-  ///
-  /// In en, this message translates to:
-  /// **'All {total} searches were done before: the results appear right away, nothing is sent.'**
-  String siCacheAll(String total);
-
-  /// No description provided for @siCacheClear.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear saved results'**
-  String get siCacheClear;
-
   /// No description provided for @trimFrameWarning.
   ///
   /// In en, this message translates to:
@@ -4680,12 +5094,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Model {model} · elapsed {elapsed}'**
   String treeRunSubtitle(String model, String elapsed);
-
-  /// No description provided for @geneTreesProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'Gene trees'**
-  String get geneTreesProgress;
 
   /// No description provided for @localFooter.
   ///
@@ -7881,7 +8289,7 @@ abstract class AppLocalizations {
   /// No description provided for @mtIntro.
   ///
   /// In en, this message translates to:
-  /// **'As in SequenceMatrix: each cell is the number of bases the taxon has in that marker (darker green = more complete), \"—\" when it has no sequence. The header gives each alignment\'s length, how many taxa have it and its gaps. Hover a cell or a header for details; the same table is saved as matrix_overview.tsv.'**
+  /// **'As in 3d: each cell is the number of bases the taxon has in that marker (darker = more complete), \"—\" when it has no sequence. Hover a cell or a marker for details; the same table is saved as matrix_overview.tsv.'**
   String get mtIntro;
 
   /// No description provided for @mtTaxon.
@@ -8677,7 +9085,7 @@ abstract class AppLocalizations {
   /// No description provided for @satParamsStale.
   ///
   /// In en, this message translates to:
-  /// **'The parameters changed since the last run: run the test again to update the results.'**
+  /// **'The alignments or the parameters changed since the last run: run the test again. The steps after it stay locked until then.'**
   String get satParamsStale;
 
   /// No description provided for @colTrend.
@@ -8929,13 +9337,13 @@ abstract class AppLocalizations {
   /// No description provided for @satParamGaps.
   ///
   /// In en, this message translates to:
-  /// **'Gaps'**
+  /// **'Sites with gaps'**
   String get satParamGaps;
 
   /// No description provided for @satParamGapsSwitch.
   ///
   /// In en, this message translates to:
-  /// **'Ignore sites with gaps (-e)'**
+  /// **'Ignore (-e)'**
   String get satParamGapsSwitch;
 
   /// No description provided for @satParamGapsInfo.
@@ -9655,7 +10063,7 @@ abstract class AppLocalizations {
   /// No description provided for @newProjectKept.
   ///
   /// In en, this message translates to:
-  /// **'The files of the current project stay in {dir}.'**
+  /// **'The working folder of the current project ({dir}) is deleted: a saved project keeps all its files in the project file (.splc).'**
   String newProjectKept(String dir);
 
   /// No description provided for @newProjectConfirm.
@@ -9949,7 +10357,7 @@ abstract class AppLocalizations {
   /// No description provided for @idpSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'GenBank BLAST and the BOLD ID engine. Changing a parameter sends the searches again; answers with the same parameters are reused.'**
+  /// **'GenBank BLAST and the BOLD ID engine. Each run sends the searches again, as the databases change.'**
   String get idpSubtitle;
 
   /// No description provided for @idpDatabase.
@@ -10327,7 +10735,7 @@ abstract class AppLocalizations {
   /// No description provided for @treeIdOptions.
   ///
   /// In en, this message translates to:
-  /// **'BLAST: {program} on {db}, hits covering at least {coverage} % of the sequence; same species from {identity} % identity. Answers already received are reused.'**
+  /// **'BLAST: {program} on {db}, hits covering at least {coverage} % of the sequence; same species from {identity} % identity.'**
   String treeIdOptions(
     String program,
     String db,
@@ -11424,7 +11832,7 @@ abstract class AppLocalizations {
   /// No description provided for @mrbayesStopRuleBody.
   ///
   /// In en, this message translates to:
-  /// **'MrBayes stops before the last generation once the ASDSF falls below {value}.'**
+  /// **'MrBayes stops before the last generation once the ASDSF falls below {value}. The runs then go in one process (without MPI they otherwise run side by side, faster).'**
   String mrbayesStopRuleBody(String value);
 
   /// No description provided for @runMrbayes.
